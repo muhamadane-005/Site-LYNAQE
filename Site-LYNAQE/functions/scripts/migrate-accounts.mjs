@@ -3,6 +3,7 @@
  *
  *   node scripts/migrate-accounts.mjs                    # essai à blanc : classe les comptes, n'écrit RIEN
  *   node scripts/migrate-accounts.mjs --apply            # applique (idempotent : un compte déjà migré est ignoré)
+ *   node scripts/migrate-accounts.mjs --apply --only <uid> [--identifiant ASCA0001]   # UN SEUL compte (identifiant imposé facultatif)
  *   node scripts/migrate-accounts.mjs --rollback <rapport.json>   # annule une migration (comptes créés par ce rapport)
  *
  * Principes : le compte Firebase (uid) est CONSERVÉ → toutes les données, relations et règles de sécurité restent liées.
@@ -40,14 +41,17 @@ const [users, students, ascaUsers, comptes] = [await docs('users'), await docs('
 
 const rep = { projet: process.env.GCLOUD_PROJECT || null, date: new Date().toISOString(), mode: apply ? 'application' : 'essai à blanc', migres: [], dejaMigres: [], nonMigres: [], echecs: [] }
 const secrets = [], eleves = []
+const only = arg('--only', null), fixedId = arg('--identifiant', null)
+if (fixedId && typeof only !== 'string') { console.error('--identifiant exige --only <uid> (un identifiant imposé ne concerne qu’un seul compte).'); process.exit(2) }
 for (const u of authUsers) {
+  if (typeof only === 'string' && u.uid !== only) continue
   if (comptes.has(u.uid)) { rep.dejaMigres.push({ uid: u.uid }); continue }
   const c = classify({ users: users.get(u.uid) || null, student: students.get(u.uid) || null, asca: ascaUsers.get(u.uid) || null, disabled: u.disabled })
   if (c.skip) { rep.nonMigres.push({ uid: u.uid, raison: c.skip, retire: !!c.retired }); continue }
   if (!apply) { rep.migres.push({ uid: u.uid, type: c.type, pin: c.pin, verifie: false }); continue }
   try {
     const pin = c.pin === 'random' ? core.generatePin() : C.DEFAULT_PIN
-    const r = await core.attachAccount({ uid: u.uid, type: c.type, profil: c.profil, pin, mustChange: c.mustChange, actif: c.actif })
+    const r = await core.attachAccount({ uid: u.uid, type: c.type, profil: c.profil, pin, mustChange: c.mustChange, actif: c.actif, identifiant: typeof fixedId === 'string' ? fixedId.toUpperCase() : null })
     const verifie = await core.verifyAccount(u.uid, pin)
     if (!verifie) { rep.echecs.push({ uid: u.uid, type: c.type, raison: 'Vérification de connexion échouée : compte NON considéré comme migré' }); continue }
     rep.migres.push({ uid: u.uid, type: c.type, verifie: true, pinTemporaire: c.pin === 'random' })

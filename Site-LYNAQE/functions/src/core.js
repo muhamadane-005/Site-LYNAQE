@@ -19,7 +19,7 @@ const { createHmac } = require('node:crypto')
 const { FieldValue } = require('firebase-admin/firestore')
 const C = require('./config')
 const { hashPin, verifyPin, dummyVerify, needsRehash } = require('./pin')
-const { normalizeId, isValidPin, isWeakPin, generateId, generatePin } = require('./ids')
+const { normalizeId, isValidId, isValidPin, isWeakPin, generateId, generatePin } = require('./ids')
 const { canCreate, canManage, espaceOf, isKnownRole } = require('./policy')
 const { POLICY, lockRemaining, afterFailure, minutes } = require('./ratelimit')
 
@@ -456,16 +456,18 @@ function makeCore({ db, auth, pepper, now = () => Date.now() }) {
   }
 
   /** Attache des identifiants à un compte Firebase EXISTANT (migration : même uid → les données et les règles restent liées). */
-  async function attachAccount({ uid, type, profil, pin, mustChange = true, actif = true }) {
+  async function attachAccount({ uid, type, profil, pin, mustChange = true, actif = true, identifiant = null }) {
     if (!isKnownRole(type)) throw new AppError('invalid-argument', 'Type inconnu.')
+    // Identifiant imposé (migration ciblée d'un compte) : même format que partout, et jamais d'écrasement d'un identifiant existant.
+    if (identifiant && !isValidId(identifiant)) throw new AppError('invalid-argument', 'Identifiant invalide : 8 caractères (A-Z, 0-9).')
     const prof = await buildProfile(type, profil, uid, { migration: true })
     const hh = await hashPin(pin, pepper)
     for (let attempt = 0; attempt < 12; attempt++) {
-      const id = generateId(), batch = db.batch(), ts = FieldValue.serverTimestamp()
+      const id = identifiant || generateId(), batch = db.batch(), ts = FieldValue.serverTimestamp()
       batch.create(col(C.COL.IDS).doc(id), { uid, createdAt: ts })
       batch.set(col(C.COL.CRED).doc(uid), Object.assign({ identifiant: id, mustChange, createdAt: ts, pinUpdatedAt: ts, migrated: true }, hh))
       batch.set(col(C.COL.ACC).doc(uid), accDoc(uid, id, type, prof, mustChange, 'migration', { actif, migrated: true }))
-      try { await batch.commit() } catch (e) { if (e.code === 6 || /ALREADY_EXISTS|already exists/i.test(e.message || '')) continue; throw e }
+      try { await batch.commit() } catch (e) { if (e.code === 6 || /ALREADY_EXISTS|already exists/i.test(e.message || '')) { if (identifiant) throw new AppError('already-exists', 'Cet identifiant est déjà utilisé.'); continue } throw e }
       return { uid, identifiant: id }
     }
     throw new AppError('internal', 'Impossible de générer un identifiant unique.')
