@@ -6,7 +6,7 @@ services:
     runtime: node
     plan: free
     region: frankfurt
-    rootDir: functions
+    rootDir: Site-LYNAQE/functions
     buildCommand: npm ci --omit=dev
     startCommand: node portable/server.js
     healthCheckPath: /healthz
