@@ -1,0 +1,14 @@
+{
+  "name": "asca-scripts",
+  "private": true,
+  "type": "module",
+  "description": "Sauvegarde, vérification et restauration des données ASCA (Firebase Admin SDK)",
+  "scripts": {
+    "backup": "node backup-asca.mjs",
+    "verify": "node backup-asca.mjs --verify",
+    "test": "node test-backup.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

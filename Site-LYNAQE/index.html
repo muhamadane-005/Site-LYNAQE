@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LYNAQE — Kaffrine</title>
+
+  <!-- Polices -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Icônes -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="assets/css/variables.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/layout.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/gallery.css">
+  <link rel="stylesheet" href="assets/css/corps.css">
+  <link rel="stylesheet" href="assets/css/admin.css">
+  <link rel="stylesheet" href="assets/css/exercices.css">
+  <link rel="stylesheet" href="assets/css/auth.css">
+  <link rel="stylesheet" href="assets/css/asca.css">
+  <link rel="stylesheet" href="assets/css/asca-modules.css">
+
+  <!-- Firebase SDK (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+
+  <!-- jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════ INDICATEURS GLOBAUX ═══════ -->
+<div class="fb-saving" id="fb-saving"><div class="fb-spin"></div> Synchronisation…</div>
+
+<div id="loader">
+  <div class="l-logo-wrap">
+    <div class="l-logo-ring"></div>
+    <div class="l-logo"><img src="assets/img/cropped_circle_image (2).png" alt="LYNAQE"></div>
+  </div>
+  <div class="l-name">LYNAQE <span>Kaffrine</span></div>
+  <div class="l-bar"><div class="l-fill"></div></div>
+  <div class="l-txt">Chargement…</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════ MODAL BOÎTE À IDÉES ═══════ -->
+<div class="bi-modal-backdrop" id="bi-modal">
+  <div class="bi-modal">
+    <h3>💡 Boîte à idées</h3>
+    <p>Partagez votre avis. Toutes les idées sont lues avec attention par la direction.</p>
+    <div class="bi-field">
+      <label>Catégorie</label>
+      <select id="bi-cat">
+        <option>Vie scolaire</option>
+        <option>Cantine &amp; internat</option>
+        <option>Activités sportives</option>
+        <option>Activités culturelles</option>
+        <option>Vie militaire</option>
+        <option>Autre</option>
+      </select>
+    </div>
+    <div class="bi-field">
+      <label>Votre idée</label>
+      <textarea id="bi-txt" placeholder="Décrivez votre idée…"></textarea>
+    </div>
+    <div class="bi-field">
+      <label>Classe (optionnel)</label>
+      <input id="bi-cls" placeholder="Ex: Terminale S2">
+    </div>
+    <div class="bi-anon">
+      <input type="checkbox" id="bi-anon" checked>
+      <label for="bi-anon">Envoyer anonymement</label>
+    </div>
+    <div class="bi-actions">
+      <button class="bi-cancel" onclick="closeBiModal()">Annuler</button>
+      <button class="bi-submit" onclick="submitIdee()"><i class="fas fa-paper-plane"></i> Envoyer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ TOPBAR ═══════ -->
+<div id="topbar">
+  <div class="logo-wrap" onclick="showPage('accueil', null)">
+    <div class="logo-img"><img src="assets/img/LOGO_LYNAQE__3_-removebg-preview.png" alt="LYNAQE"></div>
+    <div>
+      <div class="site-t" id="site-title-txt">LYNAQE — Kaffrine</div>
+      <div class="site-s" id="site-subtitle-txt">Lycée Nation Armée pour la Qualité et l'Équité</div>
+    </div>
+  </div>
+  <div class="mode-switch">
+    <button class="ms-btn active" id="btn-public" onclick="setMode('public')"><i class="fas fa-globe"></i> Site public</button>
+    <!-- Rubrique ESPACE : Administration · Élève · Professeur · ASCA (mêmes ids et mêmes setMode() qu'avant pour Admin et Élève) -->
+    <div class="ms-menu" id="ms-espace">
+      <button class="ms-btn" id="btn-espace" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ms-drop" onclick="toggleEspaceMenu(event)"><i class="fas fa-door-open"></i> Espace <i class="fas fa-chevron-down ms-caret"></i></button>
+      <div class="ms-drop" id="ms-drop" aria-label="Espaces du site">
+        <button class="ms-item" id="btn-admin" type="button" onclick="setMode('admin')"><i class="fas fa-lock"></i> Administration</button>
+        <button class="ms-item" id="btn-eleve" type="button" onclick="setMode('eleve')"><i class="fas fa-graduation-cap"></i> Élève</button>
+        <button class="ms-item" id="btn-prof"  type="button" onclick="setMode('prof')"><i class="fas fa-chalkboard-user"></i> Professeur</button>
+        <button class="ms-item" id="btn-asca"  type="button" onclick="setMode('asca')"><i class="fas fa-award"></i> ASCA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ MODE PUBLIC ═══════ -->
+<div id="mode-public">
+
+  <!-- Navigation -->
+  <div id="nav">
+    <div class="ni active" onclick="showPage('accueil',this)"><i class="fas fa-house"></i> Accueil</div>
+    <div class="ni"        onclick="showPage('palmares',this)"><i class="fas fa-trophy"></i> Palmarès</div>
+    <div class="ni"        onclick="showPage('lecon',this)"><i class="fas fa-book-open"></i> Leçon de vie</div>
+    <div class="ni"        onclick="showPage('journal',this)"><i class="fas fa-newspaper"></i> Journal</div>
+    <div class="ni"        onclick="showPage('militaire',this)"><i class="fas fa-shield-halved"></i> Militaire</div>
+    <div class="ni"        onclick="showPage('contacts',this)"><i class="fas fa-envelope"></i> Contacts</div>
+  </div>
+
+  <!-- ═══ PAGE ACCUEIL ═══ -->
+  <div id="page-accueil" class="page active">
+
+    <!-- Slider -->
+    <div id="slider">
+      <button class="sarr l" onclick="chSlide(-1)"><i class="fas fa-chevron-left"></i></button>
+      <button class="sarr r" onclick="chSlide(1)"><i class="fas fa-chevron-right"></i></button>
+
+      <!-- Diapositives générées dynamiquement par renderSlider() depuis config/site.slides -->
+
+      <div class="sdots" id="sdots"></div>
+    </div>
+
+    <div class="sec">
+      <!-- Photos vie au LYNAQE -->
+      <div class="stitle"><div class="ic"><i class="fas fa-camera"></i></div> La vie au LYNAQE</div>
+      <div class="pgrid reveal">
+        <div class="pg tall"><img src="assets/img/visite des mamans.jpeg" alt="Élèves"><div class="pg-ov"><span class="pg-lbl">Nos élèves</span></div></div>
+        <div class="pg"><img src="assets/img/campus.jpg" alt="Campus"><div class="pg-ov"><span class="pg-lbl">Campus social</span></div></div>
+        <div class="pg"><img src="assets/img/S1A+S1B.jpeg" alt="Sport"><div class="pg-ov"><span class="pg-lbl">Sport</span></div></div>
+        <div class="pg"><img src="assets/img/science.jpg" alt="Laboratoire"><div class="pg-ov"><span class="pg-lbl">Laboratoire moderne</span></div></div>
+        <div class="pg"><img src="assets/img/bubliothèque.jpg" alt="Bibliothèque"><div class="pg-ov"><span class="pg-lbl">Bibliothèque Numérique</span></div></div>
+      </div>
+
+      <!-- Messages direction -->
+      <div class="stitle"><div class="ic"><i class="fas fa-bullhorn"></i></div> Messages de la direction</div>
+      <div class="dir-messages">
+        <div class="mcard-dir photo-left rr">
+          <div class="mav-panel">
+            <img src="assets/img/Colonel.jpg" alt="Commandant">
+            <div class="mav-overlay">
+              <div class="mav-role"><i class="fas fa-shield-halved"></i> Commandant</div>
+              <div class="mav-name" id="pub-cnom">Chargement…</div>
+            </div>
+          </div>
+          <div class="mcard-dir-body">
+            <div class="mtxt" id="pub-cmsg">Chargement…</div>
+          </div>
+        </div>
+
+        <div class="mcard-dir photo-right prov-dir rl">
+          <div class="mav-panel">
+            <img src="assets/img/Idrissa kébé.png" alt="Proviseur">
+            <div class="mav-overlay">
+              <div class="mav-role"><i class="fas fa-user-tie"></i> Directeur des études</div>
+              <div class="mav-name" id="pub-pnom">Chargement…</div>
+            </div>
+          </div>
+          <div class="mcard-dir-body">
+            <div class="mtxt" id="pub-pmsg">Chargement…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stitle"><div class="ic"><i class="fas fa-chart-bar"></i></div> Chiffres clés — 2025–2026</div>
+      <div class="sgrid reveal">
+        <div class="scard">
+          <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
+          <div class="scard-ov"></div>
+          <div class="scard-c"><div class="snum" id="st-bac">À définir</div><div class="slb">Taux de réussite au baccalauréat</div></div>
+        </div>
+        <div class="scard">
+          <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
+          <div class="scard-ov"></div>
+          <div class="scard-c"><div class="snum" id="st-elv">7 distinctions</div><div class="slb">Prix au Concours général</div></div>
+        </div>
+        <div class="scard">
+          <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
+          <div class="scard-ov"></div>
+          <div class="scard-c"><div class="snum" id="st-brs">À définir</div><div class="slb">Taux de réussite au BFEM</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-accueil -->
+
+  <!-- ═══ PAGE PALMARÈS ═══ -->
+  <div id="page-palmares" class="page">
+    <div class="ph ph-gold">
+      <div class="ph-bg" style="background-image:url('assets/img/nos élèves.jpeg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge" style="background:rgba(232,160,32,.3);border-color:rgba(232,160,32,.4)"><i class="fas fa-trophy"></i> Excellence &amp; Distinctions</div>
+        <h2>Palmarès du LYNAQE</h2>
+        <p>Les élèves primés lors des grands concours nationaux et internationaux</p>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="palm-filters" id="palm-filters"></div>
+      <div class="palm-grid"    id="palmares-pub"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE LEÇON DE VIE ═══ -->
+  <div id="page-lecon" class="page">
+    <div class="ph">
+      <div class="ph-bg" style="background-image:url('assets/img/encardrants.jpeg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge"><i class="fas fa-book-open"></i> Publication hebdomadaire</div>
+        <h2>Leçon de vie</h2>
+        <p>Chaque lundi, un élève partage une leçon de vie devant toute la communauté scolaire</p>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="filters">
+        <button class="fbtn active" onclick="filterL('',this)">Toutes</button>
+        <button class="fbtn" onclick="filterL('Citoyenneté',this)">Citoyenneté</button>
+        <button class="fbtn" onclick="filterL('Respect',this)">Respect</button>
+        <button class="fbtn" onclick="filterL('Résilience',this)">Résilience</button>
+        <button class="fbtn" onclick="filterL('Solidarité',this)">Solidarité</button>
+        <button class="fbtn" onclick="filterL('Discipline',this)">Discipline</button>
+      </div>
+      <div id="lecon-pub"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE JOURNAL ═══ -->
+  <div id="page-journal" class="page">
+    <div class="ph">
+      <div class="ph-bg" style="background-image:url('assets/img/l\'arrivée des secondes.jpeg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge"><i class="fas fa-newspaper"></i> Presse scolaire</div>
+        <h2>Journal scolaire</h2>
+        <p>Les élèves reporters du LYNAQE vous informent</p>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="stitle"><div class="ic"><i class="fas fa-book-open"></i></div> Numéros publiés</div>
+      <div class="journal-grid" id="journal-pub"></div>
+      <div class="stitle"><div class="ic"><i class="fas fa-bell"></i></div> Actualités du journal</div>
+      <div class="jactu-feed" id="journal-actus"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PAGE MILITAIRE ═══ -->
+  <div id="page-militaire" class="page">
+    <div class="ph ph-kaki">
+      <div class="ph-bg" style="background-image:url('assets/img/défilants 2.jpeg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge" style="background:rgba(107,122,42,.3);border-color:rgba(107,122,42,.4)"><i class="fas fa-shield-halved"></i> Composante militaire</div>
+        <h2>Activités militaires</h2>
+      </div>
+    </div>
+    <div class="sec">
+      <!-- Statistiques -->
+      <div class="mil-stats reveal">
+        <div class="mil-stat"><div class="mil-stat-n" id="mil-s1">0</div><div class="mil-stat-l">Chefs de classe</div></div>
+        <div class="mil-stat"><div class="mil-stat-n" id="mil-s2">0</div><div class="mil-stat-l">Militaires en retraite</div></div>
+        <div class="mil-stat"><div class="mil-stat-n" id="mil-s3">0</div><div class="mil-stat-l">Gendarmes en activité</div></div>
+      </div>
+
+      <!-- Activités & Agenda -->
+      <div class="stitle kaki-t"><div class="ic"><i class="fas fa-shield-halved" style="color:var(--kaki)"></i></div> Activités &amp; Programmes</div>
+      <div class="mil-grid" id="mil-activites"></div>
+      <div class="stitle kaki-t"><div class="ic"><i class="fas fa-calendar" style="color:var(--kaki)"></i></div> Agenda militaire</div>
+      <div id="mil-agenda"></div>
+
+      <!-- Corps militaire -->
+      <div class="stitle kaki-t reveal">
+        <div class="ic"><i class="fas fa-users-gear" style="color:var(--kaki)"></i></div>
+        Corps militaire
+        <span style="font-size:11px;color:var(--sll);font-weight:400;margin-left:6px">Encadrement · Discipline · Sécurité</span>
+      </div>
+    </div>
+
+    <!-- Section corps militaire (organigramme) -->
+    <div class="corps-hero">
+      <div class="hero-emblem">🛡️</div>
+      <h1>Corps Militaire du LYNAQE</h1>
+      <p class="subtitle">
+        L'ensemble des membres du corps militaire assure l'encadrement, la discipline
+        et la sécurité au sein du Lycée d'Excellence de Kaffrine.
+        Honneur, rigueur et dévouement sont leurs valeurs fondatrices.
+      </p>
+      <div class="gold-bar"></div>
+    </div>
+
+    <!-- Généré dynamiquement depuis Firestore (collection militaire-corps) par renderMilitaireCorps() -->
+    <div class="corps-section" id="corps-militaire-container"></div>
+
+  </div><!-- /page-militaire -->
+
+  <!-- ═══ PAGE CONTACTS ═══ -->
+  <div id="page-contacts" class="page">
+    <div class="ph">
+      <div class="ph-bg" style="background-image:url('assets/img/campage.jpeg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge"><i class="fas fa-envelope"></i> Nous joindre</div>
+        <h2>Contacts &amp; FAQ</h2>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="cgridct reveal">
+        <div class="cbox"><div class="clabel"><i class="fas fa-phone"></i> Téléphone</div><div class="cval" id="contact-tel">78 923 08 78</div></div>
+        <div class="cbox"><div class="clabel"><i class="fas fa-envelope"></i> Email</div><div class="cval" id="contact-email" style="font-size:13px">lynaqekaffrine@gmail.com</div></div>
+        <div class="cbox"><div class="clabel"><i class="fas fa-map-pin"></i> Adresse</div><div class="cval" id="contact-adresse" style="font-size:13px">Km 15, Kaffrine</div></div>
+        <div class="cbox"><div class="clabel"><i class="fas fa-shield-halved"></i> Accès</div><div class="cval" style="font-size:13px;color:var(--red)">Accès sécurisé</div></div>
+      </div>
+
+      <div class="mapph"><i class="fas fa-map-location-dot" style="font-size:24px;margin-right:12px"></i> Plan d'accès</div>
+      <div class="map-container">
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3869.8685711240987!2d-15.529482226838478!3d14.084934789497481!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xee91336d7d0b377%3A0x678dad3b04dbcd7c!2sLINEQ%20DE%20KAFFRINE!5e0!3m2!1sfr!2ssn!4v1778833191660!5m2!1sfr!2ssn"
+          width="100%" height="350" style="border:0;border-radius:15px" allowfullscreen loading="lazy">
+        </iframe>
+      </div>
+
+      <div class="stitle"><div class="ic"><i class="fas fa-paper-plane"></i></div> Formulaire de contact</div>
+      <div class="cform reveal">
+        <div id="ct-err" class="al-err" style="display:none"></div>
+        <div class="fr2">
+          <div class="fg"><label>Nom &amp; prénom</label><input id="ct-nom" placeholder="Ex: Fatou DIALLO"></div>
+          <div class="fg"><label>Qualité</label><select id="ct-qualite"><option>Parent d'élève</option><option>Élève</option><option>Encadreur</option><option>Visiteur</option></select></div>
+        </div>
+        <div class="fg" style="margin-bottom:13px"><label>Message</label><textarea id="ct-msg" placeholder="Votre message…"></textarea></div>
+        <button class="bsubmit" id="ct-submit-btn" onclick="submitContact()"><i class="fas fa-paper-plane"></i> Envoyer</button>
+      </div>
+
+      <div class="stitle"><div class="ic"><i class="fas fa-circle-question"></i></div> Questions fréquentes</div>
+      <div id="faq-pub"></div>
+    </div>
+  </div>
+
+  <!-- ═══ PARTENAIRES — commun à toutes les pages publiques, juste au-dessus du footer ═══ -->
+  <section id="partners-section" class="partners-section" aria-labelledby="partners-title">
+    <div class="partners-head">
+      <div class="partners-eyebrow" id="partners-title">Nos partenaires</div>
+      <p class="partners-sub" id="partners-subtitle">Des partenaires engagés aux côtés de LYNAQE de Kaffrine</p>
+    </div>
+    <div class="partners-track-wrap">
+      <div class="partners-track" id="partners-track"></div>
+    </div>
+  </section>
+
+  <!-- ═══ FOOTER — commun à toutes les pages publiques (hors des .page pour rester visible partout) ═══ -->
+  <div id="footer">
+    <div>
+      <div class="ftitle"><i class="fas fa-school"></i> LYNAQE</div>
+      <p><i class="fas fa-location-dot" style="color:var(--bll)"></i> <span id="footer-adresse">Km 15, Kaffrine, Sénégal</span></p>
+      <p><i class="fas fa-phone"        style="color:var(--bll)"></i> <span id="footer-tel">78 923 08 78</span></p>
+      <p><i class="fas fa-envelope"     style="color:var(--bll)"></i> <span id="footer-email">lynaqekaffrine@gmail.com</span></p>
+    </div>
+    <div>
+      <div class="ftitle"><i class="fas fa-compass"></i> Navigation</div>
+      <a onclick="showPage('lecon',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Leçon de vie</p></a>
+      <a onclick="showPage('militaire',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Activités militaires</p></a>
+    </div>
+    <div>
+      <div class="ftitle"><i class="fas fa-building-columns"></i> Tutelles</div>
+      <span class="mbadge"><img src="assets/img/logo-ministere-education.png" alt="" class="mbadge-logo"> Ministère de l'Éducation Nationale</span>
+      <span class="mbadge"><img src="assets/img/logo-forces-armees-senegal.png" alt="" class="mbadge-logo"> Ministère des Forces Armées</span>
+    </div>
+    <div>
+      <div class="ftitle"><i class="fas fa-scale-balanced"></i> Légal</div>
+      <p>Mentions légales</p>
+      <p style="margin-top:10px;color:#1e293b">© 2025–2026 LYNAQE</p>
+    </div>
+  </div>
+
+  <div class="fbot">
+    <div class="fbot-social">
+      <a class="fsoc-btn instagram" id="soc-instagram" href="https://www.instagram.com/lynaqe_kaffrine" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
+      <a class="fsoc-btn tiktok"    id="soc-tiktok"    href="https://www.tiktok.com/@lynaqe_kaffrine"   target="_blank" rel="noopener" title="TikTok"><i class="fab fa-tiktok"></i></a>
+      <a class="fsoc-btn youtube"   id="soc-youtube"   href="https://www.youtube.com/@lynaqe_kaffrine"  target="_blank" rel="noopener" title="YouTube"><i class="fab fa-youtube"></i></a>
+      <a class="fsoc-btn facebook"  id="soc-facebook"  href="https://www.facebook.com/lynaqe.kaffrine"  target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+    </div>
+  </div>
+  <div class="fbot">Site officiel du LYNAQE — Km 15, Kaffrine, Sénégal</div>
+
+</div><!-- /mode-public -->
+
+<!-- ═══════ MODE ÉLÈVE ═══════ -->
+<div id="mode-eleve" style="display:none">
+
+  <!-- ── Connexion élève (Firebase Authentication) ── -->
+  <div id="eleve-login">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card">
+        <div class="al-icon-w"><div class="al-icon"><i class="fas fa-graduation-cap"></i></div></div>
+        <div class="al-title">Espace Élève — Connexion</div>
+        <div class="al-sub">Réservé aux élèves du LYNAQE. Saisissez votre identifiant et votre code PIN.</div>
+        <div id="el-err" class="al-err" role="alert"></div>
+        <div class="al-field">
+          <label for="el-user"><i class="fas fa-user"></i> Identifiant (8 caractères)</label>
+          <input type="text" id="el-user" class="uauth-idinput" placeholder="Ex : A7K9P2M4" onkeydown="if(event.key==='Enter')document.getElementById('el-pass').focus()">
+        </div>
+        <div class="al-field">
+          <label for="el-pass"><i class="fas fa-key"></i> Code PIN (4 chiffres)</label>
+          <div class="al-pwrap">
+            <input type="password" id="el-pass" class="uauth-pininput" placeholder="••••" onkeydown="if(event.key==='Enter')doLoginEleve()">
+            <button class="al-eye" onclick="UAuth.togglePin('el-pass','el-eye-ico')" type="button" aria-label="Afficher ou masquer le code PIN"><i class="fas fa-eye" id="el-eye-ico"></i></button>
+          </div>
+        </div>
+        <button class="al-btn" id="el-btn" onclick="doLoginEleve()"><i class="fas fa-arrow-right-to-bracket"></i> Se connecter</button>
+        <div class="al-hint">Code PIN oublié ? Demandez sa réinitialisation à l'administration.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Accès refusé (compte connecté mais non élève / désactivé) ── -->
+  <div id="eleve-denied" style="display:none">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card">
+        <div class="empty-state">
+          <div class="empty-icon">🔒</div>
+          <div class="empty-title">Accès refusé</div>
+          <div class="empty-txt" id="eleve-denied-msg">Ce compte n'est pas reconnu comme un compte élève actif. Contactez l'administration si vous pensez qu'il s'agit d'une erreur.</div>
+        </div>
+        <button class="al-btn" style="margin-top:16px" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> Se déconnecter</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Espace élève (accès autorisé) ── -->
+  <div id="eleve-app" style="display:none">
+
+    <!-- Bannière boîte à idées — réservée aux élèves connectés -->
+    <div id="boite-idees-banner">
+      <div class="bi-inner">
+        <div><i class="fas fa-lightbulb" style="font-size:18px;margin-right:6px"></i><span class="bi-txt">La boîte à idées est ouverte !</span></div>
+        <button class="bi-btn" onclick="openBiModal()"><i class="fas fa-comment-dots"></i> Donner mon avis</button>
+      </div>
+    </div>
+
+    <div id="eleve-nav">
+      <div class="en-item active" onclick="showPage('eleve-accueil', this)"><i class="fas fa-house"></i> Mon espace</div>
+      <div class="en-item" onclick="showPage('gtd', this)"><i class="fas fa-microscope"></i> GTD<span class="en-badge" id="en-badge-gtd"></span></div>
+      <div class="en-item" onclick="showPage('gosco', this)"><i class="fas fa-university"></i> GOSCO</div>
+      <div class="en-item" onclick="showPage('galerie', this)"><i class="fas fa-images"></i> Galerie</div>
+      <div class="en-item" onclick="showPage('exercices', this)"><i class="fas fa-book-open"></i> Exercices<span class="en-badge" id="en-badge-exo"></span></div>
+      <div class="en-item" onclick="showPage('programme', this)"><i class="fas fa-list-check"></i> Mon programme</div>
+      <div class="en-item" onclick="showPage('securite', this)"><i class="fas fa-user-shield"></i> Paramètres de sécurité</div>
+      <div class="en-logout" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> Déconnexion</div>
+    </div>
+
+    <div id="eleve-content">
+
+      <!-- ═══ PAGE ACCUEIL ÉLÈVE ═══ -->
+      <div id="page-eleve-accueil" class="page active">
+        <div class="sec">
+          <div class="stitle"><div class="ic"><i class="fas fa-house"></i></div> Bienvenue, <span id="el-welcome-nom">…</span></div>
+          <div class="cgridct reveal">
+            <div class="cbox"><div class="clabel"><i class="fas fa-id-card"></i> Matricule</div><div class="cval" id="el-p-matricule">—</div></div>
+            <div class="cbox"><div class="clabel"><i class="fas fa-chalkboard"></i> Classe</div><div class="cval" id="el-p-classe">—</div></div>
+            <div class="cbox"><div class="clabel"><i class="fas fa-layer-group"></i> Niveau</div><div class="cval" id="el-p-niveau">—</div></div>
+            <div class="cbox"><div class="clabel"><i class="fas fa-flask"></i> Série</div><div class="cval" id="el-p-serie">—</div></div>
+          </div>
+          <div class="stitle"><div class="ic"><i class="fas fa-compass"></i></div> Accès rapides</div>
+          <div class="cgridct reveal">
+            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('gtd', document.querySelectorAll('#eleve-nav .en-item')[1])"><i class="fas fa-microscope" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> Mon GTD</div>
+            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('gosco', document.querySelectorAll('#eleve-nav .en-item')[2])"><i class="fas fa-university" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> GOSCO</div>
+            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('galerie', document.querySelectorAll('#eleve-nav .en-item')[3])"><i class="fas fa-images" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> Galerie</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE GALERIE (élève) ═══ -->
+      <div id="page-galerie" class="page">
+        <div class="ph">
+          <div class="ph-bg" style="background-image:url('assets/img/campage.jpeg')"></div>
+          <div class="ph-ov"></div><div class="ph-orb"></div>
+          <div class="ph-c">
+            <div class="ph-badge"><i class="fas fa-camera"></i> Mémoire du lycée</div>
+            <h2>Galerie photo</h2>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sbar"><input type="text" id="gsearch" placeholder="🔍 Rechercher un album…" oninput="renderAlbums()"></div>
+
+          <!-- Section galerie moderne -->
+          <section class="galerie-section">
+            <div class="section-header">
+              <span class="eyebrow">✦ Notre Mémoire Collective</span>
+              <h2>La <span>Galerie</span> LYNAQE Kaffrine</h2>
+              <div class="divider"></div>
+            </div>
+
+            <div class="filter-bar" id="filterBar">
+              <button class="filter-btn active" data-filter="all"><span class="icon">🔍</span> Tout Voir</button>
+              <button class="filter-btn" data-filter="solidarite"><span class="icon">🤝</span> Solidarité &amp; Dons</button>
+              <button class="filter-btn" data-filter="apercu"><span class="icon">✦</span> Aperçu LYNAQE</button>
+              <button class="filter-btn" data-filter="remises"><span class="icon">🏆</span> Remises de Prix</button>
+              <button class="filter-btn" data-filter="sport"><span class="icon">⚽</span> Sport</button>
+              <button class="filter-btn" data-filter="culture"><span class="icon">🎭</span> Culture</button>
+              <button class="filter-btn" data-filter="vie"><span class="icon">📚</span> Vie Scolaire</button>
+            </div>
+
+            <div class="gallery-grid" id="galleryGrid"></div>
+
+            <div class="voir-plus-wrap">
+              <button class="voir-plus">Voir plus de photos</button>
+            </div>
+          </section>
+
+          <div class="agrid" id="galerie-pub"></div>
+
+          <!-- Lightbox -->
+          <div class="lightbox" id="lightbox">
+            <button class="lightbox-close" id="lbClose">✕</button>
+            <img id="lbImg" src="" alt="">
+            <div class="lightbox-caption">
+              <strong id="lbTitle"></strong>
+              <p id="lbSub"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE GTD — « Mon GTD » (élève) ═══ -->
+      <div id="page-gtd" class="page">
+        <div class="ph">
+          <div class="ph-bg" style="background-image:url('assets/img/rendonnée.jpeg')"></div>
+          <div class="ph-ov"></div><div class="ph-orb"></div>
+          <div class="ph-c">
+            <div class="ph-badge"><i class="fas fa-microscope"></i> Mon groupe</div>
+            <h2>Mon GTD</h2>
+            <p>Vous ne voyez que le(s) groupe(s) dont vous êtes membre</p>
+          </div>
+        </div>
+        <div class="sec">
+          <div id="my-gtd-exos"></div>
+          <div id="my-gtd-list"></div>
+        </div>
+      </div>
+
+      <!-- ═══ PAGE EXERCICES (élève) ═══ -->
+      <div id="page-exercices" class="page">
+        <div class="ph">
+          <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
+          <div class="ph-ov"></div><div class="ph-orb"></div>
+          <div class="ph-c">
+            <div class="ph-badge"><i class="fas fa-book-open"></i> Travail scolaire</div>
+            <h2>Exercices</h2>
+            <p>Les exercices de vos professeurs pour votre classe — à réaliser sur papier</p>
+          </div>
+        </div>
+        <div class="sec"><div id="exo-page"></div></div>
+      </div>
+
+      <!-- ═══ PAGE MON PROGRAMME (élève) ═══ -->
+      <div id="page-programme" class="page">
+        <div class="ph">
+          <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
+          <div class="ph-ov"></div><div class="ph-orb"></div>
+          <div class="ph-c">
+            <div class="ph-badge"><i class="fas fa-list-check"></i> Cette semaine</div>
+            <h2>Mon programme de travail</h2>
+            <p>Exercices de classe et séances GTD, réunis automatiquement</p>
+          </div>
+        </div>
+        <div class="sec"><div id="exo-programme"></div></div>
+      </div>
+
+      <!-- ═══ PAGE PARAMÈTRES DE SÉCURITÉ (élève) ═══ -->
+      <div id="page-securite" class="page">
+        <div class="sec"><div id="eleve-securite"></div></div>
+      </div>
+
+      <!-- ═══ PAGE GOSCO (élève) ═══ -->
+      <div id="page-gosco" class="page">
+        <div class="ph">
+          <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
+          <div class="ph-ov"></div><div class="ph-orb"></div>
+          <div class="ph-c">
+            <div class="ph-badge"><i class="fas fa-university"></i> Gouvernement élu</div>
+            <h2>GOSCO</h2>
+          </div>
+        </div>
+        <div class="sec">
+
+          <!-- État non-membre -->
+          <div id="gosco-nonmember" style="display:none">
+            <div class="empty-state">
+              <div class="empty-icon">🏛️</div>
+              <div class="empty-title" id="gosco-nm-title">Vous ne faites pas partie du GOSCO</div>
+              <div class="empty-txt" id="gosco-nm-txt">Le GOSCO est le gouvernement scolaire élu du LYNAQE.</div>
+            </div>
+            <div class="btn-row" style="justify-content:center;margin-top:14px" id="gosco-nm-actions"></div>
+          </div>
+
+          <!-- État membre -->
+          <div id="gosco-member" style="display:none">
+            <div class="stitle"><div class="ic"><i class="fas fa-house"></i></div> Bienvenue, <span id="gosco-my-nom">…</span></div>
+            <div class="cgridct reveal">
+              <div class="cbox"><div class="clabel"><i class="fas fa-id-badge"></i> Votre rôle au GOSCO</div><div class="cval" id="gosco-my-role">—</div></div>
+            </div>
+
+            <div class="stitle"><div class="ic"><i class="fas fa-users"></i></div> Membres élus 2025–2026</div>
+            <div class="mgridc"    id="gosco-membres"></div>
+            <div class="stitle"><div class="ic"><i class="fas fa-rocket"></i></div> Projets en cours</div>
+            <div id="gosco-projets"></div>
+            <div class="stitle"><div class="ic"><i class="fas fa-bell"></i></div> Actualités GOSCO</div>
+            <div class="actu-feed" id="gosco-actus"></div>
+
+            <div class="stitle"><div class="ic"><i class="fas fa-comments"></i></div> Communication du GOSCO</div>
+            <div id="gosco-chat-list" class="chat-list"></div>
+            <div class="cform" style="margin-top:12px">
+              <textarea id="gosco-chat-input" placeholder="Votre message aux membres du GOSCO…"></textarea>
+              <button class="bsubmit" id="gosco-chat-btn" onclick="sendGoscoMessage()"><i class="fas fa-paper-plane"></i> Envoyer</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div><!-- /eleve-content -->
+  </div><!-- /eleve-app -->
+</div><!-- /mode-eleve -->
+
+<!-- ═══════ MODE ADMIN ═══════ -->
+
+<div id="mode-admin">
+
+  <!-- Login -->
+  <div id="adm-login">
+    <div class="adm-login-wrap">
+      <div class="adm-login-card">
+        <div class="al-icon-w"><div class="al-icon"><i class="fas fa-lock"></i></div></div>
+        <div class="al-title" id="al-title-t">Connexion sécurisée</div>
+        <div class="al-sub" id="al-sub-t">Saisissez votre identifiant et votre code PIN : vous serez dirigé automatiquement vers votre espace.</div>
+        <div id="al-err" class="al-err" role="alert"></div>
+        <div class="al-field">
+          <label for="al-user"><i class="fas fa-user"></i> Identifiant (8 caractères)</label>
+          <input type="text" id="al-user" class="uauth-idinput" placeholder="Ex : A7K9P2M4" onkeydown="if(event.key==='Enter')document.getElementById('al-pass').focus()">
+        </div>
+        <div class="al-field">
+          <label for="al-pass"><i class="fas fa-key"></i> Code PIN (4 chiffres)</label>
+          <div class="al-pwrap">
+            <input type="password" id="al-pass" class="uauth-pininput" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
+            <button class="al-eye" onclick="UAuth.togglePin('al-pass','al-eye-ico')" type="button" aria-label="Afficher ou masquer le code PIN"><i class="fas fa-eye" id="al-eye-ico"></i></button>
+          </div>
+        </div>
+        <button class="al-btn" id="al-btn" onclick="doLogin()"><i class="fas fa-arrow-right-to-bracket"></i> Se connecter</button>
+        <div class="al-hint">Code PIN oublié ? Contactez l'administration pour le réinitialiser.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="adm-dash" style="display:none">
+    <div class="adm-header">
+      <div class="adm-hd-title" id="adm-hd-title"><i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine</div>
+      <div id="adm-role-chip" class="adm-role-chip"></div>
+    </div>
+    <div class="adm-dashboard">
+      <div class="adm-sidebar">
+        <div class="sb-user">
+          <div class="sb-av"     id="sb-av"></div>
+          <div class="sb-name"   id="sb-name"></div>
+          <div class="sb-role-t" id="sb-role"></div>
+          <div class="sb-badge-el" id="sb-badge"></div>
+        </div>
+        <div class="sb-nav-lbl">Navigation</div>
+        <div id="sb-nav"></div>
+        <div class="sb-logout" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> Déconnexion</div>
+      </div>
+      <div class="adm-main" id="adm-main"></div>
+    </div>
+  </div>
+
+</div><!-- /mode-admin -->
+
+<!-- ═══════ MODE ASCA — ESPACE → ASCA → PUBLIC / PRIVÉ ═══════ -->
+<div id="mode-asca">
+  <nav class="asca-crumb" aria-label="Fil d'Ariane">
+    <a href="#/">Site LYNAQE</a> <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    <span>Espace</span> <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    <a href="#/espace/asca">ASCA</a> <i class="fas fa-chevron-right" aria-hidden="true"></i>
+    <span id="asca-crumb-last" aria-current="page">Accueil</span>
+  </nav>
+
+  <!-- Accueil de la rubrique ASCA -->
+  <div id="asca-accueil" class="asca-zone active">
+    <header class="asca-landing">
+      <div class="asca-logos">
+        <img class="asca-logo-lynaqe" src="assets/img/cropped_circle_image (2).png" alt="Logo du LYNAQE">
+        <div class="asca-logo-slot" role="img" aria-label="Emplacement réservé au logo ASCA">Logo<br>ASCA</div>
+      </div>
+      <h1><span>ASCA</span> LYNAQE</h1>
+      <div class="asca-prog">Classe Ambassadrice de la Semaine à la Citoyenneté Active</div>
+      <p class="asca-slogan">« La citoyenneté s'organise, l'excellence se construit. »</p>
+    </header>
+    <div class="asca-choices">
+      <a class="asca-choice" href="#/espace/asca/public">
+        <div class="ic"><i class="fas fa-globe"></i></div>
+        <h2>ASCA Public</h2>
+        <p>Découvrir le programme, la classe ambassadrice, les actualités, les initiatives citoyennes et l'historique. Sans connexion.</p>
+        <span class="go">Découvrir <i class="fas fa-arrow-right"></i></span>
+      </a>
+      <a class="asca-choice prive" href="#/espace/asca/prive">
+        <div class="ic"><i class="fas fa-lock"></i></div>
+        <h2>ASCA Privé</h2>
+        <p>Plateforme de gestion et de suivi du programme, réservée aux utilisateurs autorisés après authentification.</p>
+        <span class="go">Se connecter <i class="fas fa-arrow-right"></i></span>
+      </a>
+    </div>
+  </div>
+
+  <!-- ASCA Public : rendu par assets/js/asca/public.js -->
+  <div id="asca-public" class="asca-zone"></div>
+
+  <!-- ASCA Privé : rendu par assets/js/asca/prive.js (accès contrôlé par Firebase Authentication) -->
+  <div id="asca-prive" class="asca-zone"></div>
+</div><!-- /mode-asca -->
+
+<!-- ═══════ SCRIPTS ═══════ -->
+<!-- Firebase + config -->
+<script src="assets/js/firebase.config.js"></script>
+
+<!-- Données et utilitaires (ordre important) -->
+<script src="assets/js/store.js"></script>
+<script src="assets/js/utils.js"></script>
+<script src="assets/js/auth/universal.js"></script>
+<script src="assets/js/nav.js"></script>
+<script src="assets/js/exercices-logic.js"></script>
+
+<!-- Pages publiques -->
+<script src="assets/js/pages/accueil.js"></script>
+<script src="assets/js/pages/palmares.js"></script>
+<script src="assets/js/pages/lecon.js"></script>
+<script src="assets/js/pages/galerie.js"></script>
+<script src="assets/js/pages/journal.js"></script>
+<script src="assets/js/pages/gtd.js"></script>
+<script src="assets/js/pages/exercices.js"></script>
+<script src="assets/js/pages/gosco.js"></script>
+<script src="assets/js/pages/militaire.js"></script>
+<script src="assets/js/pages/contacts.js"></script>
+<script src="assets/js/pages/boite-idees.js"></script>
+
+<!-- Administration -->
+<script src="assets/js/admin/auth.js"></script>
+<script src="assets/js/admin/panels.js"></script>
+<script src="assets/js/admin/actions.js"></script>
+<script src="assets/js/admin/exercices.js"></script>
+<script src="assets/js/admin/prof-espace.js"></script>
+<script src="assets/js/admin/comptes.js"></script>
+
+<!-- ASCA (modules purs d'abord : routes et permissions, puis cœur, public, privé) -->
+<script src="assets/js/asca/routes.js"></script>
+<script src="assets/js/asca/permissions.js"></script>
+<script src="assets/js/asca/criteria.js"></script>
+<script src="assets/js/asca/scoring.js"></script>
+<script src="assets/js/asca/identifiers.js"></script>
+<script src="assets/js/asca/workflow.js"></script>
+<script src="assets/js/asca/insights.js"></script>
+<script src="assets/js/asca/core.js"></script>
+<script src="assets/js/asca/data.js"></script>
+<script src="assets/js/asca/ui.js"></script>
+<script src="assets/js/asca/modules-admin.js"></script>
+<script src="assets/js/asca/modules-planning.js"></script>
+<script src="assets/js/asca/modules-eval.js"></script>
+<script src="assets/js/asca/modules-reports.js"></script>
+<script src="assets/js/asca/modules-comms.js"></script>
+<script src="assets/js/asca/modules-media.js"></script>
+<script src="assets/js/asca/modules-insights.js"></script>
+<script src="assets/js/asca/modules-audit.js"></script>
+<script src="assets/js/asca/public.js"></script>
+<script src="assets/js/asca/prive.js"></script>
+
+<!-- Initialisation -->
+  <script src="assets/js/pages/eleve.js"></script>
+  <script src="assets/js/app.js"></script>
+
+</body>
+</html>

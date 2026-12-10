@@ -1,0 +1,23 @@
+# Tests des règles de sécurité Firestore et Storage
+
+Vérifie `firestore.rules` et `storage.rules` sur les **émulateurs** (aucun contact avec le vrai projet Firebase).
+
+**Toute la suite (246 scénarios : ASCA phases 1 à 4 + module Exercices + authentification centralisée)** :
+```bash
+firebase emulators:exec --only firestore,storage --project demo-lynaqe "node --test --test-concurrency=1 tests/rules/auth.rules.test.js tests/rules/asca.rules.test.js tests/rules/asca.phase2.rules.test.js tests/rules/asca.phase3.rules.test.js tests/rules/asca.phase4.rules.test.js tests/rules/asca.storage.rules.test.js tests/rules/exercices.rules.test.js tests/rules/exercices.storage.rules.test.js"
+```
+Les règles Storage (`asca.storage.rules.test.js`) exigent l'émulateur `storage` en plus de `firestore` (elles lisent les fiches Firestore).
+
+## Prérequis
+- Node 18+ et `firebase-tools` (`npm i -g firebase-tools`)
+- **Java 21** (l'émulateur Firestore l'exige)
+
+## Lancer (depuis la racine du site)
+```bash
+cd tests/rules && npm install && cd ../..
+# Windows (Git Bash) — adapter JAVA_HOME à votre JDK 21 :
+export JAVA_HOME="/c/Users/<vous>/.tools/jdk21" PATH="$JAVA_HOME/bin:$PATH"
+firebase emulators:exec --only firestore --project demo-lynaqe "node --test tests/rules/asca.rules.test.js"
+```
+
+Les tests couvrent les accès **autorisés et refusés** pour : visiteur anonyme, élève sans profil ASCA, élève avec profil, surveillant, administrateur ASCA actif et désactivé, Super Admin (amorçage), autres rôles d'administration du site, et la **non-régression** des règles existantes.

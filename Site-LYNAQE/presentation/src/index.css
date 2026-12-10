@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #030b18;
+  --color-navy-900: #070f1e;
+  --color-navy-800: #0a1628;
+  --color-navy-700: #0d2040;
+  --color-navy-600: #112740;
+  --color-surface: #0d1a2e;
+  --color-line: #1e3050;
+  --color-royal: #1a56db;
+  --color-sky: #3b82f6;
+  --color-sky-300: #60a5fa;
+  --color-sky-200: #93c5fd;
+  --color-copper: #c9841a;
+  --color-gold: #d4a017;
+  --color-sand: #f0c96a;
+  --color-paper: #f8fafc;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-body: "Poppins", system-ui, sans-serif;
+  --font-num: "Outfit", "Poppins", sans-serif;
+}
+
+html { background: #030b18; scroll-behavior: auto; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; font-family: var(--font-body); color: var(--color-paper);
+  background: var(--color-navy-950); overflow-x: hidden; -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; }
+::selection { background: var(--color-copper); color: #fff; }
+
+/* Grain de film léger, au-dessus de tout, sans interaction */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+:focus-visible { outline: 2px solid var(--color-sand); outline-offset: 3px; border-radius: 4px; }
+
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 200; background: var(--color-copper); color: #fff; padding: 10px 16px; border-radius: 8px; transition: top .2s; }
+.skip-link:focus { top: 12px; }
+
+/* Titres monumentaux : le masque de ligne permet l'effet de révélation */
+.mask-line { overflow: hidden; display: block; padding-bottom: .24em; margin-bottom: -.16em; }
+.mask-line > span { display: inline-block; will-change: transform; }
+
+.outline-num { -webkit-text-stroke: 1.5px rgba(147, 197, 253, .55); color: transparent; font-family: var(--font-num); font-weight: 600; line-height: .8; }
+.outline-num-dark { -webkit-text-stroke: 1.5px rgba(10, 22, 40, .35); color: transparent; font-family: var(--font-num); font-weight: 600; line-height: .8; }
+
+.copper-text { background: linear-gradient(100deg, #c9841a, #f0c96a 55%, #c9841a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Étapes des scènes épinglées : entrée en cascade (CSS pur, robuste) */
+@keyframes step-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.step-in > * { animation: step-in .55s cubic-bezier(.22,.8,.3,1) both; }
+.step-in > *:nth-child(2) { animation-delay: .07s; }
+.step-in > *:nth-child(3) { animation-delay: .14s; }
+.step-in > *:nth-child(4) { animation-delay: .21s; }
+.step-in > *:nth-child(5) { animation-delay: .28s; }
+.fade-in { animation: step-in .45s ease both; }
+
+@keyframes cue { 0%, 100% { transform: translateY(0); opacity: .9; } 50% { transform: translateY(8px); opacity: .4; } }
+.cue { animation: cue 2s ease-in-out infinite; }
+@keyframes pulse-ring { 0% { transform: scale(.9); opacity: .7; } 100% { transform: scale(1.6); opacity: 0; } }
+.pulse-ring { animation: pulse-ring 2.4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+  .cue, .pulse-ring { animation: none !important; }
+}
+@media print { body::after { display: none; } }

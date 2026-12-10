@@ -1,0 +1,104 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Session valide : jeton + compte actif + version de session à jour (même contrôle que firestore.rules → une désactivation prend effet tout de suite).
+    function sessionOk() {
+      return request.auth != null && request.auth.token.get('pc', false) != true &&
+             firestore.exists(/databases/(default)/documents/comptes/$(request.auth.uid)) &&
+             firestore.get(/databases/(default)/documents/comptes/$(request.auth.uid)).data.actif == true &&
+             firestore.get(/databases/(default)/documents/comptes/$(request.auth.uid)).data.securityVersion == request.auth.token.get('sv', -1);
+    }
+
+    // Rôles autorisés à gérer le contenu (mêmes rôles que firestore.rules)
+    function isAdmin() {
+      return sessionOk() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role
+          in ['superadmin', 'galerie', 'lecon'];
+    }
+
+    // Élève authentifié ET actif (students/{uid}.actif == true) — même logique que firestore.rules
+    function isActiveStudent() {
+      return sessionOk() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'eleve' &&
+        firestore.get(/databases/(default)/documents/students/$(request.auth.uid)).data.actif == true;
+    }
+
+    // ── ASCA : médias (PHASE 4) ───────────────────────────────────────────────
+    // Chemin : asca-media/<cycle>/<mediaId>/<fichier>. Les droits suivent la fiche Firestore asca-media/<mediaId> :
+    // téléversement par le surveillant du cycle (ou l'administrateur ASCA), jamais d'écrasement, 25 Mo au plus,
+    // images et vidéos seulement ; lecture par le personnel du cycle, par les membres connectés une fois la fiche
+    // VALIDÉE, par tous une fois PUBLIÉE avec consentement vérifié.
+    function ascaProfileOk() {
+      return sessionOk() && firestore.exists(/databases/(default)/documents/asca-users/$(request.auth.uid)) &&
+             firestore.get(/databases/(default)/documents/asca-users/$(request.auth.uid)).data.actif == true;
+    }
+    function ascaRoleIs(r) {
+      return ascaProfileOk() && firestore.get(/databases/(default)/documents/asca-users/$(request.auth.uid)).data.role == r;
+    }
+    function ascaAdminOk() {
+      return ascaRoleIs('admin_asca') ||
+             (sessionOk() && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+              firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'superadmin');
+    }
+    function ascaSurveillantOf(cycle) {
+      return ascaRoleIs('surveillant') && firestore.get(/databases/(default)/documents/asca-users/$(request.auth.uid)).data.cycle == cycle;
+    }
+    match /asca-media/{cycle}/{mediaId}/{fileName} {
+      allow create: if resource == null && cycle in ['college', 'lycee', 'all'] && (ascaAdminOk() || ascaSurveillantOf(cycle)) &&
+                      !firestore.exists(/databases/(default)/documents/asca-media/$(mediaId)) &&
+                      request.resource.size < 25 * 1024 * 1024 &&
+                      (request.resource.contentType.matches('image/(jpeg|png|webp|gif)') || request.resource.contentType.matches('video/(mp4|webm|quicktime)'));
+      allow update: if false;
+      allow read: if ascaAdminOk() || ascaSurveillantOf(cycle) ||
+                    (firestore.exists(/databases/(default)/documents/asca-media/$(mediaId)) &&
+                     ((ascaProfileOk() && firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.validated == true) ||
+                      (firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.published == true &&
+                       firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.consentVerified == true &&
+                       firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.validated == true)));
+      // Suppression : jamais d'un média publié (sauf administrateur) ; un fichier orphelin (fiche absente) se nettoie.
+      allow delete: if ascaAdminOk() ||
+                      (ascaSurveillantOf(cycle) &&
+                       (!firestore.exists(/databases/(default)/documents/asca-media/$(mediaId)) ||
+                        firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.published == false));
+    }
+
+    // ── Exercices, devoirs et GTD : pièces jointes (PDF, Word, images) ────────────────────────────
+    // Chemin : exercices/<uid du professeur>/<id de l'exercice>/<fichier>. Un professeur ne téléverse que dans SON
+    // dossier, jamais en écrasant ; les élèves ne lisent un fichier que si l'exercice les CIBLE (classe, niveau,
+    // série) ET que sa publication est échue ; aucun élève n'a le droit d'écrire (pas de remise numérique).
+    function exoMeta(exoId) { return firestore.get(/databases/(default)/documents/exercices/$(exoId)).data; }
+    function isProfUser() {
+      return sessionOk() && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+             firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'prof';
+    }
+    function isDirectionUser() {
+      return sessionOk() && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+             firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['superadmin'];
+    }
+    function studentTargetedBy(exoId) {
+      return ('classe:' + firestore.get(/databases/(default)/documents/students/$(request.auth.uid)).data.get('classe', '-')) in exoMeta(exoId).cibleKeys ||
+             ('gtd:' + firestore.get(/databases/(default)/documents/students/$(request.auth.uid)).data.get('niveauScolaire', '-') + '|*') in exoMeta(exoId).cibleKeys ||
+             ('gtd:' + firestore.get(/databases/(default)/documents/students/$(request.auth.uid)).data.get('niveauScolaire', '-') + '|' + firestore.get(/databases/(default)/documents/students/$(request.auth.uid)).data.get('serie', '-')) in exoMeta(exoId).cibleKeys;
+    }
+    match /exercices/{profUid}/{exoId}/{fileName} {
+      allow create: if resource == null && sessionOk() && request.auth.uid == profUid && isProfUser() &&
+                      request.resource.size < 15 * 1024 * 1024 &&
+                      request.resource.contentType.matches('application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|image/(jpeg|png|webp|gif)');
+      allow update: if false;
+      allow read: if isDirectionUser() || (sessionOk() && request.auth.uid == profUid && isProfUser()) ||
+                    (isActiveStudent() && firestore.exists(/databases/(default)/documents/exercices/$(exoId)) &&
+                     exoMeta(exoId).publishAt <= request.time && studentTargetedBy(exoId));
+      allow delete: if isDirectionUser() || (sessionOk() && request.auth.uid == profUid && isProfUser());
+    }
+
+    // Galerie déplacée dans l'Espace Élève : lecture réservée aux admins et
+    // aux élèves actifs, écriture réservée aux admins (superadmin/galerie).
+    match /albums/{allPaths=**} {
+      allow read: if isAdmin() || isActiveStudent();
+      allow write: if sessionOk() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role
+          in ['superadmin', 'galerie'];
+    }
+  }
+}

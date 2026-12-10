@@ -1,0 +1,62 @@
+/* Authentification centralisée : écran de changement obligatoire, paramètres de sécurité, gestion des comptes.
+   Réutilise la charte existante (variables, .al-*, .p-*, .btn-*). */
+
+/* Écran bloquant (première connexion du Super Administrateur / PIN temporaire) */
+.uauth-ov {
+  position: fixed; inset: 0; z-index: 10000; overflow-y: auto;
+  background: rgba(5, 12, 28, .92); backdrop-filter: blur(6px);
+  display: flex; align-items: flex-start; justify-content: center; padding: clamp(16px, 5vh, 56px) 16px;
+}
+.uauth-box {
+  background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-xl);
+  padding: clamp(24px, 5vw, 38px); width: 100%; max-width: 460px; box-shadow: var(--shadow-xl); margin: auto 0;
+}
+html.uauth-locked, html.uauth-locked body { overflow: hidden; }
+.al-err.ok { color: #34d399; background: rgba(16, 185, 129, .10); border-color: rgba(16, 185, 129, .25); }
+.al-btn[disabled] { opacity: .65; cursor: progress; transform: none; }
+.al-hint { font-size: var(--text-xs); color: var(--gray-500); text-align: center; margin-top: var(--sp-3); line-height: 1.5; }
+
+/* Saisie : identifiant en lettres espacées, PIN en gros caractères */
+input.uauth-idinput { text-transform: uppercase; letter-spacing: .22em; font-weight: 700; font-family: var(--font-mono, ui-monospace, monospace); }
+input.uauth-pininput { letter-spacing: .5em; font-weight: 700; }
+
+/* Paramètres de sécurité */
+.uauth-sec { max-width: 560px; }
+.uauth-card { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-lg); padding: clamp(16px, 4vw, 24px); margin-top: var(--sp-5); }
+.uauth-card h3 { font-size: var(--text-base); font-weight: 700; color: var(--gray-100); margin: 0 0 var(--sp-4); display: flex; gap: 8px; align-items: center; }
+.uauth-idrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.uauth-id { font-size: 1.5rem; letter-spacing: .25em; font-weight: 800; padding: 8px 14px; background: var(--surface-3); border-radius: var(--r-sm); color: var(--gray-100); user-select: all; }
+.uauth-meta { font-size: var(--text-xs); color: var(--gray-500); margin-top: 8px; }
+.uauth-note { font-size: var(--text-xs); color: var(--gray-500); line-height: 1.6; margin: 10px 0 0; }
+.uauth-card .al-field input { max-width: 100%; }
+
+/* Gestion des comptes (panneaux Super Administrateur) */
+.cpt-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 var(--sp-3); }
+.cpt-tools input[type="search"] { flex: 1 1 200px; min-width: 0; }
+.cpt-id { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; letter-spacing: .12em; }
+.cpt-badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 700; }
+.cpt-badge.on { background: rgba(16, 185, 129, .15); color: #34d399; }
+.cpt-badge.off { background: rgba(239, 68, 68, .15); color: #f87171; }
+.cpt-badge.warn { background: rgba(245, 158, 11, .15); color: #fbbf24; }
+.cpt-actions { white-space: nowrap; }
+.cpt-actions .btn-s, .cpt-actions .btn-d { padding: 4px 8px; margin-right: 4px; }
+.cpt-creds { border: 2px dashed var(--blue-350, #3b82f6); border-radius: var(--r-lg); padding: 14px 16px; margin: 0 0 var(--sp-4); background: rgba(59, 130, 246, .06); }
+.cpt-creds strong { display: block; margin-bottom: 8px; }
+.cpt-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(5, 12, 28, .75); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 12px; overflow-y: auto; }
+.cpt-modal > div { background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); padding: 22px; width: 100%; max-width: 560px; }
+.cpt-dl dt { font-size: var(--text-xs); color: var(--gray-500); margin-top: 10px; }
+.cpt-dl dd { margin: 2px 0 0; font-weight: 600; word-break: break-word; }
+@media (max-width: 640px) { .cpt-actions { white-space: normal; } .uauth-id { font-size: 1.15rem; } }
+
+/* Écran de configuration obligatoire : tout le reste du site est masqué et inerte tant qu'il n'est pas terminé */
+html.uauth-locked body > *:not(#uauth-force):not(#uauth-reauth):not(script):not(style):not(link) { visibility: hidden; }
+.uauth-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.uauth-hist li { font-size: var(--text-sm, .85rem); padding: 7px 10px; border-radius: var(--r-sm); background: var(--surface-3); color: var(--gray-200, inherit); border-left: 3px solid var(--border-subtle); }
+.uauth-hist li span { color: var(--gray-500); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.uauth-hist li.warn { border-left-color: #fbbf24; }
+.uauth-hist li.alert { border-left-color: #f87171; background: rgba(239, 68, 68, .08); }
+.cpt-lvl { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 700; }
+.cpt-lvl.info { background: rgba(59, 130, 246, .15); color: #93c5fd; }
+.cpt-lvl.warn { background: rgba(245, 158, 11, .15); color: #fbbf24; }
+.cpt-lvl.alert { background: rgba(239, 68, 68, .18); color: #f87171; }
+.cpt-alert-badge { background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; border-radius: 10px; padding: 1px 7px; margin-left: 6px; }

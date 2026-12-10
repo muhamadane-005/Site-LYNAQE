@@ -1,0 +1,206 @@
+/* ═══════════════════════════════════════════════════════════
+   ASCA — Rubrique intégrée au site (Espace → ASCA → Public / Privé)
+   Reprend les design tokens du site (variables.css) : aucune couleur ni police nouvelle.
+═══════════════════════════════════════════════════════════ */
+
+/* ════════ Menu « Espace » de la barre supérieure ════════ */
+.ms-menu { position: relative; }
+.ms-caret { font-size: .6rem !important; transition: transform var(--t-base); }
+.ms-btn[aria-expanded="true"] .ms-caret { transform: rotate(180deg); }
+.ms-drop {
+  position: absolute; top: calc(100% + 10px); right: 0; min-width: 210px; z-index: 1200;
+  background: rgba(10,22,40,.97); border: 1px solid var(--border-subtle); border-radius: var(--r-md);
+  padding: 6px; box-shadow: var(--shadow-xl); backdrop-filter: blur(16px);
+  opacity: 0; visibility: hidden; transform: translateY(-6px); transition: all .18s var(--ease-out);
+}
+.ms-drop.open { opacity: 1; visibility: visible; transform: none; }
+.ms-item {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 11px 14px; border: none; border-radius: var(--r-sm); background: transparent;
+  color: var(--gray-300); font: 600 .8rem var(--font-sans); letter-spacing: .02em; cursor: pointer;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.ms-item i { width: 16px; text-align: center; color: var(--blue-300); }
+.ms-item:hover, .ms-item:focus-visible { background: rgba(59,130,246,.14); color: var(--gray-50); outline: none; }
+.ms-item.active { background: var(--grad-blue); color: var(--white); }
+.ms-item.active i { color: var(--white); }
+
+/* ════════ Conteneur du mode ASCA ════════ */
+#mode-asca { display: none; min-height: calc(100vh - 72px); }
+.asca-crumb {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 12px clamp(16px, 4vw, 36px); font-size: .74rem; color: var(--gray-400);
+  background: rgba(10,22,40,.6); border-bottom: 1px solid var(--border-subtle);
+}
+.asca-crumb a { color: var(--blue-300); text-decoration: none; }
+.asca-crumb a:hover { text-decoration: underline; }
+.asca-crumb i { font-size: .6rem; opacity: .6; }
+.asca-crumb [aria-current] { color: var(--gray-50); font-weight: 600; }
+.asca-zone { display: none; }
+.asca-zone.active { display: block; animation: asca-in .35s var(--ease-out) both; }
+@keyframes asca-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ════════ Accueil de la rubrique ════════ */
+.asca-landing {
+  position: relative; overflow: hidden; text-align: center;
+  padding: clamp(40px, 8vw, 84px) clamp(16px, 4vw, 36px);
+  background: radial-gradient(ellipse at 50% 0%, rgba(26,86,219,.35), transparent 60%), var(--grad-hero);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.asca-logos { display: flex; justify-content: center; align-items: center; gap: 18px; margin-bottom: 22px; flex-wrap: wrap; }
+.asca-logo-lynaqe { width: 72px; height: 72px; border-radius: 50%; background: #fff; object-fit: cover; box-shadow: 0 0 0 3px var(--brown-500), var(--shadow-lg); }
+.asca-logo-slot {
+  width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  border: 2px dashed rgba(240,201,106,.55); color: var(--brown-300); font-size: .58rem; font-weight: 700; letter-spacing: .06em; line-height: 1.2; padding: 6px;
+}
+.asca-landing h1 { font-family: var(--font-serif); font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 700; color: var(--white); line-height: 1.1; }
+.asca-landing h1 span { background: var(--grad-brown); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.asca-landing .asca-prog { margin-top: 10px; font: 600 clamp(.78rem, 2vw, .95rem) var(--font-display); letter-spacing: .16em; text-transform: uppercase; color: var(--blue-200); }
+.asca-landing .asca-slogan { margin: 18px auto 0; max-width: 640px; font: italic 500 clamp(1rem, 2.6vw, 1.3rem) var(--font-serif); color: var(--brown-300); }
+.asca-choices { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); max-width: 880px; margin: -34px auto 0; padding: 0 clamp(16px, 4vw, 36px) 48px; position: relative; }
+.asca-choice {
+  display: block; text-decoration: none; color: inherit; padding: 26px; border-radius: var(--r-lg);
+  background: var(--grad-card); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-lg);
+  transition: transform var(--t-base), border-color var(--t-base), box-shadow var(--t-base);
+}
+.asca-choice:hover, .asca-choice:focus-visible { transform: translateY(-4px); border-color: var(--border-glow); box-shadow: var(--shadow-xl), var(--shadow-glow-blue); outline: none; }
+.asca-choice .ic { width: 50px; height: 50px; border-radius: var(--r); display: grid; place-items: center; font-size: 1.3rem; margin-bottom: 14px; background: var(--grad-blue); color: #fff; }
+.asca-choice.prive .ic { background: var(--grad-brown); }
+.asca-choice h2 { font-family: var(--font-serif); font-size: 1.4rem; color: var(--white); margin-bottom: 6px; }
+.asca-choice p { font-size: .85rem; color: var(--gray-400); line-height: 1.55; }
+.asca-choice .go { display: inline-flex; gap: 8px; align-items: center; margin-top: 14px; font-size: .78rem; font-weight: 700; color: var(--blue-300); }
+
+/* ════════ ASCA Public ════════ */
+.asca-tabs {
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: thin; padding: 10px clamp(16px, 4vw, 36px);
+  background: rgba(10,22,40,.75); border-bottom: 1px solid var(--border-subtle); position: sticky; top: clamp(60px, 9vw, 72px); z-index: 800;
+}
+.asca-tabs a {
+  white-space: nowrap; display: inline-flex; gap: 7px; align-items: center; padding: 9px 14px; border-radius: var(--r-full);
+  font-size: .75rem; font-weight: 600; color: var(--gray-400); text-decoration: none; transition: all var(--t-base);
+}
+.asca-tabs a:hover { color: var(--gray-50); background: rgba(59,130,246,.1); }
+.asca-tabs a.active { color: #fff; background: var(--grad-blue); box-shadow: var(--shadow-blue); }
+.asca-body { max-width: 980px; margin: 0 auto; padding: clamp(24px, 5vw, 48px) clamp(16px, 4vw, 36px) 64px; }
+.asca-body h2, .asca-main h2 { font-family: var(--font-serif); font-size: clamp(1.5rem, 3.4vw, 2.1rem); color: var(--white); margin-bottom: 14px; }
+.asca-body h3, .asca-main h3 { font: 700 1rem var(--font-sans); color: var(--gray-50); margin: 22px 0 10px; }
+.asca-prose p, .asca-lead { color: var(--gray-300); line-height: 1.75; margin-bottom: 12px; font-size: .95rem; }
+.asca-lead { font-size: 1.05rem; }
+.asca-prose .asca-lead { font: italic 500 1.25rem var(--font-serif); color: var(--brown-300); }
+.asca-checks { list-style: none; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.asca-checks li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r); color: var(--gray-200); font-size: .88rem; }
+.asca-checks i { color: var(--brown-400); margin-top: 3px; }
+.asca-note { font-size: .8rem; color: var(--gray-400); margin-top: 12px; }
+.asca-note a { color: var(--blue-300); }
+.asca-hero-card { display: flex; gap: 18px; align-items: center; padding: 24px; background: var(--grad-card); border: 1px solid var(--border-glow); border-radius: var(--r-lg); box-shadow: var(--shadow-md); }
+.asca-hero-badge { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; background: var(--grad-brown); color: #fff; flex-shrink: 0; }
+.asca-hero-title { font: 700 clamp(1.4rem, 4vw, 2rem) var(--font-serif); color: var(--white); }
+.asca-hero-sub { color: var(--gray-400); font-size: .85rem; margin-top: 4px; }
+.asca-list { display: grid; gap: 14px; }
+.asca-item { padding: 18px 20px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
+.asca-item h3 { margin: 4px 0 6px; font-size: 1.05rem; }
+.asca-item p { color: var(--gray-300); font-size: .88rem; line-height: 1.6; }
+.asca-item-date { font-size: .72rem; font-weight: 600; letter-spacing: .06em; color: var(--brown-300); text-transform: uppercase; }
+.asca-chip { display: inline-block; padding: 2px 10px; border-radius: var(--r-full); background: var(--brown-dim); color: var(--brown-300); font-size: .68rem; font-weight: 700; }
+.asca-gallery { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.asca-gallery figure { margin: 0; border-radius: var(--r); overflow: hidden; background: var(--surface-1); border: 1px solid var(--border-subtle); }
+.asca-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; display: block; }
+.asca-gallery figcaption { padding: 8px 12px; font-size: .75rem; color: var(--gray-400); }
+.asca-history { display: grid; gap: 8px; }
+.asca-history-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r); font-size: .88rem; color: var(--gray-300); }
+.asca-history-row i { color: var(--blue-300); margin-right: 8px; }
+.asca-history-row strong { color: var(--white); }
+
+/* États vides / chargement */
+.asca-empty { text-align: center; padding: 48px 20px; border: 1px dashed var(--border-subtle); border-radius: var(--r-lg); color: var(--gray-400); }
+.asca-empty i { display: block; font-size: 1.8rem; color: var(--blue-300); margin-bottom: 10px; }
+.asca-empty strong { display: block; color: var(--gray-200); font-size: .95rem; }
+.asca-empty small { display: block; margin-top: 4px; font-size: .78rem; }
+.asca-loading { text-align: center; padding: 40px; color: var(--gray-400); font-size: .85rem; }
+
+/* Tableaux */
+.asca-table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
+.asca-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.asca-table th { text-align: left; padding: 10px 14px; background: var(--surface-1); color: var(--gray-400); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+.asca-table td { padding: 11px 14px; border-top: 1px solid var(--border-subtle); color: var(--gray-300); vertical-align: top; }
+.asca-table tr.me td { background: rgba(26,86,219,.12); }
+
+/* ════════ ASCA Privé ════════ */
+.asca-gate { display: grid; place-items: center; min-height: 60vh; padding: 32px 16px; }
+.asca-gate-card { width: 100%; max-width: 400px; padding: 32px 28px; text-align: center; background: var(--grad-card); border: 1px solid var(--border-subtle); border-radius: var(--r-xl); box-shadow: var(--shadow-xl); }
+.asca-gate-card.denied { max-width: 460px; }
+.asca-gate-ico { width: 54px; height: 54px; margin: 0 auto 14px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; background: rgba(59,130,246,.15); color: var(--blue-300); }
+.denied .asca-gate-ico { background: var(--red-bg); color: var(--red); }
+.asca-gate-card h2 { font: 700 1.5rem var(--font-serif); color: var(--white); margin-bottom: 8px; }
+.asca-gate-card p { font-size: .84rem; color: var(--gray-400); line-height: 1.6; margin-bottom: 14px; }
+.asca-gate-card label { display: block; text-align: left; font-size: .72rem; font-weight: 700; color: var(--gray-300); margin: 12px 0 5px; letter-spacing: .04em; }
+.asca-gate-card input { width: 100%; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--border-subtle); background: var(--surface-0); color: var(--white); font: 500 .88rem var(--font-sans); }
+.asca-gate-card input:focus-visible { outline: 2px solid var(--blue-350); outline-offset: 1px; border-color: transparent; }
+.asca-btn { width: 100%; margin-top: 16px; padding: 13px 18px; border: none; border-radius: var(--r); background: var(--grad-blue); color: #fff; font: 700 .85rem var(--font-sans); display: inline-flex; justify-content: center; gap: 8px; align-items: center; cursor: pointer; box-shadow: var(--shadow-blue); transition: transform var(--t-fast), opacity var(--t-fast); }
+.asca-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.asca-btn:disabled { opacity: .55; cursor: not-allowed; }
+.asca-link { background: none; border: none; color: var(--blue-300); font: 600 .78rem var(--font-sans); margin-top: 12px; cursor: pointer; text-decoration: underline; }
+.asca-alert { text-align: left; padding: 10px 12px; margin-bottom: 4px; border-radius: var(--r); background: var(--red-bg); color: #fca5a5; font-size: .78rem; border: 1px solid rgba(239,68,68,.3); }
+.asca-alert[hidden] { display: none; }
+.asca-fineprint { margin-top: 14px; font-size: .68rem; color: var(--gray-500); }
+
+.asca-shell { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: calc(100vh - 110px); }
+.asca-side { background: rgba(10,22,40,.7); border-right: 1px solid var(--border-subtle); padding: 18px 12px; position: sticky; top: 72px; align-self: start; max-height: calc(100vh - 72px); overflow-y: auto; }
+.asca-user { display: flex; gap: 12px; align-items: center; padding: 8px 8px 16px; border-bottom: 1px solid var(--border-subtle); margin-bottom: 12px; }
+.asca-avatar { width: 42px; height: 42px; border-radius: var(--r); display: grid; place-items: center; font-weight: 800; background: var(--grad-blue); color: #fff; flex-shrink: 0; }
+.asca-user-n { font-weight: 700; font-size: .85rem; color: var(--white); word-break: break-word; }
+.asca-user-r { font-size: .7rem; color: var(--brown-300); font-weight: 600; margin-top: 2px; }
+.asca-menu { display: grid; gap: 2px; }
+.asca-menu a { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: var(--r-sm); color: var(--gray-400); text-decoration: none; font-size: .8rem; font-weight: 600; transition: all var(--t-fast); }
+.asca-menu a i { width: 16px; text-align: center; font-size: .78rem; }
+.asca-menu a em { margin-left: auto; font-style: normal; font-size: .58rem; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: var(--r-full); background: rgba(255,255,255,.06); color: var(--gray-500); }
+.asca-menu a:hover { color: var(--gray-50); background: rgba(59,130,246,.1); }
+.asca-menu a.active { color: #fff; background: var(--grad-blue); }
+.asca-menu a.active em { background: rgba(255,255,255,.2); color: #fff; }
+.asca-logout { width: 100%; margin-top: 16px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; border: 1px solid var(--border-subtle); border-radius: var(--r-sm); background: transparent; color: var(--gray-400); font: 600 .78rem var(--font-sans); cursor: pointer; }
+.asca-logout:hover { color: #fca5a5; border-color: rgba(239,68,68,.4); }
+.asca-main { padding: clamp(20px, 4vw, 40px); min-width: 0; outline: none; }
+
+.asca-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 20px; }
+.asca-stat { padding: 18px; background: var(--grad-card); border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
+.asca-stat-l { font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gray-400); }
+.asca-stat-l i { color: var(--blue-300); margin-right: 6px; }
+.asca-stat-v { font: 700 1.8rem var(--font-display); color: var(--white); margin: 6px 0 2px; word-break: break-word; }
+.asca-stat-s { font-size: .74rem; color: var(--gray-500); }
+.asca-two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.asca-panel { padding: 18px 20px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-md); }
+.asca-panel h3 { margin-top: 0; }
+.asca-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; font-size: .84rem; }
+.asca-dl dt { color: var(--gray-500); }
+.asca-dl dd { color: var(--gray-100); font-weight: 600; }
+.asca-phases { list-style: none; display: grid; gap: 10px; font-size: .82rem; color: var(--gray-400); }
+.asca-phases li { display: flex; gap: 10px; }
+.asca-phases li i { margin-top: 3px; font-size: .75rem; }
+.asca-phases li.done { color: var(--gray-100); }
+.asca-phases li.done i { color: var(--green); }
+.asca-soon { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin: 14px 0 6px; border-radius: var(--r-md); border: 1px dashed rgba(201,132,26,.55); background: var(--brown-dim); color: var(--brown-200); font-size: .86rem; line-height: 1.55; }
+.asca-soon i { margin-top: 3px; color: var(--brown-400); }
+.asca-details { margin-top: 18px; padding: 14px 18px; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-md); font-size: .82rem; color: var(--gray-300); }
+.asca-details summary { cursor: pointer; font-weight: 700; color: var(--gray-100); }
+.asca-details ul { margin: 10px 0 0 18px; display: grid; gap: 6px; line-height: 1.5; }
+
+/* ════════ Responsive ════════ */
+@media (max-width: 820px) {
+  .asca-shell { grid-template-columns: 1fr; }
+  .asca-side { position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--border-subtle); padding: 12px; }
+  .asca-user { padding-bottom: 12px; }
+  .asca-menu { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: thin; }
+  .asca-menu a { white-space: nowrap; flex-shrink: 0; border: 1px solid var(--border-subtle); }
+  .asca-menu a em { display: none; }
+  .asca-logout { width: auto; }
+  .asca-tabs { top: clamp(60px, 9vw, 72px); }
+  .ms-drop { right: -8px; }
+}
+@media (max-width: 480px) {
+  .asca-hero-card { flex-direction: column; text-align: center; }
+  .asca-choices { margin-top: -20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asca-zone.active, .ms-drop { animation: none; transition: none; }
+  .asca-choice, .asca-btn { transition: none; }
+}

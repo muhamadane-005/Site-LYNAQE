@@ -1,0 +1,12 @@
+{
+  "name": "asca-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Parcours de bout en bout ASCA (Playwright + émulateurs Firebase)",
+  "scripts": {
+    "serve": "node site-server.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}

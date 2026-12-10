@@ -1,0 +1,791 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Authentification centralisée (identifiant 8 caractères + PIN 4 chiffres, voir functions/ et docs/auth/).
+    // Le jeton de session porte la revendication `pc` (« pending change ») tant que le titulaire n'a pas remplacé ses
+    // identifiants par défaut (Super Administrateur à la première connexion) : une telle session n'a AUCUN droit —
+    // elle ne peut que lire son propre registre de compte et appeler les fonctions de changement d'identifiants.
+    function pendingChange() {
+      return request.auth != null && request.auth.token.get('pc', false) == true;
+    }
+
+    // SESSION VALIDE = jeton présenté ET compte encore actif ET version de session à jour.
+    // Le jeton porte `sv` (version de session au moment de la connexion) ; `comptes/{uid}.securityVersion` est incrémentée à chaque
+    // désactivation, réactivation, modification de PIN, réinitialisation ou nouvel identifiant. Un ancien jeton (version périmée) et
+    // un compte désactivé sont donc refusés IMMÉDIATEMENT ici, sans attendre l'expiration naturelle d'une heure du jeton Firebase.
+    function sessionOk() {
+      return request.auth != null && !pendingChange() &&
+             exists(/databases/$(database)/documents/comptes/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.actif == true &&
+             get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.securityVersion == request.auth.token.get('sv', -1);
+    }
+
+    // Helper: check if user is authenticated (session complète, valide, sans changement d'identifiants en attente)
+    function isAuthenticated() {
+      return sessionOk();
+    }
+
+    // Helper: get user role from /users/{uid}
+    function getRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // Helper: check if user has a specific role
+    function hasRole(role) {
+      return isAuthenticated() && getRole() == role;
+    }
+
+    // Helper: check if user is an admin (any of the admin roles)
+    function isAdmin() {
+      return isAuthenticated() &&
+             (getRole() in ['superadmin', 'galerie', 'lecon']);
+    }
+
+    // Helper: check if user is an élève authentifié ET actif (students/{uid}.actif == true)
+    function isActiveStudent() {
+      return hasRole('eleve') &&
+             exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/students/$(request.auth.uid)).data.actif == true;
+    }
+
+    // Helper: lecture autorisée pour un admin OU un élève actif (pages déplacées vers l'Espace Élève)
+    function canReadStudentArea() {
+      return isAdmin() || isActiveStudent();
+    }
+
+    // Helper: l'élève connecté est-il membre du GOSCO ? (memberships/{uid}__gosco)
+    // Important : la concaténation (+) doit être calculée AVANT d'être injectée dans le chemin
+    // via $(...) — mettre "$(x) + 'texte'" mélange un type "path" et un type "string" et échoue.
+    function isGoscoMember() {
+      return isActiveStudent() &&
+             exists(/databases/$(database)/documents/memberships/$(request.auth.uid + '__gosco'));
+    }
+
+    // 0. Élèves — profil scolaire (lié au uid Firebase Authentication)
+    // Un élève ne peut lire QUE son propre profil ; il ne peut jamais l'écrire
+    // (matricule/actif/classe restent sous le contrôle exclusif des admins).
+    // Création et désactivation : UNIQUEMENT par les Cloud Functions (elles créent aussi la connexion et l'identifiant).
+    // Le Super Administrateur peut compléter la fiche (classe, série, niveau scolaire…) mais ni activer/désactiver ni changer l'uid.
+    // Un professeur lit les fiches des élèves de SES classes seulement (liste des élèves de l'espace professeur) : la classe de la fiche
+    // doit figurer dans les classes qui lui ont été affectées par l'administration (users/{uid}.classes). Requête : where('classe', '==', …).
+    function profClasses() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('classes', []); }
+    match /students/{uid} {
+      allow read: if isAuthenticated() && (request.auth.uid == uid || hasRole('superadmin') ||
+                    (hasRole('prof') && resource.data.get('classe', '') in profClasses()));
+      allow create, delete: if false;
+      allow update: if hasRole('superadmin') &&
+                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['actif', 'uid']);
+    }
+
+    // 1. Configuration (Messages, Stats, etc.) — gosco est exclu ici, voir règle dédiée plus bas
+    match /config/{docId} {
+      allow read: if docId != 'gosco' && docId != 'asca';
+      allow write: if hasRole('superadmin');
+    }
+
+    // 1bis. GOSCO — déplacé dans l'Espace Élève, plus accessible publiquement
+    match /config/gosco {
+      allow read: if canReadStudentArea();
+      allow write: if hasRole('superadmin');
+    }
+
+    // 2. Palmarès
+    match /palmares/{docId} {
+      allow read: if true;
+      allow write: if hasRole('superadmin') || hasRole('galerie');
+    }
+
+    // 3. Leçons de vie
+    match /lecons/{docId} {
+      allow read: if true;
+      allow write: if hasRole('superadmin') || hasRole('lecon');
+    }
+
+    // 4. ASCA
+    // (ancienne page publique ASCA supprimée : ses données sont conservées mais plus exposées au public)
+    match /config/asca {
+      allow read: if hasRole('superadmin');
+      allow write: if hasRole('superadmin');
+    }
+
+    // 5. Albums — Galerie déplacée dans l'Espace Élève
+    match /albums/{docId} {
+      allow read: if canReadStudentArea();
+      allow write: if hasRole('superadmin') || hasRole('galerie');
+    }
+
+    // 6. GTD (Groupes et Rapports) — déplacé dans l'Espace Élève
+    match /gtd/{groupId} {
+      // Un élève ne peut lire QUE le(s) groupe(s) dont il est membre (membreUids contient son uid).
+      // Ceci fonctionne avec une requête .where('membreUids','array-contains',uid) côté client
+      // (le filtre array-contains exclut déjà nativement les documents sans ce champ — inutile de
+      // re-tester "is list" ici : Firestore ne peut alors plus prouver la requête list() sûre et refuse tout).
+      // isAdmin() garde l'accès complet ; hasRole('gtd') couvre les comptes "Responsable de groupe".
+      allow read: if isAdmin() || hasRole('gtd') ||
+                    (isActiveStudent() && request.auth.uid in resource.data.membreUids);
+      // Only superadmin can create/delete groups
+      allow create, delete: if hasRole('superadmin');
+      // GTD roles can update their own group (to add reports)
+      allow update: if hasRole('superadmin') ||
+                    (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gtdId == groupId);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 6bis. EXERCICES, DEVOIRS ET GTD (rôle « prof » = professeur)
+    // La plateforme DISTRIBUE et ARCHIVE des exercices ; elle ne reçoit AUCUNE copie, ne note rien et ne suit
+    // aucune remise (le travail se fait sur papier et se remet au professeur) : aucune collection de remises,
+    // de réponses ou de notes n'existe ici, et aucune règle n'en autorise.
+    //
+    // Ciblage : `cibleKeys` = « classe:<classe exacte> » (exercice de classe) ou « gtd:<niveau>|<série> »,
+    // « gtd:<niveau>|* » pour toutes les séries (séance GTD). L'élève reçoit un exercice si une de SES clés
+    // (calculées depuis students/{uid} : classe, niveauScolaire, serie) y figure — le professeur ne choisit jamais
+    // d'élève individuellement et ne lit jamais les profils des élèves.
+    //
+    // Publication programmée SANS Cloud Functions : un exercice n'est lisible par les élèves que si
+    // `publishAt <= heure du serveur` ; un brouillon n'a PAS de publishAt (invariant imposé à l'écriture), donc
+    // jamais visible. L'exercice « programmé » devient donc lisible à l'heure dite, sans intervention de personne.
+    // Requête élève : array-contains <clé> + publishAt <= (heure serveur estimée) — voir index composite.
+    // ═══════════════════════════════════════════════════════════════════════
+    function isProf() { return hasRole('prof'); }
+    function isDirection() { return hasRole('superadmin'); }
+    function stuProfile() { return get(/databases/$(database)/documents/students/$(request.auth.uid)).data; }
+    // Une des clés de l'élève figure-t-elle dans le ciblage ? (chaque clé est testée séparément : la requête
+    // « array-contains » du client doit pouvoir être prouvée par la règle)
+    function stuTargeted(d) {
+      return ('classe:' + stuProfile().get('classe', '-')) in d.cibleKeys ||
+             ('gtd:' + stuProfile().get('niveauScolaire', '-') + '|*') in d.cibleKeys ||
+             ('gtd:' + stuProfile().get('niveauScolaire', '-') + '|' + stuProfile().get('serie', '-')) in d.cibleKeys;
+    }
+    function exoDocOk(x, uid, exoId) {
+      return x is map && x.keys().hasOnly(['name', 'path', 'size', 'contentType']) &&
+             x.name is string && x.name.size() > 0 && x.name.size() <= 120 &&
+             x.path is string && x.path.matches('^exercices/' + uid + '/' + exoId + '/[^/]+$') &&
+             x['size'] is number && x['size'] > 0 && x['size'] <= 15728640 &&
+             x.contentType in ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+    }
+    function exoDocsOk(docs, uid, exoId) {
+      return docs is list && docs.size() <= 8 &&
+             (docs.size() < 1 || exoDocOk(docs[0], uid, exoId)) && (docs.size() < 2 || exoDocOk(docs[1], uid, exoId)) &&
+             (docs.size() < 3 || exoDocOk(docs[2], uid, exoId)) && (docs.size() < 4 || exoDocOk(docs[3], uid, exoId)) &&
+             (docs.size() < 5 || exoDocOk(docs[4], uid, exoId)) && (docs.size() < 6 || exoDocOk(docs[5], uid, exoId)) &&
+             (docs.size() < 7 || exoDocOk(docs[6], uid, exoId)) && (docs.size() < 8 || exoDocOk(docs[7], uid, exoId));
+    }
+    function shortText(d, k, max) { return !(k in d) || (d[k] is string && d[k].size() <= max); }
+    // Affectations : si l'administration a défini `cibleAllowed` pour ce professeur, il ne peut viser QUE ces cibles (ses classes, les GTD des
+    // niveaux/séries de ces classes). Sans ce champ (compte antérieur à la gestion des affectations), aucune restriction.
+    function cibleOk(d, uid) {
+      return !('cibleAllowed' in get(/databases/$(database)/documents/users/$(uid)).data) ||
+             d.cibleKeys.hasOnly(get(/databases/$(database)/documents/users/$(uid)).data.cibleAllowed);
+    }
+    function exoFieldsOk(d, uid, exoId) {
+      return cibleOk(d, uid) && d.keys().hasOnly(['type', 'titre', 'consignes', 'matiere', 'chapitre', 'infos', 'classes', 'niveau', 'serie', 'cibleKeys',
+                               'seanceDate', 'seanceHeure', 'dateRealisation', 'publishAt', 'status', 'profUid', 'profNom', 'documents',
+                               'revision', 'createdAt', 'updatedAt', 'modifiedAt', 'archivedAt', 'sourceId', 'simulation']) &&
+             d.keys().hasAll(['type', 'titre', 'status', 'profUid', 'profNom', 'cibleKeys', 'revision', 'documents']) &&
+             d.type in ['classe', 'gtd'] && d.status in ['brouillon', 'programme', 'publie', 'archive'] &&
+             d.titre is string && d.titre.size() > 0 && d.titre.size() <= 150 &&
+             shortText(d, 'consignes', 8000) && shortText(d, 'infos', 2000) && shortText(d, 'matiere', 100) && shortText(d, 'chapitre', 150) &&
+             shortText(d, 'niveau', 40) && shortText(d, 'serie', 40) && shortText(d, 'seanceHeure', 20) &&
+             d.cibleKeys is list && d.cibleKeys.size() <= 30 && (d.cibleKeys.size() == 0 || d.cibleKeys[0] is string) &&
+             d.revision is int && d.revision >= 1 &&
+             exoDocsOk(d.documents, uid, exoId) &&
+             // brouillon : jamais de publishAt (donc jamais visible) ; sinon une date de publication est obligatoire
+             (d.status == 'brouillon' ? !(d.get('publishAt', null) is timestamp) : d.get('publishAt', null) is timestamp) &&
+             // exercice diffusé : complet (matière, consignes, au moins un destinataire) ; séance GTD datée
+             (d.status == 'brouillon' ||
+              (nonEmptyString(d.get('matiere', null)) && nonEmptyString(d.get('consignes', null)) && d.cibleKeys.size() > 0 &&
+               (d.type == 'classe' || (d.get('seanceDate', '') is string && d.get('seanceDate', '').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))));
+    }
+    match /exercices/{exoId} {
+      // Lecture : direction (tout) ; professeur (les siens) ; élève actif ciblé, une fois la publication échue.
+      allow read: if isDirection() ||
+                    (isProf() && resource.data.profUid == request.auth.uid) ||
+                    (isActiveStudent() && resource.data.publishAt <= request.time && stuTargeted(resource.data));
+      allow create: if isProf() && exoFieldsOk(request.resource.data, request.auth.uid, exoId) &&
+                      request.resource.data.profUid == request.auth.uid &&
+                      request.resource.data.profNom == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('nom', '') &&
+                      nonEmptyString(request.resource.data.profNom) &&
+                      request.resource.data.revision == 1 &&
+                      request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      // Modification : le professeur propriétaire seulement ; identité, type et auteur immuables ; révision +1 à chaque
+      // enregistrement (les élèves en sont informés) ; modifiedAt ne peut être que « maintenant ».
+      allow update: if isProf() && resource.data.profUid == request.auth.uid &&
+                      exoFieldsOk(request.resource.data, request.auth.uid, exoId) &&
+                      request.resource.data.profUid == resource.data.profUid && request.resource.data.profNom == resource.data.profNom &&
+                      request.resource.data.type == resource.data.type &&
+                      request.resource.data.createdAt == resource.data.createdAt &&
+                      request.resource.data.revision == resource.data.revision + 1 && request.resource.data.updatedAt == request.time &&
+                      (request.resource.data.get('modifiedAt', null) == resource.data.get('modifiedAt', null) || request.resource.data.modifiedAt == request.time);
+      // Suppression : un brouillon ou une publication programmée pas encore échue (par son auteur) ; tout autre cas
+      // (publié, archivé) : direction seulement — l'archivage, lui, ne supprime jamais rien.
+      allow delete: if isDirection() ||
+                      (isProf() && resource.data.profUid == request.auth.uid &&
+                       (resource.data.status == 'brouillon' || (resource.data.status == 'programme' && resource.data.publishAt > request.time)));
+    }
+    // Dernière consultation des nouveautés (notifications calculées) et favoris : propres à chaque compte.
+    match /exercices-prefs/{uid} {
+      allow read: if isAuthenticated() && request.auth.uid == uid && (isActiveStudent() || isProf());
+      allow create, update: if isAuthenticated() && request.auth.uid == uid && (isActiveStudent() || isProf()) &&
+                              request.resource.data.keys().hasOnly(['lastSeen']) && request.resource.data.lastSeen == request.time;
+      allow delete: if false;
+    }
+    match /exercices-favoris/{uid} {
+      allow read: if isAuthenticated() && request.auth.uid == uid && isActiveStudent();
+      allow create, update: if isAuthenticated() && request.auth.uid == uid && isActiveStudent() &&
+                              request.resource.data.keys().hasOnly(['ids', 'updatedAt']) &&
+                              request.resource.data.ids is list && request.resource.data.ids.size() <= 300 &&
+                              (request.resource.data.ids.size() == 0 || request.resource.data.ids[0] is string) &&
+                              request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 7bis-a. Adhésion GOSCO — source de vérité des liens uid <-> GOSCO.
+    // Doc ID déterministe ({uid}__gosco) : seul un admin peut écrire — un élève ne peut donc
+    // jamais s'ajouter lui-même ni modifier son propre rôle.
+    // La lecture se base sur le PRÉFIXE du docId (et non sur resource.data) afin qu'un élève
+    // puisse vérifier "suis-je membre ?" via un simple .doc(id).get() même quand le document
+    // n'existe pas encore (resource.data planterait sur un doc inexistant).
+    match /memberships/{docId} {
+      allow read: if isAdmin() || (isAuthenticated() && docId.matches(request.auth.uid + '__.*'));
+      allow write: if isAdmin();
+    }
+
+    // 7bis-b. Demandes d'adhésion GOSCO
+    // Doc ID déterministe -> une seule demande "vivante" possible par élève (anti-doublon serveur).
+    match /join-requests/{docId} {
+      allow read: if isAdmin() || (isAuthenticated() && docId.matches(request.auth.uid + '__.*'));
+      // Création : un admin peut créer/gérer librement ; un élève uniquement pour lui-même
+      // (docId ET champ uid doivent correspondre), et uniquement à l'état "pending".
+      allow create: if isAdmin() ||
+                      (isActiveStudent() &&
+                       docId.matches(request.auth.uid + '__.*') &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.status == 'pending');
+      // Un élève peut uniquement relancer SA PROPRE demande refusée (repasser à "pending").
+      // Toute autre modification (statut, cible, identité) reste réservée aux admins.
+      allow update: if isAdmin() ||
+                      (isActiveStudent() &&
+                       docId.matches(request.auth.uid + '__.*') &&
+                       resource.data.status == 'rejected' &&
+                       request.resource.data.uid == request.auth.uid &&
+                       request.resource.data.status == 'pending');
+      allow delete: if isAdmin();
+    }
+
+    // 7bis-c. Messages GOSCO — visibles/écrits uniquement par les membres du GOSCO
+    match /gosco-messages/{docId} {
+      allow read: if isAdmin() || isGoscoMember();
+      allow create: if isGoscoMember() &&
+                      request.resource.data.senderId == request.auth.uid &&
+                      request.resource.data.senderName == get(/databases/$(database)/documents/memberships/$(request.auth.uid + '__gosco')).data.nom &&
+                      request.resource.data.senderRole == get(/databases/$(database)/documents/memberships/$(request.auth.uid + '__gosco')).data.role;
+      allow update, delete: if isAdmin();
+    }
+
+    // 7bis. Corps militaire (organigramme) — reste public (page Militaire non déplacée)
+    match /militaire-corps/{docId} {
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+    }
+
+    // 7ter. Photos galerie (grille "moderne") — même protection que les albums (Espace Élève)
+    match /galerie-photos/{docId} {
+      allow read: if canReadStudentArea();
+      allow write: if hasRole('superadmin') || hasRole('galerie');
+    }
+
+    // 8. FAQ
+    match /faq/{docId} {
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+    }
+
+    // 9. Journal
+    match /config/journal {
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+    }
+    match /journal-numeros/{docId} {
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+    }
+
+    // 10. Boîte à idées
+    match /config/boite {
+      allow read: if true;
+      allow write: if hasRole('superadmin');
+    }
+    // Boîte à idées — déplacée dans l'Espace Élève : seuls les élèves actifs connectés
+    // peuvent envoyer une idée (le champ "anonyme" reste géré côté formulaire pour l'affichage).
+    match /idees/{docId} {
+      allow read: if hasRole('superadmin');
+      allow create: if isActiveStudent();
+      allow update, delete: if hasRole('superadmin');
+    }
+
+    // 10bis. Messages de contact (formulaire public de la page Contact)
+    match /contacts/{docId} {
+      allow read: if hasRole('superadmin');
+      allow create: if true; // Visiteurs, parents, élèves, encadreurs — tout le monde peut envoyer un message
+      allow update, delete: if hasRole('superadmin');
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // ASCA — Classe Ambassadrice de la Semaine à la Citoyenneté Active
+    // Collections préfixées « asca- » : aucune interférence avec les collections existantes.
+    // Profil ASCA = asca-users/{uid} { role, actif, cycle, classeId, classeNom, nom }.
+    // Rôles : admin_asca, surveillant, admin_classe, eleve, directeur_etudes, colonel, encadrement.
+    // PHASES 1-2 (sans Cloud Functions) : l'administrateur gère tout ; le surveillant agit dans SON CYCLE ;
+    // les évaluations suivent brouillon → soumise → validée, puis sont VERROUILLÉES ; le journal d'audit est
+    // en AJOUT SEUL. Chaque règle est couverte par tests/rules/asca.rules.test.js. Tout ce qui n'est pas
+    // listé ici reste REFUSÉ par défaut.
+    // LIMITE ASSUMÉE : sans serveur, l'écriture d'un événement d'audit dépend du client (non atomique avec
+    // l'opération) ; l'audit est infalsifiable (auteur et heure imposés, jamais modifiable) mais pas garanti
+    // exhaustif. L'exhaustivité viendra avec les Cloud Functions (plan Blaze).
+    // ═══════════════════════════════════════════════════════════════════════
+
+    function hasAscaProfile() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/asca-users/$(request.auth.uid));
+    }
+    function ascaProfile() {
+      return get(/databases/$(database)/documents/asca-users/$(request.auth.uid)).data;
+    }
+    // Compte ASCA actif (jamais un compte désactivé)
+    function isAscaActive() {
+      return hasAscaProfile() && ascaProfile().actif == true;
+    }
+    // Administrateur ASCA. Le Super Admin existant reste administrateur par défaut (amorçage du premier profil).
+    // L'ordre compte : le test ASCA d'abord, pour qu'un compte sans document users/{uid} ne provoque pas d'erreur.
+    function isAscaAdmin() {
+      return (isAscaActive() && ascaProfile().role == 'admin_asca') || hasRole('superadmin');
+    }
+
+    // ── Aides ASCA (Phase 2) ──────────────────────────────────────────────
+    function ascaRole()  { return ascaProfile().role; }
+    function ascaCycle() { return ascaProfile().cycle; }
+    // Surveillant actif (son périmètre = son cycle)
+    function isSurveillant() { return isAscaActive() && ascaRole() == 'surveillant'; }
+    function inMyCycle(cycle) { return isSurveillant() && ascaCycle() == cycle; }
+    // Rôles institutionnels : lecture seule (leur matrice spécifique reste à définir par la Direction)
+    function isInstitutional() { return isAscaActive() && ascaRole() in ['directeur_etudes', 'colonel', 'encadrement']; }
+    function classCycle(classeId) {
+      return get(/databases/$(database)/documents/asca-classes/$(classeId)).data.cycle;
+    }
+    function nonEmptyString(v) { return v is string && v.size() > 0; }
+
+    // Profils ASCA : un utilisateur lit le sien ; l'administration lit/gère tout ; un surveillant gère les
+    // élèves et administrateurs de classe de SON cycle (jamais un autre rôle, jamais le sien).
+    // Personne ne peut donc s'attribuer un rôle ou réactiver son compte.
+    match /asca-users/{uid} {
+      allow read: if isAuthenticated() &&
+                    (request.auth.uid == uid || isAscaAdmin() || inMyCycle(resource.data.cycle));
+      // Création, modification, activation et suppression : UNIQUEMENT par les Cloud Functions (rôle revérifié côté serveur).
+      allow create, update, delete: if false;
+    }
+
+    // Classes et cycles : lecture pour les comptes ASCA actifs ; le surveillant modifie les classes de son cycle
+    // (sans changer leur cycle) ; création/suppression réservées à l'administration.
+    match /asca-classes/{docId} {
+      allow read: if isAscaActive() || isAscaAdmin();
+      allow create, delete: if isAscaAdmin();
+      allow update: if isAscaAdmin() ||
+                      (inMyCycle(resource.data.cycle) && request.resource.data.cycle == resource.data.cycle);
+    }
+
+    // Paramètres (critères d'évaluation, formule) : lisibles par le personnel ASCA, modifiables par l'administration.
+    match /asca-settings/{docId} {
+      allow read: if isAscaActive() || isAscaAdmin();
+      allow write: if isAscaAdmin();
+    }
+
+    // Calendrier et responsabilités : lisibles par tout compte ASCA actif ; l'administration gère tout,
+    // le surveillant gère ce qui relève de SON cycle (cycle « all » = administration seule).
+    match /asca-calendar/{docId} {
+      allow read: if isAscaActive() || isAscaAdmin();
+      allow create: if isAscaAdmin() || inMyCycle(request.resource.data.cycle);
+      allow update: if isAscaAdmin() ||
+                      (inMyCycle(resource.data.cycle) && request.resource.data.cycle == resource.data.cycle);
+      allow delete: if isAscaAdmin() || inMyCycle(resource.data.cycle);
+    }
+    match /asca-responsibilities/{docId} {
+      allow read: if isAscaActive() || isAscaAdmin();
+      allow create: if isAscaAdmin() || inMyCycle(request.resource.data.cycle);
+      allow update: if isAscaAdmin() ||
+                      (inMyCycle(resource.data.cycle) && request.resource.data.cycle == resource.data.cycle);
+      allow delete: if isAscaAdmin() || inMyCycle(resource.data.cycle);
+    }
+
+    // Classe ambassadrice : UNE désignation par cycle et par semaine (identifiant AAAA-Www_cycle) → le
+    // serveur lui-même empêche deux désignations contradictoires. Créer = première désignation ;
+    // modifier (ré-écrire le même identifiant) exige une JUSTIFICATION. Les noms de classes sont publics.
+    match /asca-ambassadors/{amId} {
+      allow read: if resource.data.published == true || isAscaActive() || isAscaAdmin();
+      allow create: if (isAscaAdmin() || inMyCycle(request.resource.data.cycle)) &&
+                      amId == request.resource.data.weekId + '_' + request.resource.data.cycle &&
+                      amId.matches('^[0-9]{4}-W[0-9]{2}_(college|lycee)$') &&
+                      classCycle(request.resource.data.classeId) == request.resource.data.cycle &&
+                      request.resource.data.designatedBy == request.auth.uid;
+      allow update: if (isAscaAdmin() || inMyCycle(resource.data.cycle)) &&
+                      request.resource.data.weekId == resource.data.weekId &&
+                      request.resource.data.cycle == resource.data.cycle &&
+                      classCycle(request.resource.data.classeId) == resource.data.cycle &&
+                      nonEmptyString(request.resource.data.justification) &&
+                      request.resource.data.designatedBy == request.auth.uid;
+      allow delete: if isAscaAdmin();
+    }
+
+    // Évaluations quotidiennes (identifiant AAAA-MM-JJ_classeId). Cinq critères c1…c5 notés de 0 à 20 (null = non noté).
+    // Cycle de vie : brouillon → soumise (surveillant du cycle ou admin) → validée (admin SEUL) → VERROUILLÉE.
+    // Une évaluation validée ne peut plus être corrigée que par l'administration, avec une justification.
+    function okScore(v) { return v == null || (v is number && v >= 0 && v <= 20); }
+    function validScores(s) {
+      return s is map && s.keys().hasOnly(['c1', 'c2', 'c3', 'c4', 'c5']) &&
+             okScore(s.get('c1', null)) && okScore(s.get('c2', null)) && okScore(s.get('c3', null)) &&
+             okScore(s.get('c4', null)) && okScore(s.get('c5', null));
+    }
+    function evalFieldsOk(d) {
+      return d.keys().hasOnly(['date', 'classeId', 'classeNom', 'cycle', 'scores', 'comment', 'status',
+                               'criteriaVersion', 'weekId', 'byUid', 'updatedAt', 'validatedBy', 'validatedAt',
+                               'justification', 'correctedBy', 'simulation']) &&
+             d.keys().hasAll(['date', 'classeId', 'cycle', 'scores', 'status', 'byUid']);
+    }
+    function canReadEval(d) {
+      return isAscaAdmin() || inMyCycle(d.cycle) || isInstitutional() ||
+             (isAscaActive() && ascaRole() == 'admin_classe' && ascaProfile().classeId == d.classeId);
+    }
+    // Identité d'une évaluation (date, classe, cycle) : jamais modifiable après création.
+    function sameEvalIdentity() {
+      return request.resource.data.date == resource.data.date &&
+             request.resource.data.classeId == resource.data.classeId &&
+             request.resource.data.cycle == resource.data.cycle;
+    }
+    match /asca-evaluations/{evalId} {
+      allow read: if canReadEval(resource.data);
+      allow create: if (isAscaAdmin() || inMyCycle(request.resource.data.cycle)) &&
+                      evalFieldsOk(request.resource.data) &&
+                      evalId == request.resource.data.date + '_' + request.resource.data.classeId &&
+                      evalId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_.+$') &&
+                      request.resource.data.status in ['brouillon', 'soumise'] &&
+                      validScores(request.resource.data.scores) &&
+                      classCycle(request.resource.data.classeId) == request.resource.data.cycle &&
+                      request.resource.data.byUid == request.auth.uid;
+      allow update: if evalFieldsOk(request.resource.data) && sameEvalIdentity() &&
+                      validScores(request.resource.data.scores) && (
+        // Avant validation : saisie/soumission (surveillant du cycle ou admin) ; validation par l'admin seul
+        (resource.data.status != 'validee' && (
+           ((isAscaAdmin() || inMyCycle(resource.data.cycle)) && request.resource.data.status in ['brouillon', 'soumise']) ||
+           (isAscaAdmin() && request.resource.data.status == 'validee' && request.resource.data.validatedBy == request.auth.uid)
+        )) ||
+        // Après validation : verrouillée ; correction exceptionnelle = admin + justification
+        (resource.data.status == 'validee' && isAscaAdmin() && request.resource.data.status == 'validee' &&
+         nonEmptyString(request.resource.data.justification) && request.resource.data.correctedBy == request.auth.uid)
+      );
+      allow delete: if isAscaAdmin() && resource.data.status != 'validee';
+    }
+
+    // Contenus de l'espace PUBLIC : visibles de tous uniquement s'ils sont publiés (validés) ; le personnel ASCA voit tout.
+    match /asca-news/{docId} {
+      allow read: if resource.data.published == true || isAscaActive() || isAscaAdmin();
+      allow write: if isAscaAdmin();
+    }
+    match /asca-activities/{docId} {
+      allow read: if resource.data.published == true || isAscaActive() || isAscaAdmin();
+      allow write: if isAscaAdmin();
+    }
+    // Initiatives (PHASE 3) : l'administration crée, publie et corrige tout. Le surveillant FAIT AVANCER le statut
+    // des initiatives de SON cycle uniquement : chaque changement ajoute une ligne à `history` (journal du statut,
+    // jamais réécrit) et un statut final (réalisée, refusée) ne se rouvre que par l'administration.
+    function initStatusOk(s) { return s in ['proposee', 'etude', 'acceptee', 'preparation', 'cours', 'realisee', 'refusee', 'suspendue']; }
+    function initHistoryAppended() {
+      return request.resource.data.history is list && resource.data.history is list &&
+             request.resource.data.history.size() == resource.data.history.size() + 1 &&
+             request.resource.data.history[0:resource.data.history.size()] == resource.data.history &&
+             request.resource.data.history[request.resource.data.history.size() - 1].status == request.resource.data.status;
+    }
+    // Les ÉLÈVES (et administrateurs de classe) proposent une initiative, seuls ou en groupe (`members` : noms
+    // des co-auteurs). Une proposition naît « proposée », non publiée, dans le cycle et la classe de son auteur ;
+    // l'auteur peut la modifier ou la retirer tant qu'elle est « proposée » (jamais son statut ni sa publication).
+    function isStudent() { return isAscaActive() && ascaRole() in ['eleve', 'admin_classe']; }
+    function membersOk(m) {
+      return m is list && m.size() <= 10 && (m.size() == 0 || (m[0] is string && m[0].size() <= 80)) &&
+             (m.size() < 2 || (m[1] is string && m[1].size() <= 80)) && (m.size() < 3 || (m[2] is string && m[2].size() <= 80)) &&
+             (m.size() < 4 || (m[3] is string && m[3].size() <= 80)) && (m.size() < 5 || (m[4] is string && m[4].size() <= 80)) &&
+             (m.size() < 6 || (m[5] is string && m[5].size() <= 80)) && (m.size() < 7 || (m[6] is string && m[6].size() <= 80)) &&
+             (m.size() < 8 || (m[7] is string && m[7].size() <= 80)) && (m.size() < 9 || (m[8] is string && m[8].size() <= 80)) &&
+             (m.size() < 10 || (m[9] is string && m[9].size() <= 80));
+    }
+    function studentProposalOk(d) {
+      return d.keys().hasOnly(['title', 'objective', 'description', 'cycle', 'classeId', 'classeNom', 'members', 'status', 'history', 'published', 'createdBy', 'authorName', 'createdAt', 'updatedAt', 'updatedBy', 'simulation']) &&
+             d.keys().hasAll(['title', 'cycle', 'status', 'history', 'createdBy', 'members']) &&
+             d.title is string && d.title.size() > 0 && d.title.size() <= 120 &&
+             (!('objective' in d) || (d.objective is string && d.objective.size() <= 400)) &&
+             (!('description' in d) || (d.description is string && d.description.size() <= 2000)) &&
+             membersOk(d.members) && d.status == 'proposee' && d.get('published', false) == false &&
+             d.createdBy == request.auth.uid && d.cycle == ascaProfile().get('cycle', '-') &&
+             d.get('classeId', null) == ascaProfile().get('classeId', null) &&
+             d.history is list && d.history.size() == 1 && d.history[0].status == 'proposee';
+    }
+    match /asca-initiatives/{docId} {
+      allow read: if resource.data.published == true || isAscaActive() || isAscaAdmin();
+      allow create: if (isAscaAdmin() && initStatusOk(request.resource.data.status)) ||
+                      (isStudent() && studentProposalOk(request.resource.data));
+      allow update: if (isAscaAdmin() && initStatusOk(request.resource.data.status)) ||
+                      (isStudent() && resource.data.createdBy == request.auth.uid && resource.data.status == 'proposee' &&
+                       request.resource.data.status == 'proposee' &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'objective', 'description', 'members', 'updatedAt', 'updatedBy']) &&
+                       request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120 &&
+                       membersOk(request.resource.data.members) && request.resource.data.updatedBy == request.auth.uid) ||
+                      (inMyCycle(resource.data.cycle) &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'history', 'results', 'updatedAt', 'updatedBy']) &&
+                       initStatusOk(request.resource.data.status) && !(resource.data.status in ['realisee', 'refusee']) &&
+                       request.resource.data.status != resource.data.status && initHistoryAppended() &&
+                       request.resource.data.updatedBy == request.auth.uid);
+      allow delete: if isAscaAdmin() ||
+                      (isStudent() && resource.data.createdBy == request.auth.uid && resource.data.status == 'proposee' && resource.data.get('published', false) == false);
+    }
+
+    // ── Rapports hebdomadaires (PHASE 3) ──────────────────────────────────
+    // Un rapport par cycle et par semaine (identifiant AAAA-Www_cycle) : seule l'administration de la classe
+    // DÉSIGNÉE ambassadrice (asca-ambassadors) peut le rédiger. Statuts : brouillon → soumis → (à corriger ↔ soumis)
+    // → validé (administrateur ou surveillant du cycle) → archivé (administrateur). Jamais supprimé.
+    function isReportAuthor(weekId, cycle, classeId) {
+      return isAscaActive() && ascaRole() == 'admin_classe' && ascaProfile().get('classeId', '') == classeId &&
+             classCycle(classeId) == cycle &&
+             exists(/databases/$(database)/documents/asca-ambassadors/$(weekId + '_' + cycle)) &&
+             get(/databases/$(database)/documents/asca-ambassadors/$(weekId + '_' + cycle)).data.classeId == classeId;
+    }
+    function reportContentOk(c) {
+      return c is map && c.keys().hasOnly(['resume', 'activites', 'resultats', 'difficultes', 'propositions']) &&
+             (!('resume' in c) || (c.resume is string && c.resume.size() <= 4000)) &&
+             (!('activites' in c) || (c.activites is string && c.activites.size() <= 4000)) &&
+             (!('resultats' in c) || (c.resultats is string && c.resultats.size() <= 4000)) &&
+             (!('difficultes' in c) || (c.difficultes is string && c.difficultes.size() <= 4000)) &&
+             (!('propositions' in c) || (c.propositions is string && c.propositions.size() <= 4000));
+    }
+    function reportReadyToSubmit(c) { return nonEmptyString(c.get('resume', null)) && nonEmptyString(c.get('activites', null)); }
+    // Lecture : les rapports VALIDÉS (ou archivés) sont visibles de tous les membres de l'école (comptes ASCA actifs,
+    // jamais du public) ; brouillons, rapports soumis ou à corriger : auteur, surveillant du cycle, administration, Direction.
+    function canReadReport(d) {
+      return isAscaAdmin() || inMyCycle(d.cycle) || isInstitutional() ||
+             (isAscaActive() && d.status in ['valide', 'archive']) ||
+             (isAscaActive() && ascaRole() == 'admin_classe' && ascaProfile().get('classeId', '') == d.classeId);
+    }
+    match /asca-reports/{repId} {
+      allow read: if canReadReport(resource.data);
+      allow create: if repId == request.resource.data.weekId + '_' + request.resource.data.cycle &&
+                      repId.matches('^[0-9]{4}-W[0-9]{2}_(college|lycee)$') &&
+                      request.resource.data.keys().hasOnly(['weekId', 'cycle', 'classeId', 'classeNom', 'status', 'content', 'authorUid', 'createdAt', 'updatedAt', 'simulation']) &&
+                      request.resource.data.keys().hasAll(['weekId', 'cycle', 'classeId', 'status', 'content', 'authorUid']) &&
+                      request.resource.data.status == 'brouillon' && request.resource.data.authorUid == request.auth.uid &&
+                      reportContentOk(request.resource.data.content) &&
+                      isReportAuthor(request.resource.data.weekId, request.resource.data.cycle, request.resource.data.classeId);
+      allow update: if
+        // (A) l'auteur rédige et soumet tant que le rapport n'est ni validé ni archivé
+        (resource.data.status in ['brouillon', 'a_corriger'] &&
+         isReportAuthor(resource.data.weekId, resource.data.cycle, resource.data.classeId) &&
+         request.resource.data.status in [resource.data.status, 'soumis'] &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['content', 'status', 'updatedAt', 'submittedAt']) &&
+         reportContentOk(request.resource.data.content) &&
+         (request.resource.data.status != 'soumis' || reportReadyToSubmit(request.resource.data.content))) ||
+        // (B) LE SURVEILLANT DU CYCLE valide ou demande une correction (justifiée) — l'administrateur ne valide pas
+        (inMyCycle(resource.data.cycle) && resource.data.status == 'soumis' &&
+         request.resource.data.status in ['a_corriger', 'valide'] &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'reviewComment', 'reviewedBy', 'reviewedAt', 'validatedBy', 'validatedAt']) &&
+         request.resource.data.reviewedBy == request.auth.uid &&
+         (request.resource.data.status == 'valide' ? request.resource.data.validatedBy == request.auth.uid : nonEmptyString(request.resource.data.reviewComment))) ||
+        // (C) l'administrateur archive un rapport validé
+        (isAscaAdmin() && resource.data.status == 'valide' && request.resource.data.status == 'archive' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'archivedAt', 'archivedBy']) &&
+         request.resource.data.archivedBy == request.auth.uid);
+      allow delete: if false;
+    }
+
+    // ── Annonces et messages (PHASE 3) : destinataires par « audience » ─────
+    // audience = genre:identifiant (all: | cycle:college | classe:<id> | user:<uid>). `cycle` sert au périmètre du
+    // surveillant et doit être COHÉRENT avec la cible (vérifié ici) : un surveillant ne cible jamais un autre cycle.
+    function audOk(d, allowUser) {
+      return d.audKind in (allowUser ? ['all', 'cycle', 'classe', 'user'] : ['all', 'cycle', 'classe']) &&
+             d.audience == d.audKind + ':' + d.audId && d.cycle in ['all', 'college', 'lycee'] &&
+             (d.audKind == 'all' ? (d.audId == '' && d.cycle == 'all') :
+              d.audKind == 'cycle' ? (d.audId in ['college', 'lycee'] && d.cycle == d.audId) :
+              d.audKind == 'classe' ? (classCycle(d.audId) == d.cycle) :
+              (get(/databases/$(database)/documents/asca-users/$(d.audId)).data.cycle == d.cycle));
+    }
+    // Le surveillant ne cible que son cycle (jamais « tous ») ; l'administration cible tout.
+    function canTarget(d, allowUser) {
+      return audOk(d, allowUser) && (isAscaAdmin() || (isSurveillant() && d.audKind != 'all' && d.cycle == ascaCycle()));
+    }
+    // Le compte courant fait-il partie des destinataires ?
+    function inAudience(d) {
+      return d.audience in ['all:', 'cycle:' + ascaProfile().get('cycle', '-'), 'classe:' + ascaProfile().get('classeId', '-'), 'user:' + request.auth.uid];
+    }
+    function annFieldsOk(d) {
+      return d.keys().hasOnly(['title', 'body', 'audience', 'audKind', 'audId', 'cycle', 'status', 'authorUid', 'authorRole', 'createdAt', 'publishedAt', 'updatedAt', 'simulation']) &&
+             d.keys().hasAll(['title', 'body', 'audience', 'audKind', 'audId', 'cycle', 'status', 'authorUid']) &&
+             d.title is string && d.title.size() > 0 && d.title.size() <= 140 &&
+             d.body is string && d.body.size() > 0 && d.body.size() <= 4000 &&
+             d.status in ['brouillon', 'publiee', 'archivee'];
+    }
+    match /asca-announcements/{annId} {
+      allow read: if isAscaAdmin() || inMyCycle(resource.data.cycle) ||
+                    (isAscaActive() && resource.data.status == 'publiee' && (isInstitutional() || inAudience(resource.data)));
+      allow create: if annFieldsOk(request.resource.data) && canTarget(request.resource.data, false) &&
+                      request.resource.data.authorUid == request.auth.uid && request.resource.data.status in ['brouillon', 'publiee'];
+      allow update: if annFieldsOk(request.resource.data) &&
+                      (isAscaAdmin() || inMyCycle(resource.data.cycle)) &&
+                      request.resource.data.audience == resource.data.audience && request.resource.data.cycle == resource.data.cycle &&
+                      request.resource.data.authorUid == resource.data.authorUid &&
+                      (request.resource.data.status != 'archivee' || isAscaAdmin());
+      allow delete: if isAscaAdmin();
+    }
+
+    // Messages : immuables une fois envoyés. Envoi = administration ou surveillant (dans son cycle). Lecture =
+    // expéditeur, destinataires (jamais les rôles institutionnels) et administration. RÉPONSE : uniquement par
+    // l'administrateur de classe destinataire ; les réponses ne sont lues que par l'expéditeur, l'administration
+    // et leur auteur (les autres destinataires ne voient jamais les réponses de leurs camarades).
+    function canSeeMessage(d) { return isAscaActive() && !isInstitutional() && inAudience(d); }
+    match /asca-messages/{msgId} {
+      allow read: if isAscaAdmin() || resource.data.senderUid == request.auth.uid || canSeeMessage(resource.data);
+      allow create: if request.resource.data.keys().hasOnly(['subject', 'body', 'audience', 'audKind', 'audId', 'cycle', 'senderUid', 'senderName', 'senderRole', 'createdAt', 'simulation']) &&
+                      request.resource.data.keys().hasAll(['subject', 'body', 'audience', 'audKind', 'audId', 'cycle', 'senderUid', 'createdAt']) &&
+                      request.resource.data.subject is string && request.resource.data.subject.size() > 0 && request.resource.data.subject.size() <= 140 &&
+                      request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 4000 &&
+                      request.resource.data.senderUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+                      canTarget(request.resource.data, true);
+      allow update: if false;
+      allow delete: if isAscaAdmin();
+
+      match /replies/{repId} {
+        allow read: if isAscaAdmin() || resource.data.authorUid == request.auth.uid ||
+                      get(/databases/$(database)/documents/asca-messages/$(msgId)).data.senderUid == request.auth.uid;
+        allow create: if isAscaActive() && ascaRole() == 'admin_classe' &&
+                        canSeeMessage(get(/databases/$(database)/documents/asca-messages/$(msgId)).data) &&
+                        request.resource.data.keys().hasOnly(['authorUid', 'authorName', 'body', 'createdAt']) &&
+                        request.resource.data.authorUid == request.auth.uid && request.resource.data.createdAt == request.time &&
+                        request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Préférences de notification : la date de dernière consultation, propre à chaque compte.
+    match /asca-prefs/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid && isAscaActive();
+      allow create, update: if request.auth != null && request.auth.uid == uid && isAscaActive() &&
+                              request.resource.data.keys().hasOnly(['lastSeen']) && request.resource.data.lastSeen == request.time;
+      allow delete: if false;
+    }
+    // Médias : public SEULEMENT si publié ET consentement vérifié (photographies d'élèves mineurs).
+    // PHASE 4 — Galerie : le SURVEILLANT téléverse (fichier dans Storage, fiche ici) ; l'ADMINISTRATEUR VALIDE et
+    // vérifie le consentement ; seul le SURVEILLANT du cycle PUBLIE, et seulement une fiche validée ET dont le
+    // consentement est vérifié. L'invariant « publié ⇒ validé ET consentement vérifié » est imposé à CHAQUE écriture.
+    // Public : validé + consentement + publié. Membres de l'école connectés : médias validés. Personnel : selon le cycle.
+    function mediaInvariant(d) { return d.published == false || (d.validated == true && d.consentVerified == true); }
+    function mediaFieldsOk(d) {
+      return d.keys().hasOnly(['title', 'caption', 'albumId', 'albumTitle', 'cycle', 'type', 'contentType', 'size', 'storagePath', 'url',
+                               'uploadedBy', 'createdAt', 'updatedAt', 'validated', 'consentVerified', 'validatedBy', 'validatedAt',
+                               'published', 'publishedBy', 'publishedAt', 'simulation']) &&
+             d.keys().hasAll(['cycle', 'type', 'storagePath', 'url', 'uploadedBy', 'validated', 'consentVerified', 'published']) &&
+             d.cycle in ['college', 'lycee', 'all'] && d.type in ['image', 'video'] &&
+             d.storagePath is string && d.storagePath.matches('^asca-media/(college|lycee|all)/[A-Za-z0-9_-]+/[^/]+$') &&
+             d.url is string && d.url.matches('^https://.*') &&
+             (!('caption' in d) || (d.caption is string && d.caption.size() <= 300)) &&
+             (!('size' in d) || (d.size is number && d.size > 0 && d.size <= 26214400));
+    }
+    match /asca-media/{docId} {
+      allow read: if (resource.data.published == true && resource.data.consentVerified == true && resource.data.validated == true) ||
+                    isAscaAdmin() || inMyCycle(resource.data.cycle) ||
+                    (isAscaActive() && resource.data.validated == true);
+      // Téléversement : surveillant (son cycle) ou administration ; la fiche naît non validée, non publiée.
+      allow create: if mediaFieldsOk(request.resource.data) && (isAscaAdmin() || inMyCycle(request.resource.data.cycle)) &&
+                      request.resource.data.uploadedBy == request.auth.uid &&
+                      request.resource.data.validated == false && request.resource.data.consentVerified == false &&
+                      request.resource.data.published == false &&
+                      request.resource.data.storagePath.matches('^asca-media/' + request.resource.data.cycle + '/' + docId + '/[^/]+$');
+      allow update: if mediaFieldsOk(request.resource.data) && mediaInvariant(request.resource.data) && (
+        // légende et album : surveillant du cycle (ou administration) tant que ce n'est ni validé ni publié
+        ((isAscaAdmin() || inMyCycle(resource.data.cycle)) && resource.data.validated == false && resource.data.published == false &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'caption', 'albumId', 'albumTitle', 'updatedAt'])) ||
+        // validation et consentement : ADMINISTRATEUR ; il peut aussi dépublier (jamais publier)
+        (isAscaAdmin() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validated', 'consentVerified', 'validatedBy', 'validatedAt', 'published', 'updatedAt']) &&
+         request.resource.data.validatedBy == request.auth.uid &&
+         (request.resource.data.published == resource.data.published || request.resource.data.published == false)) ||
+        // publication : SURVEILLANT du cycle, fiche validée et consentement vérifié (invariant ci-dessus)
+        (inMyCycle(resource.data.cycle) &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['published', 'publishedBy', 'publishedAt', 'updatedAt']) &&
+         request.resource.data.publishedBy == request.auth.uid)
+      );
+      allow delete: if isAscaAdmin() || (inMyCycle(resource.data.cycle) && resource.data.published == false);
+    }
+    // Albums : lisibles par tout compte ASCA actif ; le surveillant gère ceux de son cycle, l'administration tous.
+    match /asca-albums/{docId} {
+      allow read: if isAscaActive() || isAscaAdmin();
+      allow create: if (isAscaAdmin() || inMyCycle(request.resource.data.cycle)) && request.resource.data.cycle in ['college', 'lycee', 'all'] &&
+                      nonEmptyString(request.resource.data.title) && request.resource.data.title.size() <= 100 && request.resource.data.createdBy == request.auth.uid;
+      allow update: if (isAscaAdmin() || inMyCycle(resource.data.cycle)) && request.resource.data.cycle == resource.data.cycle &&
+                      nonEmptyString(request.resource.data.title) && request.resource.data.title.size() <= 100;
+      allow delete: if isAscaAdmin() || inMyCycle(resource.data.cycle);
+    }
+    // Archives par année scolaire : INSTANTANÉ créé par l'administration, jamais modifié ni supprimé.
+    match /asca-archives/{year} {
+      allow read: if isAscaAdmin() || isSurveillant() || isInstitutional();
+      allow create: if isAscaAdmin() && year.matches('^[0-9]{4}-[0-9]{4}$') &&
+                      request.resource.data.year == year && request.resource.data.closedBy == request.auth.uid &&
+                      request.resource.data.closedAt == request.time;
+      allow update, delete: if false;
+    }
+    // Classements publics : agrégats par classe uniquement (jamais de note individuelle), écrits côté serveur à terme.
+    match /asca-public-rankings/{docId} {
+      allow read: if resource.data.published == true || isAscaActive() || isAscaAdmin();
+      allow write: if isAscaAdmin();
+    }
+
+    // Journal d'audit : lisible par l'administration ; AJOUT SEUL (jamais modifié ni supprimé).
+    // L'auteur et l'heure sont IMPOSÉS par la règle : impossible d'écrire au nom d'un autre ni d'antidater.
+    // Seuls l'administration et les surveillants (qui effectuent des opérations sensibles) peuvent y écrire.
+    match /asca-audit/{docId} {
+      allow read: if isAscaAdmin();
+      allow create: if (isAscaAdmin() || isSurveillant()) &&
+                      request.resource.data.actorUid == request.auth.uid &&
+                      request.resource.data.at == request.time &&
+                      nonEmptyString(request.resource.data.action) &&
+                      request.resource.data.keys().hasOnly(['actorUid', 'actorRole', 'action', 'target', 'before', 'after', 'justification', 'at', 'simulation']);
+      allow update, delete: if false;
+    }
+
+    // 11. User Roles (The most critical part)
+    // Un utilisateur lit SON profil ; le Super Administrateur lit tous les profils. Aucune écriture depuis le navigateur :
+    // les rôles ne sont attribués que par les Cloud Functions (impossible de s'attribuer un rôle ou des permissions).
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || hasRole('superadmin'));
+      allow write: if false;
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // 12. AUTHENTIFICATION CENTRALISÉE — registre des comptes et données de connexion
+    // Tout est écrit par les Cloud Functions ; le navigateur n'écrit JAMAIS ici.
+    //   comptes/{uid}       registre : identifiant, rôle, espace, nom, statut. Lu par son titulaire (même en attente de changement
+    //                       d'identifiants, pour afficher l'écran obligatoire), par le Super Administrateur (tous) et par le Super
+    //                       Administrateur ASCA (uniquement responsables de classe et surveillants).
+    //   identifiants, credentials, auth-attempts : INVISIBLES pour tous les clients (hachages de PIN, index, compteurs).
+    //   auth-journal        journal des opérations sensibles : lisible par le Super Administrateur seulement.
+    // ═══════════════════════════════════════════════════════════════════════
+    function isAscaSuperAdmin() { return isAscaActive() && ascaRole() == 'admin_asca'; }
+    match /comptes/{uid} {
+      allow read: if (request.auth != null && request.auth.uid == uid) ||
+                    hasRole('superadmin') ||
+                    (isAscaSuperAdmin() && resource.data.role in ['RESPONSABLE_CLASSE', 'SURVEILLANT']);
+      allow write: if false;
+    }
+    match /identifiants/{id} { allow read, write: if false; }
+    match /credentials/{uid} { allow read, write: if false; }
+    match /auth-attempts/{key} { allow read, write: if false; }
+    match /auth-journal/{docId} {
+      // Le Super Administrateur lit tout ; chacun lit l'historique de SON propre compte (connexions, changements de PIN…).
+      allow read: if hasRole('superadmin') || (isAuthenticated() && resource.data.targetUid == request.auth.uid);
+      allow write: if false;
+    }
+  }
+}
