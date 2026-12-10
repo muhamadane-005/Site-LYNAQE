@@ -90,3 +90,5 @@ serviceAccount*.json
 service-account*.json
 tests/e2e/shots/
 
+
+presentation/
