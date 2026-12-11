@@ -18,7 +18,6 @@ function openPanel(id, el) {
   document.getElementById('adm-main').innerHTML = buildPanel(id);
   if (typeof afterOpenExoPanel === 'function') afterOpenExoPanel(id);   // module « Exercices et devoirs » : chargement des données
   if (typeof afterOpenComptesPanel === 'function') afterOpenComptesPanel(id);   // comptes (identifiant + PIN) : chargement des données
-  if (typeof afterOpenMilPanel === 'function') afterOpenMilPanel(id);   // contenus militaires : chargement des brouillons et publications
 
   if (id === 'contacts-list' && typeof loadContactsAdmin === 'function') {
     loadContactsAdmin().then(function() {
@@ -44,9 +43,6 @@ function buildPanel(id) {
 
   /* ── Gestion des comptes (identifiant + PIN) : élèves, professeurs, responsables, journal, paramètres de sécurité ── */
   if (typeof buildComptesPanel === 'function') { var _cp = buildComptesPanel(id); if (_cp !== null && _cp !== undefined) return _cp; }
-
-  /* ── Page Militaire : chants, traditions et valeurs, cérémonies et événements, galerie (militaire-admin.js) ── */
-  if (typeof buildMilPanel === 'function') { var _mp = buildMilPanel(id); if (_mp !== null && _mp !== undefined) return _mp; }
 
   /* ── Module « Exercices et devoirs » (professeur) + comptes professeurs et niveaux/séries (Super Admin) ── */
   if (typeof buildExoPanel === 'function') { var _xp = buildExoPanel(id); if (_xp !== null && _xp !== undefined) return _xp; }
@@ -148,7 +144,6 @@ function buildPanel(id) {
 
   /* ── Corps militaire (organigramme) ── */
   if (id === 'militaire-corps-admin') {
-    window.__mcEditId = null;   // toute (ré)ouverture du panneau repart d'un formulaire vierge : « Ajouter » ne peut jamais écraser un membre laissé en modification
     var tierLbl = {
       'autorite-supreme': 'Autorité suprême', 'responsable-forces': 'Responsable des forces',
       'intendance': 'Intendance', 'supervision': 'Supervision',
@@ -160,15 +155,14 @@ function buildPanel(id) {
         DB.militaireCorps.map(function(p) {
           return '<tr><td><strong>' + escHtml(p.nom) + '</strong></td><td>' + escHtml(p.grade || '—') + '</td>' +
             '<td>' + escHtml(tierLbl[p.tier] || p.tier) + '</td><td>' + (p.ordre != null ? p.ordre : '—') + '</td>' +
-            '<td><div class="mad-acts"><button class="btn-s" onclick="editMilitaireCorps(\'' + p._id + '\')"><i class="fas fa-pen"></i> Modifier</button>' +
-            '<button class="btn-d" onclick="delMilitaireCorps(\'' + p._id + '\')" aria-label="Supprimer"><i class="fas fa-trash"></i></button></div></td></tr>';
+            '<td><button class="btn-d" onclick="delMilitaireCorps(\'' + p._id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun membre publié.</div>' +
         (window.__militaireCorpsSeedAvailable
           ? '<div class="btn-row"><button class="btn-s" onclick="seedMilitaireCorps()"><i class="fas fa-rotate"></i> Importer les 20 membres actuellement affichés sur le site (une seule fois)</button></div>'
           : '');
     return '<div class="p-title">Corps militaire</div><div class="p-sub">' + DB.militaireCorps.length + ' membre(s) — organigramme de la page Militaire</div>' + listH +
-      '<div class="p-sec" id="mc-form-title">Ajouter un membre</div><div class="p-form" id="mc-form">' +
+      '<div class="p-sec">Ajouter un membre</div><div class="p-form">' +
       '<div class="pf-row"><div class="pf-fg"><label>Nom complet</label><input id="f-mc-nom" placeholder="Ex: Colonel Cheikhna Dieng"></div><div class="pf-fg"><label>Grade</label><input id="f-mc-grade" placeholder="Ex: Colonel"></div></div>' +
       '<div class="pf-fg"><label>Rôle / fonction</label><input id="f-mc-role" placeholder="Ex: Autorité Suprême de l\'Encadrement Militaire"></div>' +
       '<div class="pf-fg"><label>Description</label><textarea id="f-mc-desc" placeholder="Paragraphe descriptif (optionnel pour les chefs de classe)"></textarea></div>' +
@@ -178,7 +172,7 @@ function buildPanel(id) {
       '<div class="pf-row"><div class="pf-fg"><label>Couleur du badge</label><select id="f-mc-badgeclass"><option value="badge-gold">Or</option><option value="badge-silver">Argent</option><option value="badge-navy">Navy</option><option value="badge-teal">Teal</option></select></div>' +
       '<div class="pf-fg"><label>Ordre d\'affichage</label><input id="f-mc-ordre" type="number" value="' + (DB.militaireCorps.length + 1) + '"></div></div>' +
       '<div class="pf-fg"><label>Photo (chemin ou URL)</label><input id="f-mc-photo" placeholder="assets/img/… (Storage indisponible pour l\'instant)"></div>' +
-      '<div class="btn-row"><button class="btn-p btn-kaki" id="mc-save" onclick="addMilitaireCorps()"><i class="fas fa-plus-circle"></i> Ajouter</button><button class="btn-s" id="mc-cancel" style="display:none" onclick="openPanel(\'militaire-corps-admin\', document.querySelector(\'.sb-link.active\'))">Annuler la modification</button></div></div>';
+      '<div class="btn-row"><button class="btn-p btn-kaki" onclick="addMilitaireCorps()"><i class="fas fa-plus-circle"></i> Ajouter</button></div></div>';
   }
 
   /* ── Photos galerie (grille "moderne") ── */

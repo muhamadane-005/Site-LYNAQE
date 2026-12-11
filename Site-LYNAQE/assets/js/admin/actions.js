@@ -136,46 +136,19 @@ async function saveStats() {
 
 /* ── Corps militaire (organigramme) ── */
 window.__militaireCorpsSeedAvailable = true; // À retirer une fois l'import effectué et vérifié
-/** Création ou, si un membre est en cours de modification, mise à jour. Sans photo renseignée, aucune photo n'est inventée :
- *  le site affiche les initiales (l'ancienne valeur par défaut « Colonel.jpg » faisait apparaître le visage du Colonel sur tous les profils). */
-window.__mcEditId = null;
 async function addMilitaireCorps() {
-  var nom = gv('f-mc-nom'), grade = gv('f-mc-grade'), tier = gv('f-mc-tier'), photo = gv('f-mc-photo');
+  var nom = gv('f-mc-nom'), grade = gv('f-mc-grade'), tier = gv('f-mc-tier');
   if (!nom || !tier) { toast2('❌ Nom et groupe obligatoires', 'var(--red)'); return; }
-  if (photo && !/^(https:\/\/[^\s<>"]+|assets\/[^<>"]+)$/.test(photo)) { toast2('❌ Photo : lien https://… ou chemin assets/… uniquement', 'var(--red)'); return; }
   var data = {
     nom: nom, grade: grade, role: gv('f-mc-role'), description: gv('f-mc-desc'),
     tier: tier, badgeLabel: gv('f-mc-badge') || grade, badgeClass: gv('f-mc-badgeclass') || 'badge-navy',
     ordre: parseInt(gv('f-mc-ordre'), 10) || (DB.militaireCorps.length + 1),
-    photo: photo
+    photo: gv('f-mc-photo') || 'assets/img/Colonel.jpg',
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
   };
-  var editId = window.__mcEditId;
-  if (editId) {
-    fbSaving(true);
-    try { await db.collection('militaire-corps').doc(editId).update(Object.assign({ updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, data)); }
-    catch (e) { toast2('❌ Firebase : ' + e.message, 'var(--red)'); return; }
-    finally { fbSaving(false); }
-    DB.militaireCorps = DB.militaireCorps.map(function(p) { return p._id === editId ? Object.assign({}, p, data) : p; });
-    window.__mcEditId = null;
-    renderMilitaireCorps(); toast2('✅ Membre modifié'); openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
-    return;
-  }
-  data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
   var id = await fbAdd('militaire-corps', data); if (!id) return;
   data._id = id; DB.militaireCorps.push(data);
   renderMilitaireCorps(); toast2('🛡️ Membre ajouté !'); openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
-}
-function editMilitaireCorps(id) {
-  var p = DB.militaireCorps.filter(function(x) { return x._id === id; })[0]; if (!p) return;
-  var set = function(f, v) { var e = document.getElementById(f); if (e) e.value = v == null ? '' : v; };
-  window.__mcEditId = id;
-  set('f-mc-nom', p.nom); set('f-mc-grade', p.grade); set('f-mc-role', p.role); set('f-mc-desc', p.description);
-  set('f-mc-tier', p.tier); set('f-mc-badge', p.badgeLabel); set('f-mc-badgeclass', p.badgeClass || 'badge-navy');
-  set('f-mc-ordre', p.ordre); set('f-mc-photo', p.photo);
-  var t = document.getElementById('mc-form-title'); if (t) t.textContent = 'Modifier « ' + (p.nom || 'ce membre') + ' »';
-  var b = document.getElementById('mc-save'); if (b) b.innerHTML = '<i class="fas fa-floppy-disk"></i> Enregistrer les modifications';
-  var c = document.getElementById('mc-cancel'); if (c) c.style.display = '';
-  var f = document.getElementById('mc-form'); if (f) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); var n = document.getElementById('f-mc-nom'); if (n) setTimeout(function() { n.focus({ preventScroll: true }); }, 250); }
 }
 async function delMilitaireCorps(id) {
   if (!confirmDel()) return;
