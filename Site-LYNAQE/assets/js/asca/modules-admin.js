@@ -74,44 +74,48 @@
   };
 
   /* ═════════════════ UTILISATEURS (comptes ASCA) ═════════════════
-     Aucune création ni modification depuis le navigateur : tout passe par les Cloud Functions (le rôle de l'appelant est revérifié
-     côté serveur). Le Super Administrateur ASCA crée deux catégories de comptes : responsables de classe et surveillants. */
+     Les comptes se créent par adresse e-mail et mot de passe : SEUL le Super Administrateur les crée (règles Firestore : users/{uid}),
+     via la seconde instance Firebase en mémoire (assets/js/auth/accounts.js). L'administrateur ASCA peut désactiver / réactiver un compte
+     ASCA (asca-users) et envoyer l'e-mail de réinitialisation du mot de passe. */
   var ROLE_LABEL = function (r) { return Perm.ROLES[r] ? Perm.ROLES[r].label : r; };
   var UA = function () { return window.UAuth; };
+  var TYPE_OF = { admin_classe: 'RESPONSABLE_CLASSE', surveillant: 'SURVEILLANT', admin_asca: 'SUPER_ADMIN_ASCA' };
+  var isSuper = function () { return !!(UA() && UA().session && UA().session.role === 'superadmin'); };
 
-  /** Identifiants à remettre : le PIN initial est le même pour tous (0000) et peut être modifié par chacun. */
+  /** Identifiants à remettre : adresse e-mail + mot de passe initial (affichés une seule fois, jamais conservés). */
   function credsBox(list) {
-    return '<div class="asca-creds"><strong>Identifiants à remettre</strong>' + U.table(['Nom', 'Identifiant de connexion', 'Code PIN initial'], list.map(function (c) { return { cells: [esc(c.nom || ''), '<code>' + esc(c.identifiant) + '</code>', '<code>' + esc(c.pin || '0000') + '</code>'] }; })) +
-      '<p class="asca-note">Le code PIN <strong>0000</strong> est <strong>temporaire</strong> : à sa première connexion, chacun doit choisir un PIN personnel (rien d’autre n’est accessible avant).</p>' +
+    return '<div class="asca-creds"><strong>Identifiants à remettre</strong>' + U.table(['Nom', 'Adresse e-mail (identifiant)', 'Mot de passe initial'], list.map(function (c) { return { cells: [esc(c.nom || ''), '<code>' + esc(c.email) + '</code>', '<code>' + esc(c.password || '') + '</code>'] }; })) +
+      '<p class="asca-note">À remettre une seule fois : le mot de passe n’est conservé nulle part. Chacun peut le remplacer dans « Paramètres de sécurité » ou via « Mot de passe oublié ».</p>' +
       '<div class="asca-actions">' + U.btn('Télécharger (CSV)', 'dl-creds', { icon: 'fa-download' }) + '</div></div>';
   }
 
   A.Modules.users = {
     render: async function (p, ctx) {
-      var users = (await D.list(COL.USERS, scope(p))).sort(byName), classes = await loadClasses(p), idByUid = {};
-      try { (await D.list('comptes', [['role', 'in', ['RESPONSABLE_CLASSE', 'SURVEILLANT']]])).forEach(function (c) { idByUid[c._id] = c.identifiant; }); } catch (e) { /* le surveillant ne lit pas le registre : pas d'identifiant affiché */ }
+      var users = (await D.list(COL.USERS, scope(p))).sort(byName), classes = await loadClasses(p);
       var pending = A.Modules.users._pending; A.Modules.users._pending = null;
       A.Modules.users._users = users; A.Modules.users._classes = classes;
-      // Seul le Super Administrateur ASCA gère les comptes (le Super Administrateur général passe par son propre panneau).
-      var canManage = p.role === 'admin_asca' && p.via !== 'superadmin';
+      var sa = isSuper(), canManage = sa || p.role === 'admin_asca';
       var rows = users.map(function (u) {
         var self = u._id === A.state.user.uid, manage = canManage && !self && (u.role === 'admin_classe' || u.role === 'surveillant');
         return { attrs: 'data-id="' + esc(u._id) + '"', cells: [
-          '<strong>' + esc(u.nom || '—') + '</strong>' + U.sim(u), '<code>' + esc(idByUid[u._id] || '—') + '</code>', esc(ROLE_LABEL(u.role)), esc(U.CYCLE[u.cycle] || '—'), esc(u.classeNom || '—'),
+          '<strong>' + esc(u.nom || '—') + '</strong>' + U.sim(u), '<code>' + esc(u.email || '—') + '</code>', esc(ROLE_LABEL(u.role)), esc(U.CYCLE[u.cycle] || '—'), esc(u.classeNom || '—'),
           u.actif ? U.chip('Actif', 'ok') : U.chip('Désactivé', 'off'),
-          (manage ? U.btn(u.actif ? 'Désactiver' : 'Réactiver', 'toggle', { id: u._id, icon: 'fa-power-off' }) + ' ' + U.btn('Réinitialiser le PIN', 'reset', { id: u._id, icon: 'fa-key' }) + ' ' + U.btn('Débloquer', 'unlock', { id: u._id, icon: 'fa-lock-open' }) + ' ' + U.btn('Nouvel identifiant', 'newid', { id: u._id, icon: 'fa-rotate' }) : '')
+          (manage ? U.btn(u.actif ? 'Désactiver' : 'Réactiver', 'toggle', { id: u._id, icon: 'fa-power-off' }) + (u.email ? ' ' + U.btn('E-mail de réinitialisation', 'reset', { id: u._id, icon: 'fa-key' }) : '') : '')
         ] };
       });
-      var form = canManage ? '<form class="asca-form" id="user-form" novalidate><h3>Créer un compte</h3>' +
+      var form = sa ? '<form class="asca-form" id="user-form" novalidate><h3>Créer un compte</h3>' +
         '<div class="asca-grid">' + U.field('Catégorie', 'type', { options: [['RESPONSABLE_CLASSE', 'Responsable de classe'], ['SURVEILLANT', 'Surveillant']], required: true }) +
         U.field('Prénom', 'prenom', { required: true, maxlength: 60 }) + U.field('Nom', 'nom', { required: true, maxlength: 60 }) +
+        U.field('Adresse e-mail (identifiant de connexion)', 'email', { type: 'email', required: true, maxlength: 160 }) +
+        U.field('Mot de passe initial (vide = généré)', 'pass', { maxlength: 80 }) +
         U.field('Classe (responsable de classe)', 'classe', { options: [['', '—']].concat(classes.map(function (c) { return [c._id, c.nom + ' (' + (U.CYCLE[c.cycle] || '') + ')']; })) }) +
         U.field('Responsabilité (responsable de classe)', 'resp', { maxlength: 120, placeholder: 'Ex : Hygiène des locaux' }) +
         U.field('Cycle (surveillant)', 'cycle', { options: [['', '—'], ['college', 'Collège'], ['lycee', 'Lycée']] }) + '</div>' +
-        '<p class="asca-note">L’identifiant de 8 caractères est généré automatiquement ; le code PIN temporaire est <strong>0000</strong> (à remplacer dès la première connexion).</p>' +
-        '<div class="asca-actions"><button type="submit" class="asca-b primary"><i class="fas fa-user-plus"></i> Créer le compte</button></div><div class="asca-msg" hidden></div></form>' : '';
-      return '<h2>Utilisateurs</h2><p class="asca-lead">Aucune inscription libre : les comptes sont créés par le Super Administrateur ASCA.' + (p.role === 'surveillant' ? ' Vous consultez les comptes de votre cycle.' : '') + '</p>' +
-        (pending ? pending.html : '') + U.table(['Nom', 'Identifiant', 'Rôle', 'Cycle', 'Classe', 'Statut', ''], rows, 'Aucun utilisateur pour le moment') + form;
+        '<p class="asca-note">La personne se connecte avec son adresse e-mail. Le profil est enregistré dans <code>users</code> et dans <code>asca-users</code>.</p>' +
+        '<div class="asca-actions"><button type="submit" class="asca-b primary"><i class="fas fa-user-plus"></i> Créer le compte</button></div><div class="asca-msg" hidden></div></form>'
+        : (p.role === 'admin_asca' ? '<p class="asca-note">La création des comptes est réservée au Super Administrateur (menu Administration → « Administration et ASCA »). Vous pouvez désactiver ou réactiver un compte de votre périmètre.</p>' : '');
+      return '<h2>Utilisateurs</h2><p class="asca-lead">Aucune inscription libre : les comptes sont créés par le Super Administrateur.' + (p.role === 'surveillant' ? ' Vous consultez les comptes de votre cycle.' : '') + '</p>' +
+        (pending ? pending.html : '') + U.table(['Nom', 'Adresse e-mail', 'Rôle', 'Cycle', 'Classe', 'Statut', ''], rows, 'Aucun utilisateur pour le moment') + form;
     },
     bind: function (root, p, ctx, refresh) {
       var M = A.Modules.users, form = root.querySelector('#user-form');
@@ -120,17 +124,12 @@
         var b = e.target.closest('[data-act]'); if (!b) return;
         var act = b.dataset.act, id = b.dataset.id, u = M._users.filter(function (x) { return x._id === id; })[0];
         try {
-          if (act === 'toggle' && u) { await UA().callSensitive('adminSetActive', { uid: id, actif: !u.actif }); refresh(); }
+          if (act === 'toggle' && u) { await window.Accounts.setActive(id, TYPE_OF[u.role] || 'ASCA', !u.actif, { ascaOnly: !isSuper() }); refresh(); }
           else if (act === 'reset' && u) {
-            if (!window.confirm('Réinitialiser le code PIN de ' + (u.nom || 'ce compte') + ' ? Le code temporaire 0000 sera rétabli, ses sessions seront fermées et il devra choisir un nouveau PIN personnel.')) return;
-            await UA().callSensitive('adminResetPin', { uid: id }); U.msg(root, 'ok', 'PIN réinitialisé (temporaire 0000) : sessions fermées.');
-          } else if (act === 'unlock' && u) {
-            await UA().callSensitive('adminUnlock', { uid: id }); U.msg(root, 'ok', 'Compte débloqué.');
-          } else if (act === 'newid' && u) {
-            if (!window.confirm('Générer un nouvel identifiant pour ' + (u.nom || 'ce compte') + ' ? L’ancien cessera de fonctionner.')) return;
-            var r = await UA().callSensitive('adminRegenerateId', { uid: id }); done('ok', 'Nouvel identifiant généré pour ' + esc(u.nom || '') + '.', [{ nom: u.nom, identifiant: r.identifiant, pin: 'inchangé' }]);
+            if (!window.confirm('Envoyer à ' + (u.email || 'cette personne') + ' un e-mail de réinitialisation du mot de passe ?')) return;
+            await window.Accounts.sendReset(u.email); U.msg(root, 'ok', 'E-mail de réinitialisation envoyé.');
           } else if (act === 'dl-creds') {
-            U.download('identifiants-asca.csv', 'nom;identifiant;pin_initial\n' + (M._last || []).map(function (c) { return U.csvCell(c.nom) + ';' + U.csvCell(c.identifiant) + ';' + U.csvCell(c.pin || '0000'); }).join('\n'));
+            U.download('comptes-asca.csv', 'nom;email;mot_de_passe_initial\n' + (M._last || []).map(function (c) { return U.csvCell(c.nom) + ';' + U.csvCell(c.email) + ';' + U.csvCell(c.password || ''); }).join('\n'));
           }
         } catch (err) { U.msg(root, 'err', UA().explain(err)); }
       });
@@ -144,8 +143,8 @@
         if (type === 'RESPONSABLE_CLASSE' && !cl) { U.msg(form, 'err', 'Choisissez la classe du responsable.'); return U.busy(btn, false); }
         if (type === 'SURVEILLANT' && !f('cycle')) { U.msg(form, 'err', 'Choisissez le cycle du surveillant.'); return U.busy(btn, false); }
         try {
-          var r = await UA().callSensitive('adminCreateAccount', { type: type, profil: { prenom: f('prenom'), nom: f('nom'), classeId: cl ? cl._id : null, responsabilite: f('resp'), cycle: f('cycle') } });
-          done('ok', '<i class="fas fa-circle-check"></i> Compte créé.', [{ nom: f('prenom') + ' ' + f('nom'), identifiant: r.identifiant, pin: r.pinInitial }]);
+          var r = await window.Accounts.create({ type: type, email: f('email'), password: f('pass'), sendReset: true, profil: { prenom: f('prenom'), nom: f('nom'), classeId: cl ? cl._id : null, responsabilite: f('resp'), cycle: f('cycle') } });
+          done('ok', '<i class="fas fa-circle-check"></i> Compte créé.', [{ nom: r.nom, email: r.email, password: r.password }]);
         } catch (err) { U.msg(form, 'err', UA().explain(err)); U.busy(btn, false); }
       });
     }

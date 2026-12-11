@@ -27,7 +27,7 @@
   /* Espace de chaque rôle (jamais choisi par l'utilisateur). Les rôles hérités (galerie, lecon, gtd) restent dans l'administration. */
   var ROLE_SPACE = { superadmin: 'ADMINISTRATION', administration: 'ADMINISTRATION', galerie: 'ADMINISTRATION', lecon: 'ADMINISTRATION', gtd: 'ADMINISTRATION', prof: 'PROFESSEURS', eleve: 'ELEVES', asca: 'ASCA' };
 
-  var U = window.UAuth = { PIN_PREFIX: PIN_PREFIX, ROLE_LABEL: ROLE_LABEL, ESPACE_LABEL: ESPACE_LABEL, ROLE_SPACE: ROLE_SPACE, user: null, session: null, account: null, JOURNAL_LABEL: {} };
+  var U = window.UAuth = { PIN_PREFIX: PIN_PREFIX, ROLE_LABEL: ROLE_LABEL, ESPACE_LABEL: ESPACE_LABEL, ROLE_SPACE: ROLE_SPACE, user: null, session: null, account: null };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   U.esc = esc;
@@ -63,7 +63,7 @@
   U.explain = function (e) {
     var c = (e && e.code) || '';
     if (MSG[c]) return MSG[c];
-    if (c === 'lynaqe/locked' || c === 'lynaqe/invalid') return e.message;
+    if (/^lynaqe\/(locked|invalid|duplicate|forbidden)$/.test(c)) return e.message;
     if (/network|failed to fetch|timeout/i.test(String((e && e.message) || ''))) return MSG['auth/network-request-failed'];
     return 'Une erreur est survenue. Réessayez.';
   };
@@ -230,10 +230,6 @@
     if (!okAcc && U.accountState !== 'error') firebase.auth().signOut();
   });
   function fire() { try { document.dispatchEvent(new CustomEvent('uauth:session', { detail: U.session })); } catch (e) { /* ignoré */ } }
-
-  /* ───────── Gestion des comptes : fournie à l'étape suivante (création par le Super Administrateur) ───────── */
-  var notYet = function () { return Promise.reject(lynaqeError('lynaqe/invalid', 'La gestion des comptes est en cours de reconstruction : fonction indisponible pour le moment.')); };
-  U.call = notYet; U.callSensitive = notYet; U.askReauth = notYet;
 
   /* ───────── « Mon compte » : adresse e-mail, rôle, changement de code (commun à tous les espaces) ───────── */
   var seq = 0;

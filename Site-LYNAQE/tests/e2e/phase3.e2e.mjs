@@ -47,9 +47,8 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(d, `asca-ambassadors/${WEEK}_college`), { weekId: WEEK, cycle: 'college', classeId: 'sim-6a', classeNom: 'SIM 6e A', published: true, designatedBy: 'seed', designatedAt: new Date() })
 })
 const auditActions = async () => { let a = []; await env.withSecurityRulesDisabled(async (ctx) => { const s = await getDocs(collection(ctx.firestore(), 'asca-audit')); a = s.docs.map((x) => x.data().action) }); return a }
-/* ── Connexion : sessions simulées par jeton (l'authentification elle-même est testée dans auth.e2e.mjs) ── */
-{ const T = { admin_asca: 'SUPER_ADMIN_ASCA', surveillant: 'SURVEILLANT', admin_classe: 'RESPONSABLE_CLASSE' }
-  for (const u of (typeof users !== 'undefined' ? users : sim.users)) if (T[u.role]) await attach(uids[u.id], T[u.role], { prenom: 'SIM', nom: u.nom, cycle: u.cycle, classeId: u.classeId }) }
+/* ── Connexion : sessions simulées par jeton (la connexion elle-même est testée dans login.e2e.mjs) ── */
+{ for (const u of users) await attach(uids[u.id], 'ASCA', { prenom: 'SIM', nom: u.nom }) }   // profil users/{uid} (rôle asca) : prérequis de toute lecture
 const uidOfIdent = (i) => uids[((typeof users !== 'undefined' ? users : sim.users).find((x) => x.id.toLowerCase() === String(i).toLowerCase()) || {}).id]
 console.log(`Simulation : ${users.length} comptes, ${sim.classes.length} classes, semaine ${WEEK} (projet de démonstration, aucune donnée réelle)\n`)
 

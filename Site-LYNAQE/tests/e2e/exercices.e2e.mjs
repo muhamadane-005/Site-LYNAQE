@@ -1,7 +1,7 @@
 // Module « Exercices, devoirs et GTD » : scénarios 1 à 5 du cahier des charges, permissions, notifications, documents, mobile.
 // Émulateurs Firestore + Auth + Storage requis ; serveur du site sur le port 8099 (voir README).
 import './lib/sdk-fallback.mjs'
-import { attach, reauth, firstLogin } from './lib/accounts.mjs'
+import { admin } from './lib/accounts.mjs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createRequire } from 'node:module'
@@ -22,7 +22,7 @@ const ok = (c, label, extra = '') => { c ? pass++ : fail++; console.log((c ? '  
 
 /* ───────── Données de simulation (comptes et élèves « SIM », jamais réels) ───────── */
 const PEOPLE = [
-  ['su', 'su@sim.test', 'superadmin'], ['profA', 'profa@sim.test', 'prof'], ['profB', 'profb@sim.test', null],
+  ['su', 'su@sim.test', 'superadmin'], ['profA', 'profa@sim.test', 'prof'],
   ['sTS1', 'sts1@sim.test', 'eleve'], ['sTS2', 'sts2@sim.test', 'eleve'], ['sP1', 'sp1@sim.test', 'eleve'], ['sP2', 'sp2@sim.test', 'eleve'], ['sSEC', 'ssec@sim.test', 'eleve']
 ]
 const STUDENTS = {
@@ -37,23 +37,18 @@ await env.clearFirestore()
 await fetch('http://localhost:9099/emulator/v1/projects/demo-lynaqe/accounts', { method: 'DELETE' })
 const uid = {}
 for (const [k, email] of PEOPLE) {
-  const r = await fetch('http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: PASS, returnSecureToken: true }) })
+  const r = await fetch('http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: k === 'su' ? 'LYNAQE-PIN-4821' : PASS, returnSecureToken: true }) })
   uid[k] = (await r.json()).localId
 }
 await env.withSecurityRulesDisabled(async (ctx) => {
   const d = ctx.firestore()
-  for (const [k, , role] of PEOPLE) if (role) await setDoc(doc(d, 'users/' + uid[k]), role === 'prof' ? { role, nom: 'M. SIM Ba', matieres: ['Mathématiques'] } : { role })
+  for (const [k, email, role] of PEOPLE) if (role) await setDoc(doc(d, 'users/' + uid[k]), role === 'prof' ? { role, email, actif: true, nom: 'M. SIM Ba', matieres: ['Mathématiques'] } : { role, email, actif: true })
   for (const [k, s] of Object.entries(STUDENTS)) await setDoc(doc(d, 'students/' + uid[k]), { ...s, matricule: 'SIM-' + k, anneeScolaire: '2026-2027', actif: true })
   // groupe GTD existant (fonctionnalité d'origine) dont l'élève TS1 est membre
   await setDoc(doc(d, 'gtd/g1'), { nom: 'SIM GTD1', respG: 'Resp G', respF: 'Resp F', edt: [{ jour: 'Lundi', mat: 'Mathématiques' }], membres: ['Awa SIM Diop'], membreUids: [uid.sTS1], rapports: [] })
 })
-const ID = {}   // e-mail de simulation -> identifiant de connexion (8 caractères) ; PIN initial 0000
-for (const [k, email, role] of PEOPLE) {
-  const type = role === 'superadmin' ? 'SUPER_ADMIN' : role === 'prof' ? 'PROFESSEUR' : role === 'eleve' ? 'ELEVE' : null
-  if (!type) continue
-  const st = STUDENTS[k]
-  ID[email] = await attach(uid[k], type, type === 'ELEVE' ? { prenom: st.prenom, nom: st.nom, classe: st.classe, niveau: st.niveau, serie: st.serie, matricule: 'SIM-' + k } : type === 'PROFESSEUR' ? { prenom: 'M. SIM', nom: 'Ba', matieres: ['Mathématiques'] } : { prenom: 'Super', nom: 'Admin SIM' })
-}
+const SECRET = (email) => email === 'su@sim.test' ? '4821' : (SECRETS[email] || PASS)   // secret saisi à la connexion
+const SECRETS = {}
 console.log(`Simulation : ${PEOPLE.length} comptes (dont 5 élèves SIM), 1 groupe GTD existant\n`)
 
 /* ───────── Navigateur ───────── */
@@ -73,16 +68,15 @@ async function open(vp = { width: 1360, height: 900 }) {
 const location_hash = (h) => h
 const hit = (page, sel) => page.locator(sel).first().evaluate((el) => el.click())
 const until = (page, fn, arg, ms = 30000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true).catch(() => false)
-async function loginAdmin(email, vp, mode = 'admin', first = null) {
+async function loginAdmin(email, vp, mode = 'admin') {
   const page = await open(vp); await page.evaluate((m) => setMode(m), mode)
-  await page.fill('#al-user', ID[email]); await page.fill('#al-pass', '0000'); await hit(page, '#al-btn')
-  if (first) await firstLogin(page, '0000', first, {}, 60000)     // compte créé par l'interface : PIN initial temporaire → PIN personnel obligatoire
+  await page.fill('#al-user', email); await page.fill('#al-pass', SECRET(email)); await hit(page, '#al-btn')
   await page.waitForFunction(() => document.getElementById('adm-dash').style.display === 'block', null, { timeout: 90000 }); await page.waitForTimeout(600)
   return page
 }
 async function loginStudent(email, vp) {
   const page = await open(vp); await page.evaluate(() => setMode('eleve'))
-  await page.fill('#el-user', ID[email]); await page.fill('#el-pass', '0000'); await hit(page, '#el-btn')
+  await page.fill('#el-user', email); await page.fill('#el-pass', SECRET(email)); await hit(page, '#el-btn')
   await page.waitForFunction(() => document.getElementById('eleve-app').style.display === 'block' && window.DB && Array.isArray(DB.myExercices) && window.ExoUI && ExoUI.loadedAt > 0, null, { timeout: 150000 }); await page.waitForTimeout(600)
   return page
 }
@@ -116,10 +110,10 @@ await until(su, () => document.querySelectorAll('#adm-main tbody tr').length >= 
 await su.evaluate((u) => cptAct('edit', u), uid.sTS1); await su.waitForSelector('#c-niveauscol', { timeout: 20000 })
 ok(await su.locator('#c-niveauscol').inputValue() === 'Terminale' || await su.locator('#c-niveauscol').inputValue() === '', 'fiche élève : champ « Niveau scolaire » présent (mode automatique ou niveau déduit)')
 await panel(su, 'Professeurs'); await su.waitForSelector('#c-matieres', { timeout: 30000 }); await until(su, () => CPT.id === 'prof-manage' && CPT.loaded, null, 30000)
-await su.fill('#c-prenom', 'Mme SIM'); await su.fill('#c-nom', 'Sow'); await su.fill('#c-matieres', 'Physique, Chimie'); await su.click('#cpt-go'); await reauth(su, '0000', 40000)
-ok(await until(su, () => !!document.querySelector('.cpt-creds .cpt-id'), null, 60000), 'un compte professeur est créé depuis le panneau « Professeurs » (identifiant généré)')
-ID['profb@sim.test'] = await su.locator('.cpt-creds .cpt-id').first().innerText()
-uid.profB = (await (await import('./lib/accounts.mjs')).admin().db.collection('comptes').where('identifiant', '==', ID['profb@sim.test']).get()).docs[0].id
+await su.fill('#c-prenom', 'Mme SIM'); await su.fill('#c-nom', 'Sow'); await su.fill('#c-email', 'profb@sim.test'); await su.fill('#c-matieres', 'Physique, Chimie'); await su.click('#cpt-go')
+ok(await until(su, () => !!document.querySelector('.cpt-creds .cpt-id'), null, 60000), 'un compte professeur est créé depuis le panneau « Professeurs » (adresse e-mail + mot de passe initial)')
+{ const cells = await su.$$eval('.cpt-creds tbody tr:first-child .cpt-id', (e) => e.map((x) => x.innerText)); SECRETS['profb@sim.test'] = cells[1] }
+uid.profB = (await admin().auth.getUserByEmail('profb@sim.test')).uid
 const direct = await su.evaluate(async (u) => { try { await db.collection('users').doc(u).set({ role: 'prof', nom: 'Piraté' }); return 'OK' } catch (e) { return e.code } }, uid.su)
 ok(direct === 'permission-denied' && (await su.evaluate(async (u) => (await db.collection('users').doc(u).get()).data().role, uid.su)) === 'superadmin', 'aucun rôle ne peut être modifié depuis le navigateur (le Super Administrateur reste superadmin)')
 
@@ -320,7 +314,7 @@ ok(await atx(ts2, `await db.collection('remises').add({fichier:'copie.pdf'})`) =
 ok(await atx(ts2, `await storage.ref('exercices/${uid.profA}/${exoId}/copie.pdf').put(new Blob(['x'],{type:'application/pdf'}),{contentType:'application/pdf'})`) === 'storage/unauthorized', 'un élève ne peut rien téléverser dans exercices/ (pas de dépôt de copies)')
 const docPath = await pa.evaluate(async (u) => { const d = (await db.collection('exercices').where('profUid', '==', u).get()).docs.map((x) => x.data()).find((x) => x.documents.length); return d.documents[0].path }, uid.profA)
 ok(await atx(ts2, `await storage.ref('${docPath}').getDownloadURL()`) === 'storage/unauthorized', 'les documents d’une classe qui ne le concerne pas sont protégés (Storage)')
-const pb = await loginAdmin('profb@sim.test', undefined, 'prof', '2468')
+const pb = await loginAdmin('profb@sim.test', undefined, 'prof')
 ok(await atx(pb, `await db.collection('exercices').doc('${exoId}').get()`) === 'permission-denied', 'un autre professeur ne peut pas lire les exercices de M. Ba')
 ok(await atx(pb, `await db.collection('exercices').doc('${exoId}').update({titre:'Piraté',revision:99,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})`) === 'permission-denied', 'ni les modifier')
 ok(await atx(pb, `await db.collection('exercices').doc('${exoId}').delete()`) === 'permission-denied', 'ni les supprimer')
@@ -335,8 +329,8 @@ ok((await ts1.locator('#el-p-classe').innerText()) === 'Terminale S1' && (await 
 ok(await ts1.locator('#eleve-nav .en-item').count() === 7, 'menu élève : 7 entrées (4 d’origine + 2 exercices + paramètres de sécurité)')
 await su.evaluate(() => openPanel('eleves-manage', document.querySelector('.sb-link:nth-child(4)'))); await su.waitForTimeout(1000)
 await until(su, () => document.querySelectorAll('#adm-main tbody tr').length >= 5, null, 40000)
-ok((await su.locator('#adm-main').innerText()).includes('SIM Diop') && await su.locator('#c-niveau').count() === 1, 'panneau « Élèves » : liste et formulaire fonctionnels (comptes gérés par les Cloud Functions)')
-await su.evaluate((u) => cptAct('edit', u), uid.sTS2); await su.waitForSelector('#c-classe', { timeout: 20000 }); await su.fill('#c-classe', 'Terminale S2'); await su.click('#cpt-go'); await reauth(su, '0000', 40000)
+ok((await su.locator('#adm-main').innerText()).includes('SIM Diop') && await su.locator('#c-niveau').count() === 1, 'panneau « Élèves » : liste et formulaire fonctionnels (comptes gérés par le Super Administrateur)')
+await su.evaluate((u) => cptAct('edit', u), uid.sTS2); await su.waitForSelector('#c-classe', { timeout: 20000 }); await su.fill('#c-classe', 'Terminale S2'); await su.click('#cpt-go')
 await su.waitForTimeout(2500)
 ok((await su.evaluate(async (u) => (await db.collection('students').doc(u).get()).data().niveauScolaire, uid.sTS2)) === 'Terminale', 'modifier un élève conserve/calcule son niveau scolaire')
 const mob = await loginStudent('sts1@sim.test', { width: 390, height: 800 })

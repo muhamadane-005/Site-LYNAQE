@@ -44,10 +44,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   ]
   for (const [id, e] of ev) await setDoc(doc(d, 'asca-audit/' + id), e)
 })
-/* ── Connexion : sessions simulées par jeton (l'authentification elle-même est testée dans auth.e2e.mjs) ── */
+/* ── Connexion : sessions simulées par jeton (la connexion elle-même est testée dans login.e2e.mjs) ── */
 for (const c of sim.classes) await admin().db.collection('asca-classes').doc(c.id).set({ nom: c.nom, cycle: c.cycle, simulation: true })   // le responsable de classe exige que sa classe existe
-{ const T = { admin_asca: 'SUPER_ADMIN_ASCA', surveillant: 'SURVEILLANT', admin_classe: 'RESPONSABLE_CLASSE' }
-  for (const u of (typeof users !== 'undefined' ? users : sim.users)) if (T[u.role]) await attach(uids[u.id], T[u.role], { prenom: 'SIM', nom: u.nom, cycle: u.cycle, classeId: u.classeId }) }
+{ for (const u of users) await attach(uids[u.id], 'ASCA', { prenom: 'SIM', nom: u.nom }) }   // profil users/{uid} (rôle asca) : prérequis de toute lecture
 const uidOfIdent = (i) => uids[((typeof users !== 'undefined' ? users : sim.users).find((x) => x.id.toLowerCase() === String(i).toLowerCase()) || {}).id]
 console.log(`Simulation : ${users.length} comptes, 6 événements d’audit (projet de démonstration)\n`)
 

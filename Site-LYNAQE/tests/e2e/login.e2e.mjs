@@ -87,7 +87,7 @@ await clearLock(p1); await p1.reload({ waitUntil: 'domcontentloaded' }); await p
 await login(p1, 'admin', SA.email, SA.pin)
 ok(await dashReady(p1), 'bon e-mail + bon PIN : tableau de bord du Super Admin')
 const saMenu = await menuLabels(p1)
-ok(saMenu.includes('Professeurs') && saMenu.includes('Messages de contact') && saMenu.includes('Responsables et ASCA'), 'menu complet du Super Admin (gestion des comptes comprise)', saMenu.join(' | '))
+ok(saMenu.includes('Professeurs') && saMenu.includes('Messages de contact') && saMenu.includes('Administration et ASCA'), 'menu complet du Super Admin (gestion des comptes comprise)', saMenu.join(' | '))
 ok(!saMenu.includes('Journal de sécurité'), 'plus de « Journal de sécurité » (supprimé avec l’ancien système)')
 ok(await p1.evaluate(() => UAuth.session && UAuth.session.role === 'superadmin' && UAuth.session.espace === 'ADMINISTRATION'), 'session : rôle superadmin, espace ADMINISTRATION (lus dans users/{uid})')
 ok(await p1.evaluate(async () => { const t = await firebase.auth().currentUser.getIdTokenResult(); return !t.claims.role && !t.claims.espace }), 'aucune « claim » personnalisée : le rôle ne vient que du profil Firestore')
@@ -131,7 +131,7 @@ await login(p2, 'admin', 'administration@sim.test', PW)
 ok(await dashReady(p2), 'connexion e-mail + mot de passe : tableau de bord administration')
 const admMenu = await menuLabels(p2)
 ok(admMenu.includes('Élèves') && admMenu.includes('Palmarès') && admMenu.includes('Messages accueil'), 'menu : élèves, palmarès, annonces…', admMenu.join(' | '))
-ok(!admMenu.includes('Professeurs') && !admMenu.includes('Responsables et ASCA') && !admMenu.includes('Messages de contact') && !admMenu.includes('Idées reçues'), 'menu : aucune gestion de comptes ni boîtes de réception du Super Admin')
+ok(!admMenu.includes('Professeurs') && !admMenu.includes('Administration et ASCA') && !admMenu.includes('Messages de contact') && !admMenu.includes('Idées reçues'), 'menu : aucune gestion de comptes ni boîtes de réception du Super Admin')
 const ad = await p2.evaluate(async () => {
   const r = {}
   try { await db.collection('students').doc('stu-test').set({ nom: 'Test', actif: true }); r.stu = 'OK'; await db.collection('students').doc('stu-test').delete() } catch (e) { r.stu = e.code }

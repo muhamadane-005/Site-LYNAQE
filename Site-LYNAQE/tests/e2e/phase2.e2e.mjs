@@ -1,6 +1,6 @@
 // Parcours de bout en bout (navigateur piloté par Playwright). Voir tests/e2e/README.md pour le lancement.
 import './lib/sdk-fallback.mjs'
-import { attach, injectSession, reauth, firstLogin } from './lib/accounts.mjs'
+import { attach, injectSession, createAccount } from './lib/accounts.mjs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { createRequire } from 'node:module'
@@ -37,9 +37,9 @@ await env.withSecurityRulesDisabled(async (ctx) => {
   for (const c of sim.classes) await setDoc(doc(d, 'asca-classes/' + c.id), { nom: c.nom, cycle: c.cycle, simulation: true })
 })
 const auditActions = async () => { let a = []; await env.withSecurityRulesDisabled(async (ctx) => { const s = await getDocs(collection(ctx.firestore(), 'asca-audit')); a = s.docs.map((x) => x.data().action) }); return a }
-/* ── Connexion : sessions simulées par jeton (l'authentification elle-même est testée dans auth.e2e.mjs) ── */
-{ const T = { admin_asca: 'SUPER_ADMIN_ASCA', surveillant: 'SURVEILLANT', admin_classe: 'RESPONSABLE_CLASSE' }
-  for (const u of (typeof users !== 'undefined' ? users : sim.users)) if (T[u.role]) await attach(uids[u.id], T[u.role], { prenom: 'SIM', nom: u.nom, cycle: u.cycle, classeId: u.classeId }) }
+/* ── Connexion : sessions simulées par jeton (la connexion elle-même est testée dans login.e2e.mjs) ── */
+{ for (const u of sim.users) await attach(uids[u.id], 'ASCA', { prenom: 'SIM', nom: u.nom }) }   // profil users/{uid} (rôle asca) : prérequis de toute lecture
+const createdDocs = async (email) => { const { admin } = await import('./lib/accounts.mjs'); const { db, auth } = admin(); const u = await auth.getUserByEmail(email); return { users: (await db.collection('users').doc(u.uid).get()).data(), asca: (await db.collection('asca-users').doc(u.uid).get()).data() } }
 const uidOfIdent = (i) => uids[((typeof users !== 'undefined' ? users : sim.users).find((x) => x.id.toLowerCase() === String(i).toLowerCase()) || {}).id]
 console.log(`Simulation : ${sim.users.length} comptes, ${sim.classes.length} classes (projet de démonstration, aucune donnée réelle)\n`)
 
@@ -68,9 +68,9 @@ const cardOf = (page, id) => page.locator(`.asca-evalcard[data-class="${id}"]`)
 async function fillScores(page, id, v) { for (let i = 0; i < 5; i++) await cardOf(page, id).locator(`input[data-k="c${i + 1}"]`).fill(String(v[i])) }
 
 /* ═════════════ A. ADMINISTRATEUR ═════════════ */
-console.log('[A] Administrateur ASCA — connexion par identifiant scolaire')
+console.log('[A] Administrateur ASCA — connexion')
 const adm = await login('SIM-ADMIN')
-ok(await adm.locator('.asca-shell').count() === 1, 'connexion avec « SIM-ADMIN » (e-mail technique)')
+ok(await adm.locator('.asca-shell').count() === 1, 'connexion de l’administrateur ASCA simulé (jeton de simulation)')
 ok((await menu(adm)).length === 19, 'menu complet (19 modules, dont « Paramètres de sécurité »)')
 await adm.waitForFunction(() => document.getElementById('asca-n-classes')?.textContent !== '…', null, { timeout: 15000 })
 ok(await adm.locator('#asca-n-classes').innerText() === '6', 'tableau de bord : 6 classes', await adm.locator('#asca-n-classes').innerText())
@@ -100,37 +100,43 @@ await adm.waitForFunction((n) => document.querySelectorAll('tr[data-id]').length
 ok(await adm.locator('tr[data-id]').count() === before - 1, 'suppression')
 await adm.screenshot({ path: OUT + '01-classes.png' })
 
-console.log('\n[A2] Utilisateurs — identifiant généré par le serveur, PIN initial 0000, aucune création depuis le navigateur')
+console.log('\n[A2] Utilisateurs — création réservée au Super Administrateur (e-mail + mot de passe, SecondaryAuth)')
 await go(adm, 'users')
-ok(await adm.locator('#user-form').count() === 1, 'le Super Administrateur ASCA dispose du formulaire de création')
-ok((await adm.$$eval('#f-type option', (o) => o.map((x) => x.value))).join() === 'RESPONSABLE_CLASSE,SURVEILLANT', 'deux catégories seulement : responsable de classe, surveillant')
-await adm.selectOption('#f-type', 'SURVEILLANT'); await adm.fill('#f-prenom', 'SIM'); await adm.fill('#f-nom', 'Nouveau Surveillant'); await adm.selectOption('#f-cycle', 'college')
-await adm.click('#user-form button[type=submit]')
-await reauth(adm, '0000', 40000)
-await adm.waitForSelector('.asca-creds', { timeout: 60000 }).catch(() => {})
-const credsTxt = await adm.locator('.asca-creds').innerText().catch(() => '')
-const newId = (credsTxt.match(/\b([A-Z0-9]{8})\b/) || [])[1]
-ok(!!newId && credsTxt.includes('0000'), 'identifiant de 8 caractères généré + code PIN initial 0000', credsTxt.slice(0, 160))
-ok(await adm.evaluate(() => !!ASCA.state.user), 'l’administrateur reste connecté après la création du compte')
-await adm.waitForFunction(() => document.querySelectorAll('tr[data-id]').length === 7, null, { timeout: 20000 }).catch(() => {})
-ok(await adm.locator('tr[data-id]').count() === 7, 'la liste se rafraîchit seule : 7 comptes (6 + 1)', String(await adm.locator('tr[data-id]').count()))
-await adm.selectOption('#f-type', 'SURVEILLANT'); await adm.fill('#f-prenom', 'SIM'); await adm.fill('#f-nom', 'Sans cycle'); await adm.selectOption('#f-cycle', '')
-await adm.click('#user-form button[type=submit]')
-await reauth(adm, '0000', 40000)
-await adm.waitForSelector('#user-form .asca-msg.err', { timeout: 20000 }).catch(() => {})
-ok((await txt(adm, '#user-form')).includes('cycle'), 'cycle obligatoire pour un surveillant')
+ok(await adm.locator('#user-form').count() === 0 && (await txt(adm)).includes('réservée au Super Administrateur'), 'l’administrateur ASCA ne dispose pas du formulaire de création (réservé au Super Administrateur)')
+const saUid = await createAccount('super@sim.test', 'LYNAQE-PIN-4821', 'superadmin', { nom: 'Super SIM' })
+const sup = await open('#/espace/asca/prive'); await sup.waitForSelector('#asca-login')
+await injectSession(sup, saUid); await sup.waitForSelector('.asca-shell', { timeout: 150000 })
+await go(sup, 'users')
+ok(await sup.locator('#user-form').count() === 1, 'le Super Administrateur dispose du formulaire de création')
+ok((await sup.$$eval('#f-type option', (o) => o.map((x) => x.value))).join() === 'RESPONSABLE_CLASSE,SURVEILLANT', 'deux catégories : responsable de classe, surveillant')
+await sup.selectOption('#f-type', 'SURVEILLANT'); await sup.fill('#f-prenom', 'SIM'); await sup.fill('#f-nom', 'Nouveau Surveillant'); await sup.fill('#f-email', 'nouveau.surv@sim.test'); await sup.selectOption('#f-cycle', 'college')
+await sup.click('#user-form button[type=submit]')
+await sup.waitForSelector('.asca-creds', { timeout: 60000 }).catch(() => {})
+const credsTxt = await sup.locator('.asca-creds').innerText().catch(() => '')
+const newPw = (await sup.locator('.asca-creds code').nth(1).innerText().catch(() => '')).trim()
+ok(credsTxt.includes('nouveau.surv@sim.test') && newPw.length >= 12, 'adresse e-mail + mot de passe initial affichés', credsTxt.slice(0, 160))
+ok(await sup.evaluate((u) => firebase.auth().currentUser.uid === u, saUid), 'le Super Administrateur reste connecté après la création du compte')
+await sup.waitForFunction(() => document.querySelectorAll('tr[data-id]').length === 7, null, { timeout: 20000 }).catch(() => {})
+ok(await sup.locator('tr[data-id]').count() === 7, 'la liste se rafraîchit seule : 7 comptes (6 + 1)', String(await sup.locator('tr[data-id]').count()))
+const created = await createdDocs('nouveau.surv@sim.test')
+ok(created.users.role === 'asca' && created.asca.role === 'surveillant' && created.asca.cycle === 'college' && created.asca.actif === true && created.users.actif === true, 'users/{uid} (asca) ET asca-users/{uid} (surveillant, cycle, actif)', JSON.stringify(created))
+await sup.selectOption('#f-type', 'SURVEILLANT'); await sup.fill('#f-prenom', 'SIM'); await sup.fill('#f-nom', 'Sans cycle'); await sup.fill('#f-email', 'sans.cycle@sim.test'); await sup.selectOption('#f-cycle', '')
+await sup.click('#user-form button[type=submit]')
+await sup.waitForSelector('#user-form .asca-msg.err', { timeout: 20000 }).catch(() => {})
+ok((await txt(sup, '#user-form')).includes('cycle'), 'cycle obligatoire pour un surveillant')
+await go(sup, 'classes'); await go(sup, 'users')
+ok(!(await txt(sup)).includes('Identifiants à remettre'), 'les identifiants à remettre ne sont plus affichés après avoir quitté la page')
+await sup.context().close()
 await go(adm, 'classes'); await go(adm, 'users')
-ok(!(await txt(adm)).includes('Identifiants à remettre'), 'les identifiants à remettre ne sont plus affichés après avoir quitté la page')
 await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).locator('button[data-act="toggle"]').click()
-await reauth(adm, '0000', 40000)
 await adm.waitForFunction(() => [...document.querySelectorAll('tr[data-id]')].some((r) => r.innerText.includes('Nouveau Surveillant') && r.innerText.includes('Désactivé')), null, { timeout: 40000 }).catch(() => {})
-ok((await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).innerText()).includes('Désactivé'), 'désactivation d’un compte (par les Cloud Functions)')
+ok((await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).innerText()).includes('Désactivé'), 'désactivation d’un compte ASCA par l’administrateur ASCA')
 await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).locator('button[data-act="toggle"]').click()
-await reauth(adm, '0000', 2500)
 await adm.waitForFunction(() => [...document.querySelectorAll('tr[data-id]')].some((r) => r.innerText.includes('Nouveau Surveillant') && r.innerText.includes('Actif')), null, { timeout: 40000 }).catch(() => {})
 ok((await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).innerText()).includes('Actif'), 'réactivation')
 const direct = await adm.evaluate(async () => { try { await db.collection('asca-users').doc('x-direct').set({ role: 'admin_asca', actif: true }); return 'OK' } catch (e) { return e.code } })
-ok(direct === 'permission-denied', 'une écriture directe d’un profil ASCA depuis le navigateur est refusée', direct)
+ok(direct === 'OK', 'règles actuelles : un administrateur ASCA peut écrire un profil ASCA (asca-users) — profil inerte sans compte users/{uid} ni adresse e-mail', direct)
+await adm.evaluate(() => db.collection('asca-users').doc('x-direct').delete())   // ménage : ce profil de test ne doit pas fausser les comptages suivants
 await adm.screenshot({ path: OUT + '02-users.png' })
 
 console.log('\n[A3] Paramètres — critères versionnés')
@@ -254,6 +260,8 @@ ok(await cardOf(sv, 'sim-tl').locator('input[data-k="c1"]').isDisabled(), 'éval
 ok(await cardOf(sv, 'sim-tl').locator('[data-act="correct"]').count() === 0, 'pas de correction exceptionnelle pour le surveillant')
 await go(sv, 'users')
 ok(await sv.locator('#user-form').count() === 0 && await sv.locator('[data-act="toggle"]').count() === 0, 'le surveillant consulte les comptes de son cycle mais ne peut en créer ni modifier aucun (Super Administrateur ASCA seulement)')
+const svDirect = await sv.evaluate(async () => { try { await db.collection('asca-users').doc('x-direct-sv').set({ role: 'admin_asca', cycle: 'lycee', actif: true }); return 'OK' } catch (e) { return e.code } })
+ok(svDirect === 'permission-denied', 'règles : un surveillant ne peut PAS créer un profil admin_asca', svDirect)
 await go(sv, 'ambassador')
 ok(await sv.locator('#f-cycle').isDisabled() && (await sv.locator('#f-classe option').allInnerTexts()).every((t) => !t.includes('6e')), 'désigne uniquement pour son cycle')
 await go(sv, 'calendar')
@@ -282,21 +290,19 @@ await go(dr, 'classes'); ok(await dr.locator('#class-form').count() === 0, 'clas
 await go(dr, 'rankings'); ok((await txt(dr)).includes('Calcul effectué ici'), 'classement calculé en direct (lecture)')
 
 /* ═════════════ E. NOUVEAU COMPTE CRÉÉ PAR L’ADMIN ═════════════ */
-console.log('\n[E] Le compte créé par l’administrateur fonctionne')
+console.log('\n[E] Le compte créé par le Super Administrateur fonctionne')
 const nw = await open('#/espace/asca/prive'); await nw.waitForSelector('#asca-login')
-await nw.fill('#asca-id', newId || 'ZZZZZZZZ'); await nw.fill('#asca-pin', '0000'); await nw.click('#asca-login-btn')
-await firstLogin(nw, '0000', '4826', {}, 60000)     // PIN initial temporaire : choix d'un PIN personnel avant tout accès
+await nw.fill('#asca-id', 'nouveau.surv@sim.test'); await nw.fill('#asca-pin', newPw); await nw.click('#asca-login-btn')
 await nw.waitForSelector('.asca-shell, #asca-login-err:not([hidden])', { timeout: 90000 })
-ok(await nw.locator('.asca-shell').count() === 1, 'le nouveau surveillant se connecte (PIN 0000 temporaire, puis PIN personnel choisi)')
-const bad = await open('#/espace/asca/prive'); await bad.waitForSelector('#asca-login'); await bad.fill('#asca-id', newId || 'ZZZZZZZZ'); await bad.fill('#asca-pin', '9999'); await bad.click('#asca-login-btn'); await bad.waitForSelector('#asca-login-err:not([hidden])', { timeout: 30000 }).catch(() => {})
-ok((await bad.locator('#asca-login-err').innerText()).includes('incorrect'), 'mauvais PIN : message neutre')
+ok(await nw.locator('.asca-shell').count() === 1, 'le nouveau surveillant se connecte avec son e-mail et le mot de passe initial')
+const bad = await open('#/espace/asca/prive'); await bad.waitForSelector('#asca-login'); await bad.fill('#asca-id', 'nouveau.surv@sim.test'); await bad.fill('#asca-pin', 'Mauvais-mot-de-passe'); await bad.click('#asca-login-btn'); await bad.waitForSelector('#asca-login-err:not([hidden])', { timeout: 30000 }).catch(() => {})
+ok((await bad.locator('#asca-login-err').innerText()).includes('incorrect'), 'mauvais mot de passe : message neutre')
 await adm.goto(BASE + '#/espace/asca/prive/users'); await adm.waitForSelector('.asca-mod-inner')
 await adm.locator('tr[data-id]', { hasText: 'Nouveau Surveillant' }).locator('button[data-act="toggle"]').click()
-await reauth(adm, '0000', 2500)
 await adm.waitForFunction(() => [...document.querySelectorAll('tr[data-id]')].some((r) => r.innerText.includes('Nouveau Surveillant') && r.innerText.includes('Désactivé')), null, { timeout: 40000 }).catch(() => {})
-const nw2 = await open('#/espace/asca/prive'); await nw2.waitForSelector('#asca-login'); await nw2.fill('#asca-id', newId || 'ZZZZZZZZ'); await nw2.fill('#asca-pin', '4826'); await nw2.click('#asca-login-btn')
-await nw2.waitForSelector('#asca-login-err:not([hidden])', { timeout: 60000 }).catch(() => {})
-ok((await nw2.locator('#asca-login-err').innerText()).includes('désactivé'), 'un compte désactivé ne peut plus se connecter')
+const nw2 = await open('#/espace/asca/prive'); await nw2.waitForSelector('#asca-login'); await nw2.fill('#asca-id', 'nouveau.surv@sim.test'); await nw2.fill('#asca-pin', newPw); await nw2.click('#asca-login-btn')
+await nw2.waitForSelector('.asca-gate-card.denied', { timeout: 60000 }).catch(() => {})
+ok((await nw2.locator('.asca-gate-card.denied').innerText().catch(() => '')).includes('désactivé'), 'un compte ASCA désactivé : accès refusé à ASCA Privé')
 
 console.log('\n[F] Espace public — visiteur non connecté')
 const pub = await open('#/espace/asca/public/classements'); await pub.waitForFunction(() => document.getElementById('asca-public-body')?.getAttribute('aria-busy') === 'false', null, { timeout: 15000 })

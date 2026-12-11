@@ -1,28 +1,29 @@
 // Espace professeur (tableau de bord, mes classes, emploi du temps, affectations, exercices de classe et GTD, publication programmée)
-// parcours réels dans le navigateur, avec les VRAIES Cloud Functions (émulateur). Données de simulation « SIM » uniquement.
-// Émulateurs requis : functions, firestore, auth, storage. Serveur du site sur le port 8099 (voir README).
+// parcours réels dans le navigateur (connexion par e-mail, comptes créés par le Super Admin via SecondaryAuth). Données de simulation « SIM » uniquement.
+// Émulateurs requis : firestore, auth, storage. Serveur du site sur le port 8099 (voir README).
 import './lib/sdk-fallback.mjs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
 import { mkdirSync } from 'node:fs'
-import { admin, reauth, firstLogin } from './lib/accounts.mjs'
+import { admin, createAccount, createStudent, createProfessor, PW } from './lib/accounts.mjs'
 
 const OUT = fileURLToPath(new URL('./shots/prof/', import.meta.url)).replace(/\\/g, '/')
 mkdirSync(OUT, { recursive: true })
-const API = process.env.E2E_API || ''      // E2E_API=http://localhost:8788/api : même parcours, mais via l'API portable (sans Cloud Functions)
-const BASE = 'http://localhost:8099/?emulator=1' + (API ? '&api=' + encodeURIComponent(API) : '')
+const BASE = 'http://localhost:8099/?emulator=1'
 let pass = 0, fail = 0
 const ok = (c, label, extra = '') => { c ? pass++ : fail++; console.log((c ? '  ✔ ' : '  ✖ ') + label + (c ? '' : '   → ' + extra)) }
-const { db, core } = admin()
+const { db, auth } = admin()
 
 await fetch('http://' + process.env.FIRESTORE_EMULATOR_HOST + '/emulator/v1/projects/demo-lynaqe/databases/(default)/documents', { method: 'DELETE' })
 await fetch('http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST + '/emulator/v1/projects/demo-lynaqe/accounts', { method: 'DELETE' })
 
 /* ───────── Données de simulation : administrateur, élèves réels (comptes créés comme en production), scolarité ───────── */
-const suR = await core.createAccount({ actorUid: null, type: 'SUPER_ADMIN', profil: { prenom: 'Super', nom: 'SIM Admin' }, pin: '0000', mustChange: false })
-const eleve = (prenom, nom, classe, serie, mat) => core.createAccount({ actorUid: null, type: 'ELEVE', profil: { prenom, nom, classe, serie, matricule: mat, niveau: 'Lycée', niveauScolaire: classe.split(' ')[0] } })
-const sA = await eleve('Awa', 'SIM Diop', 'Terminale S2', 'S2', 'SIM-A'); await eleve('Moussa', 'SIM Ba', 'Terminale S2', 'S2', 'SIM-B'); await eleve('Fatou', 'SIM Sow', 'Terminale S2', 'S2', 'SIM-C')
-await eleve('Ibou', 'SIM Fall', 'Première S1', 'S1', 'SIM-D'); await eleve('Aïda', 'SIM Ndiaye', 'Première S1', 'S1', 'SIM-E')
+const SU = { email: 'superadmin@sim.test', pin: '4821' }
+await createAccount(SU.email, 'LYNAQE-PIN-' + SU.pin, 'superadmin', { nom: 'Super SIM Admin' })
+const eleve = (email, prenom, nom, classe, serie, mat) => createStudent(email, { prenom, nom, classe, serie, matricule: mat, niveau: 'Lycée', niveauScolaire: classe.split(' ')[0] })
+const sA = { email: 'awa@sim.test' }
+await eleve(sA.email, 'Awa', 'SIM Diop', 'Terminale S2', 'S2', 'SIM-A'); await eleve('moussa@sim.test', 'Moussa', 'SIM Ba', 'Terminale S2', 'S2', 'SIM-B'); await eleve('fatou@sim.test', 'Fatou', 'SIM Sow', 'Terminale S2', 'S2', 'SIM-C')
+await eleve('ibou@sim.test', 'Ibou', 'SIM Fall', 'Première S1', 'S1', 'SIM-D'); await eleve('aida@sim.test', 'Aïda', 'SIM Ndiaye', 'Première S1', 'S1', 'SIM-E')
 await db.collection('config').doc('scolarite').set({ niveaux: [{ nom: 'Première', series: ['S1'] }, { nom: 'Terminale', series: ['S2'] }], classes: ['Première S1', 'Terminale S2'], source: 'simulation' })
 const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'], today = JOURS[new Date().getDay()]
 console.log('Simulation : 1 administrateur, 5 élèves (3 en Terminale S2, 2 en Première S1)\n')
@@ -44,45 +45,43 @@ const text = async (page, sel) => (await page.locator(sel).first().innerText().c
 const adminReady = (page) => until(page, () => document.getElementById('adm-dash').style.display === 'block', null, 90000)
 const panel = async (page, label) => { await page.click(`.sb-link:has-text("${label}")`); await page.waitForTimeout(900) }
 const main = (page) => text(page, '#adm-main')
-async function login(page, mode, id, pin, newPin) {
+async function login(page, mode, email, secret) {
   await page.evaluate((m) => setMode(m), mode)
   const [i, p, b] = mode === 'eleve' ? ['#el-user', '#el-pass', '#el-btn'] : ['#al-user', '#al-pass', '#al-btn']
-  await page.fill(i, id); await page.fill(p, pin); await hit(page, b)
-  if (newPin) await firstLogin(page, pin, newPin, {}, 60000)
+  await page.fill(i, email); await page.fill(p, secret); await hit(page, b)
 }
 const dt = (ms) => { const d = new Date(ms - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16) }
 const dayIso = (n) => new Date(Date.now() + n * 864e5 - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 
 /* ═════════════ A. L'administration crée le professeur (classes réelles + emploi du temps) ═════════════ */
 console.log('[A] Administration — création du professeur')
-const suId = suR.identifiant
-const adm = await open(); await login(adm, 'admin', suId, '0000'); ok(await adminReady(adm), 'connexion du Super Administrateur')
+const adm = await open(); await login(adm, 'admin', SU.email, SU.pin); ok(await adminReady(adm), 'connexion du Super Administrateur')
 await panel(adm, 'Professeurs')
 await until(adm, () => document.querySelectorAll('input[name="c-classe"]').length >= 1, null, 30000)
 ok(await adm.locator('input[name="c-classe"]').count() === 2, 'le formulaire propose les classes RÉELLES de l’établissement (cases à cocher)')
-await adm.fill('#c-prenom', 'Moussa'); await adm.fill('#c-nom', 'SIM Professeur'); await adm.fill('#c-matricule', 'P-SIM-1'); await adm.fill('#c-matieres', 'Mathématiques, Physique')
+await adm.fill('#c-prenom', 'Moussa'); await adm.fill('#c-nom', 'SIM Professeur'); await adm.fill('#c-email', 'prof@sim.test'); await adm.fill('#c-matricule', 'P-SIM-1'); await adm.fill('#c-matieres', 'Mathématiques, Physique')
 await adm.check('input[name="c-classe"][value="Terminale S2"]')
 await adm.click('button:has-text("Ajouter un créneau")'); await adm.click('button:has-text("Ajouter un créneau")')
 await adm.selectOption('#c-edt-0-jour', 'Lundi'); await adm.fill('#c-edt-0-debut', '08:00'); await adm.fill('#c-edt-0-fin', '10:00'); await adm.fill('#c-edt-0-matiere', 'Mathématiques'); await adm.fill('#c-edt-0-classe', 'Terminale S2'); await adm.fill('#c-edt-0-salle', 'B2')
 await adm.selectOption('#c-edt-1-jour', today === 'Dimanche' ? 'Samedi' : today); await adm.fill('#c-edt-1-debut', '14:00'); await adm.fill('#c-edt-1-fin', '16:00'); await adm.fill('#c-edt-1-matiere', 'Physique'); await adm.fill('#c-edt-1-classe', 'Terminale S2')
-await hit(adm, '#cpt-go'); await reauth(adm, '0000', 40000)
+await hit(adm, '#cpt-go')
 const okCreate = await until(adm, () => !!document.querySelector('.cpt-creds .cpt-id'), null, 60000)
-ok(okCreate, 'professeur créé : identifiant généré', (await text(adm, '#cpt-err')) + ' | ' + errors.join(' ; ').slice(0, 500) + ' | STATE : ' + JSON.stringify(await adm.evaluate(() => ({ loaded: CPT.loaded, n: CPT.list.length, res: !!CPT.result, err: CPT.error, id: CPT.id, panel: currentPanelId, editing: !!CPT.editing, btn: document.getElementById('cpt-go') && document.getElementById('cpt-go').innerText }))) + ' | COMPTES : ' + (await db.collection('comptes').where('role', '==', 'PROFESSEUR').get()).size)
+ok(okCreate, 'professeur créé : adresse e-mail + mot de passe initial', (await text(adm, '#cpt-err')) + ' | ' + errors.join(' ; ').slice(0, 500) + ' | STATE : ' + JSON.stringify(await adm.evaluate(() => ({ loaded: CPT.loaded, n: CPT.list.length, res: !!CPT.result, err: CPT.error, id: CPT.id, panel: currentPanelId, editing: !!CPT.editing, btn: document.getElementById('cpt-go') && document.getElementById('cpt-go').innerText }))) + ' | PROFS : ' + (await db.collection('users').where('role', '==', 'prof').get()).size)
 if (!okCreate) { await browser.close(); console.log(`
 Résultat : ${pass} réussis, ${fail} échecs`); process.exit(1) }
-const idProf = await adm.locator('.cpt-creds .cpt-id').first().innerText()
-const pAcc = (await db.collection('comptes').where('identifiant', '==', idProf).get()).docs[0], pDoc = (await db.collection('users').doc(pAcc.id).get()).data()
-ok(JSON.stringify(pDoc.classes) === '["Terminale S2"]' && JSON.stringify(pDoc.cibleAllowed.slice().sort()) === '["classe:Terminale S2","gtd:Terminale|*","gtd:Terminale|S2"]', 'affectations : classe + GTD du niveau/série RÉELS de cette classe (calculés côté serveur)', JSON.stringify(pDoc.cibleAllowed))
-ok(pDoc.emploiDuTemps.length === 2 && pDoc.emploiDuTemps[0].jour !== undefined && pDoc.emploiDuTemps.every((c) => /^\d\d:\d\d$/.test(c.debut)), 'emploi du temps enregistré et validé par le serveur')
-await adm.fill('#c-prenom', 'X'); await adm.fill('#c-nom', 'Créneau faux'); await adm.click('button:has-text("Ajouter un créneau")')
-await adm.fill('#c-edt-2-debut', '10:00'); await adm.fill('#c-edt-2-fin', '09:00'); await adm.fill('#c-edt-2-matiere', 'Maths'); await hit(adm, '#cpt-go'); await reauth(adm, '0000', 40000)
+const profCells = await adm.$$eval('.cpt-creds tbody tr:first-child .cpt-id', (e) => e.map((x) => x.innerText)), idProf = profCells[0], pwProf = profCells[1]
+const pAcc = { id: (await auth.getUserByEmail(idProf)).uid }, pDoc = (await db.collection('users').doc(pAcc.id).get()).data()
+ok(JSON.stringify(pDoc.classes) === '["Terminale S2"]' && JSON.stringify(pDoc.cibleAllowed.slice().sort()) === '["classe:Terminale S2","gtd:Terminale|*","gtd:Terminale|S2"]', 'affectations : classe + GTD du niveau/série RÉELS de cette classe (calculés à la création)', JSON.stringify(pDoc.cibleAllowed))
+ok(pDoc.emploiDuTemps.length === 2 && pDoc.emploiDuTemps[0].jour !== undefined && pDoc.emploiDuTemps.every((c) => /^\d\d:\d\d$/.test(c.debut)), 'emploi du temps enregistré et validé à l’enregistrement')
+await adm.fill('#c-prenom', 'X'); await adm.fill('#c-nom', 'Créneau faux'); await adm.fill('#c-email', 'faux@sim.test'); await adm.click('button:has-text("Ajouter un créneau")')
+await adm.fill('#c-edt-2-debut', '10:00'); await adm.fill('#c-edt-2-fin', '09:00'); await adm.fill('#c-edt-2-matiere', 'Maths'); await hit(adm, '#cpt-go')
 ok(await until(adm, () => /heures invalides/.test(document.getElementById('cpt-err').innerText), null, 30000), 'un créneau aux heures incohérentes est refusé')
 await adm.evaluate(() => doLogout())
 
 /* ═════════════ B. Le professeur : tableau de bord ═════════════ */
 console.log('\n[B] Professeur — tableau de bord (données réelles)')
-const pr = await open(); await login(pr, 'prof', idProf, '0000', '2468')
-ok(await adminReady(pr), 'connexion du professeur (premier PIN personnel choisi)')
+const pr = await open(); await login(pr, 'prof', idProf, pwProf)
+ok(await adminReady(pr), 'connexion du professeur (e-mail + mot de passe initial)')
 const menu = await pr.$$eval('.sb-link', (l) => l.map((x) => x.textContent.trim()))
 ok(menu.slice(0, 3).join('|') === 'Tableau de bord|Mes classes|Emploi du temps' && menu.some((m) => m.includes('Exercices GTD')) && menu.some((m) => m.includes('Paramètres de sécurité')), 'menu : tableau de bord, mes classes, emploi du temps, exercices, GTD, sécurité', menu.join(' | '))
 ok(!menu.some((m) => /Élèves|Professeurs|Journal|Responsables/.test(m)), 'aucune rubrique d’administration')
@@ -138,7 +137,7 @@ ok(await until(pr, () => { const n = [...document.querySelectorAll('.pd-stats .p
 dash = await main(pr)
 ok(dash.includes('SIM GTD Fonctions') && dash.includes('SIM Limites') && /Prochaines séances GTD/.test(dash), 'séance GTD à venir, publication programmée et historique alimentés par les exercices réels')
 // l'élève de Terminale S2 : voit l'exercice publié, PAS l'exercice programmé (publication future)
-const stu = await open(); await login(stu, 'eleve', sA.identifiant, '0000', '2468')
+const stu = await open(); await login(stu, 'eleve', sA.email, PW)
 await until(stu, () => document.getElementById('eleve-app').style.display === 'block', null, 90000)
 await stu.evaluate(() => showPage('exercices', [...document.querySelectorAll('#eleve-nav .en-item')].find((n) => (n.getAttribute('onclick') || '').includes("'exercices'"))))
 ok(await until(stu, () => document.getElementById('page-exercices').innerText.includes('SIM Limites'), null, 60000), 'l’élève voit l’exercice publié par son professeur')
@@ -147,19 +146,19 @@ ok(!(await text(stu, '#page-gtd')).includes('SIM GTD Fonctions') && !(await text
 
 /* ═════════════ F. L'administration modifie les affectations ═════════════ */
 console.log('\n[F] Administration — nouvelle affectation')
-const adm2 = await open(); await login(adm2, 'admin', suId, '0000'); await adminReady(adm2); await panel(adm2, 'Professeurs')
+const adm2 = await open(); await login(adm2, 'admin', SU.email, SU.pin); await adminReady(adm2); await panel(adm2, 'Professeurs')
 await until(adm2, () => document.querySelectorAll('#adm-main tbody tr').length >= 1, null, 30000)
 await adm2.evaluate((u) => cptAct('edit', u), pAcc.id); await adm2.waitForSelector('input[name="c-classe"]', { timeout: 30000 })
 ok(await adm2.locator('input[name="c-classe"][value="Terminale S2"]').isChecked() && await adm2.locator('#c-edt-box .cpt-edt-row').count() === 2, 'modification : affectations et créneaux existants rechargés')
-await adm2.check('input[name="c-classe"][value="Première S1"]'); await hit(adm2, '#cpt-go'); await reauth(adm2, '0000', 40000)
+await adm2.check('input[name="c-classe"][value="Première S1"]'); await hit(adm2, '#cpt-go')
 await until(adm2, () => !document.querySelector('#cpt-go') || document.querySelector('#cpt-go').textContent.includes('Créer'), null, 40000)
 const pDoc2 = (await db.collection('users').doc(pAcc.id).get()).data()
-ok(pDoc2.classes.length === 2 && pDoc2.cibleAllowed.includes('classe:Première S1') && pDoc2.cibleAllowed.includes('gtd:Première|S1') && pDoc2.emploiDuTemps.length === 2, 'affectations recalculées côté serveur, emploi du temps conservé', JSON.stringify(pDoc2.cibleAllowed))
+ok(pDoc2.classes.length === 2 && pDoc2.cibleAllowed.includes('classe:Première S1') && pDoc2.cibleAllowed.includes('gtd:Première|S1') && pDoc2.emploiDuTemps.length === 2, 'affectations recalculées, emploi du temps conservé', JSON.stringify(pDoc2.cibleAllowed))
 
 /* ═════════════ G. Professeur sans affectation : rien n'est inventé, rien n'est diffusable ═════════════ */
 console.log('\n[G] Professeur sans classe ni emploi du temps')
-const vide = await core.createAccount({ actorUid: null, type: 'PROFESSEUR', profil: { prenom: 'Mme', nom: 'SIM Sans-classe', matieres: ['Histoire'] } })
-const pv = await open(); await login(pv, 'prof', vide.identifiant, '0000', '3917'); await adminReady(pv)
+await createProfessor('sansclasse@sim.test', { prenom: 'Mme', nom: 'SIM Sans-classe', matieres: ['Histoire'] })
+const pv = await open(); await login(pv, 'prof', 'sansclasse@sim.test', PW); await adminReady(pv)
 ok(await until(pv, () => /Aucune classe ne vous est affectée/.test(document.getElementById('adm-main').innerText), null, 40000), 'tableau de bord : avertissement « aucune classe affectée »')
 await panel(pv, 'Mes classes'); ok(/Aucune classe ne vous est affectée/.test(await main(pv)), '« Mes classes » : message honnête')
 await panel(pv, 'Emploi du temps'); ok(/n’a pas encore été renseigné/.test(await main(pv)), '« Emploi du temps » : message honnête, aucun créneau inventé')
@@ -170,7 +169,7 @@ ok(forced === 'permission-denied', 'contournement par le navigateur : publicatio
 
 /* ═════════════ H. Mobile ═════════════ */
 console.log('\n[H] Mobile')
-const mob = await open({ width: 390, height: 800 }); await login(mob, 'prof', idProf, '2468'); await adminReady(mob)
+const mob = await open({ width: 390, height: 800 }); await login(mob, 'prof', idProf, pwProf); await adminReady(mob)
 await mob.waitForTimeout(1500)
 for (const [lbl, id] of [['Tableau de bord', 'pr-dash'], ['Mes classes', 'pr-classes'], ['Emploi du temps', 'pr-edt']]) {
   await mob.evaluate((i) => openPanel(i, null), id); await mob.waitForTimeout(900)

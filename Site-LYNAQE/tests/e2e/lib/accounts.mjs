@@ -39,3 +39,25 @@ export async function injectSession(page, uid) {
   const token = await customToken(uid)
   await page.evaluate((t) => firebase.auth().signInWithCustomToken(t), token)
 }
+
+export const PW = 'Mot-de-passe-Test-1'
+/** Élève de simulation : Authentication + users/{uid} (role eleve) + students/{uid}. Retourne l'uid. */
+export async function createStudent(email, fiche, password = PW) {
+  const { db } = admin()
+  const nom = [fiche.prenom, fiche.nom].filter(Boolean).join(' ')
+  const uid = await createAccount(email, password, 'eleve', { nom, prenom: fiche.prenom, nomFamille: fiche.nom })
+  await db.collection('students').doc(uid).set({ uid, email, actif: true, photoURL: null, niveau: 'Lycée', anneeScolaire: '2026-2027', simulation: true, ...fiche })
+  return uid
+}
+/** Professeur de simulation (affectations calculées comme le fait le Super Admin dans l'interface). */
+export async function createProfessor(email, p, password = PW) {
+  const { db } = admin(), classes = p.classes || [], keys = new Set()
+  for (const c of classes) {
+    keys.add('classe:' + c)
+    const s = await db.collection('students').where('classe', '==', c).limit(1).get()
+    if (s.empty) continue
+    const d = s.docs[0].data()
+    if (d.niveauScolaire) { keys.add('gtd:' + d.niveauScolaire + '|*'); if (d.serie) keys.add('gtd:' + d.niveauScolaire + '|' + d.serie) }
+  }
+  return createAccount(email, password, 'prof', { nom: [p.prenom, p.nom].filter(Boolean).join(' '), prenom: p.prenom, nomFamille: p.nom, matricule: p.matricule || '', matieres: p.matieres || [], classes, cibleAllowed: [...keys], emploiDuTemps: p.emploiDuTemps || [] })
+}

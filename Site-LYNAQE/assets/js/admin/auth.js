@@ -26,7 +26,7 @@ var BASE_ROLES = {
       { id: 'contacts-list',       ico: 'fas fa-envelope-open-text', lbl: 'Messages de contact' },
       { id: 'join-requests-admin', ico: 'fas fa-user-plus',      lbl: 'Demandes d\'adhésion' },
       { id: 'prof-manage',         ico: 'fas fa-chalkboard-user', lbl: 'Professeurs'        },
-      { id: 'resp-manage',         ico: 'fas fa-user-gear',      lbl: 'Responsables et ASCA' },
+      { id: 'resp-manage',         ico: 'fas fa-user-gear',      lbl: 'Administration et ASCA' },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
       { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
     ]
@@ -278,7 +278,6 @@ function setupAdminDashboard(roleId, gtdId) {
   }).join('');
 
   openPanel(r.menu[0].id, nav.querySelector('.sb-link'));
-  if (cRole === 'superadmin' && typeof cptAlertBadge === 'function') cptAlertBadge();   // alertes de sécurité des dernières 24 h
 }
 
 async function doLogout() {
