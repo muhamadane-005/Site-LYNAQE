@@ -26,11 +26,14 @@ service cloud.firestore {
 
     // Helper: Super Administrateur actif
     function isSuperAdmin() { return hasRole('superadmin'); }
+    // Gestionnaire : Super Administrateur OU rôle « administration » (mêmes droits de gestion sur les annonces, les fiches élèves et les
+    // contenus pédagogiques et scolaires). La gestion des COMPTES (collection users) reste exclusivement au Super Administrateur.
+    function isManager() { return hasRole('superadmin') || hasRole('administration'); }
 
     // Helper: check if user is an admin (any of the admin roles)
     function isAdmin() {
       return isAuthenticated() &&
-             (getRole() in ['superadmin', 'galerie', 'lecon']);
+             (getRole() in ['superadmin', 'administration', 'galerie', 'lecon']);
     }
 
     // Helper: check if user is an élève authentifié ET actif (students/{uid}.actif == true)
@@ -61,33 +64,33 @@ service cloud.firestore {
     // doit figurer dans les classes qui lui ont été affectées par l'administration (users/{uid}.classes). Requête : where('classe', '==', …).
     function profClasses() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('classes', []); }
     match /students/{uid} {
-      allow read: if isAuthenticated() && (request.auth.uid == uid || hasRole('superadmin') ||
+      allow read: if isAuthenticated() && (request.auth.uid == uid || isManager() ||
                     (hasRole('prof') && resource.data.get('classe', '') in profClasses()));
-      allow create, update, delete: if isSuperAdmin();
+      allow create, update, delete: if isManager();
     }
 
     // 1. Configuration (Messages, Stats, etc.) — gosco est exclu ici, voir règle dédiée plus bas
     match /config/{docId} {
       allow read: if docId != 'gosco' && docId != 'asca';
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
 
     // 1bis. GOSCO — déplacé dans l'Espace Élève, plus accessible publiquement
     match /config/gosco {
       allow read: if canReadStudentArea();
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
 
     // 2. Palmarès
     match /palmares/{docId} {
       allow read: if true;
-      allow write: if hasRole('superadmin') || hasRole('galerie');
+      allow write: if isManager() || hasRole('galerie');
     }
 
     // 3. Leçons de vie
     match /lecons/{docId} {
       allow read: if true;
-      allow write: if hasRole('superadmin') || hasRole('lecon');
+      allow write: if isManager() || hasRole('lecon');
     }
 
     // 4. ASCA
@@ -100,7 +103,7 @@ service cloud.firestore {
     // 5. Albums — Galerie déplacée dans l'Espace Élève
     match /albums/{docId} {
       allow read: if canReadStudentArea();
-      allow write: if hasRole('superadmin') || hasRole('galerie');
+      allow write: if isManager() || hasRole('galerie');
     }
 
     // 6. GTD (Groupes et Rapports) — déplacé dans l'Espace Élève
@@ -113,9 +116,9 @@ service cloud.firestore {
       allow read: if isAdmin() || hasRole('gtd') ||
                     (isActiveStudent() && request.auth.uid in resource.data.membreUids);
       // Only superadmin can create/delete groups
-      allow create, delete: if hasRole('superadmin');
+      allow create, delete: if isManager();
       // GTD roles can update their own group (to add reports)
-      allow update: if hasRole('superadmin') ||
+      allow update: if isManager() ||
                     (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.gtdId == groupId);
     }
 
@@ -136,7 +139,7 @@ service cloud.firestore {
     // Requête élève : array-contains <clé> + publishAt <= (heure serveur estimée) — voir index composite.
     // ═══════════════════════════════════════════════════════════════════════
     function isProf() { return hasRole('prof'); }
-    function isDirection() { return hasRole('superadmin'); }
+    function isDirection() { return isManager(); }
     function stuProfile() { return get(/databases/$(database)/documents/students/$(request.auth.uid)).data; }
     // Une des clés de l'élève figure-t-elle dans le ciblage ? (chaque clé est testée séparément : la requête
     // « array-contains » du client doit pouvoir être prouvée par la règle)
@@ -274,35 +277,35 @@ service cloud.firestore {
     // 7bis. Corps militaire (organigramme) — reste public (page Militaire non déplacée)
     match /militaire-corps/{docId} {
       allow read: if true;
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
 
     // 7ter. Photos galerie (grille "moderne") — même protection que les albums (Espace Élève)
     match /galerie-photos/{docId} {
       allow read: if canReadStudentArea();
-      allow write: if hasRole('superadmin') || hasRole('galerie');
+      allow write: if isManager() || hasRole('galerie');
     }
 
     // 8. FAQ
     match /faq/{docId} {
       allow read: if true;
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
 
     // 9. Journal
     match /config/journal {
       allow read: if true;
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
     match /journal-numeros/{docId} {
       allow read: if true;
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
 
     // 10. Boîte à idées
     match /config/boite {
       allow read: if true;
-      allow write: if hasRole('superadmin');
+      allow write: if isManager();
     }
     // Boîte à idées — déplacée dans l'Espace Élève : seuls les élèves actifs connectés
     // peuvent envoyer une idée (le champ "anonyme" reste géré côté formulaire pour l'affichage).

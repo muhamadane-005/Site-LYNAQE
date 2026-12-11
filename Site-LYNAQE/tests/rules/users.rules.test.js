@@ -124,11 +124,11 @@ describe('compte désactivé et profils antérieurs', () => {
 });
 
 describe('étanchéité des espaces (administration, eleve, prof, asca)', () => {
-  it('élèves : fiche créée/modifiée/supprimée par le Super Administrateur seul', async () => {
+  it('élèves : fiche créée/modifiée/supprimée par le Super Administrateur ou l’administration seulement', async () => {
     await assertSucceeds(setDoc(doc(as('su'), 'students/neuf'), { nom: 'N', actif: true, uid: 'neuf', classe: 'T S1' }));
     await assertSucceeds(updateDoc(doc(as('su'), 'students/neuf'), { actif: false }));
     await assertSucceeds(deleteDoc(doc(as('su'), 'students/neuf')));
-    for (const u of ['adm1', 'prof1', 'stuA', 'asc1', 'legacy']) {
+    for (const u of ['prof1', 'stuA', 'asc1', 'legacy']) {
       await assertFails(setDoc(doc(as(u), 'students/z_' + u), { nom: 'Z', actif: true, uid: 'z_' + u }));
       await assertFails(updateDoc(doc(as(u), 'students/stuA'), { classe: 'Autre' }));
       await assertFails(deleteDoc(doc(as(u), 'students/stuA')));
@@ -140,9 +140,9 @@ describe('étanchéité des espaces (administration, eleve, prof, asca)', () => 
     await assertSucceeds(getDoc(doc(as('prof1'), 'students/stuA')));                         // T S1
     await assertFails(getDoc(doc(as('prof1'), 'students/stuB')));                            // 2nde 4
   });
-  it('configuration et contenus réservés : Super Administrateur seul (ou rôle dédié) ; élève, prof, asca, administration refusés', async () => {
+  it('configuration et contenus réservés : Super Administrateur / administration (ou rôle dédié) ; élève, prof, asca refusés', async () => {
     await assertSucceeds(setDoc(doc(as('su'), 'config/site'), { nom: 'L' }));
-    for (const u of ['adm1', 'prof1', 'stuA', 'asc1']) {
+    for (const u of ['prof1', 'stuA', 'asc1']) {
       await assertFails(setDoc(doc(as(u), 'config/site'), { nom: 'x' }));
       await assertFails(setDoc(doc(as(u), 'palmares/p2'), { titre: 'x' }));
       await assertFails(setDoc(doc(as(u), 'albums/a1'), { titre: 'x' }));
@@ -160,5 +160,36 @@ describe('étanchéité des espaces (administration, eleve, prof, asca)', () => 
   });
   it('les anciennes collections d’authentification par identifiant n’existent plus : accès refusé par défaut', async () => {
     for (const p of ['comptes/su', 'credentials/su', 'identifiants/X', 'auth-journal/j']) await assertFails(getDoc(doc(as('su'), p)));
+  });
+});
+
+describe('rôle « administration » : mêmes droits de gestion que le Super Administrateur sur les contenus, jamais sur les comptes', () => {
+  it('gère les fiches élèves, les annonces/configuration, le palmarès, les leçons, les albums, la FAQ, le journal', async () => {
+    await assertSucceeds(setDoc(doc(as('adm1'), 'students/viaAdm'), { nom: 'N', actif: true, uid: 'viaAdm', classe: 'T S1' }));
+    await assertSucceeds(updateDoc(doc(as('adm1'), 'students/viaAdm'), { actif: false }));
+    await assertSucceeds(deleteDoc(doc(as('adm1'), 'students/viaAdm')));
+    await assertSucceeds(setDoc(doc(as('adm1'), 'config/messages'), { texte: 'Annonce' }));
+    for (const p of ['palmares/pA', 'lecons/lA', 'albums/aA', 'faq/fA', 'journal-numeros/jA']) await assertSucceeds(setDoc(doc(as('adm1'), p), { titre: 'x' }));
+    await assertSucceeds(getDoc(doc(as('adm1'), 'albums/aA')));
+  });
+  it('ne gère JAMAIS les comptes : ni création, ni modification, ni suppression dans users, ni profil ASCA', async () => {
+    await assertFails(setDoc(doc(as('adm1'), 'users/nouveau'), { role: 'eleve', actif: true }));
+    await assertFails(setDoc(doc(as('adm1'), 'users/nouveau2'), { role: 'superadmin', actif: true }));
+    await assertFails(updateDoc(doc(as('adm1'), 'users/stuA'), { actif: false }));
+    await assertFails(updateDoc(doc(as('adm1'), 'users/adm1'), { role: 'superadmin' }));
+    await assertFails(deleteDoc(doc(as('adm1'), 'users/stuA')));
+    await assertFails(getDoc(doc(as('adm1'), 'users/stuA')));
+    await assertFails(setDoc(doc(as('adm1'), 'asca-users/zz'), { role: 'admin_asca', actif: true }));
+  });
+  it('n’accède pas aux messages privés ni à la configuration ASCA', async () => {
+    await assertFails(getDoc(doc(as('adm1'), 'config/asca')));
+    await assertFails(getDoc(doc(as('adm1'), 'contacts/c1')));
+    await assertFails(getDoc(doc(as('adm1'), 'idees/i1')));
+  });
+  it('désactivé, il perd tous ces droits ; les autres rôles (prof, eleve, asca) n’en gagnent aucun', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'users/adm1'), { role: 'administration', actif: false }));
+    await assertFails(setDoc(doc(as('adm1'), 'palmares/pB'), { titre: 'x' }));
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'users/adm1'), { role: 'administration', actif: true }));
+    for (const u of ['prof1', 'stuA', 'asc1']) await assertFails(setDoc(doc(as(u), 'palmares/pC'), { titre: 'x' }));
   });
 });
