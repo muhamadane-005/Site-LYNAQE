@@ -280,6 +280,65 @@ service cloud.firestore {
       allow write: if isManager();
     }
 
+    // 7quater. Page Militaire — chants, traditions et valeurs, cérémonies et événements, galerie militaire.
+    // Lecture publique des SEULS contenus publiés (`publie == true`) : un brouillon n'est lisible que par un gestionnaire
+    // (Super Administrateur ou Administration). Les requêtes publiques doivent donc filtrer where('publie', '==', true).
+    // Écriture : gestionnaires uniquement, avec contrôle des champs (liste fermée, types, tailles, liens https:// ou assets/ seulement).
+    // Aucun fichier n'est stocké ici : Firebase Storage n'est pas activé, les médias sont référencés par lien.
+    function milTxt(d, k, max) { return d[k] is string && d[k].size() <= max; }
+    function milOpt(d, k, max) { return !(k in d) || milTxt(d, k, max); }
+    function milLink(d, k) { return !(k in d) || (d[k] is string && d[k].size() <= 600 && (d[k] == '' || d[k].matches('https://[^ ]+') || d[k].matches('assets/[^<>"]+'))); }
+    function milBase(d) {
+      return d.publie is bool && (!('ordre' in d) || (d.ordre is number && d.ordre >= 0 && d.ordre <= 100000)) &&
+             (!('createdAt' in d) || d.createdAt is timestamp) && (!('updatedAt' in d) || d.updatedAt is timestamp);
+    }
+    function milChantOk(d) {
+      return d.keys().hasOnly(['titre', 'categorie', 'description', 'paroles', 'audioUrl', 'docUrl', 'publie', 'ordre', 'createdAt', 'updatedAt']) &&
+             d.keys().hasAll(['titre', 'paroles', 'publie']) &&
+             milTxt(d, 'titre', 150) && d.titre.size() > 0 && milTxt(d, 'paroles', 30000) &&
+             milOpt(d, 'categorie', 80) && milOpt(d, 'description', 600) && milLink(d, 'audioUrl') && milLink(d, 'docUrl') && milBase(d);
+    }
+    function milValeurOk(d) {
+      return d.keys().hasOnly(['titre', 'rubrique', 'contenu', 'citation', 'citationAuteur', 'image', 'publie', 'ordre', 'createdAt', 'updatedAt']) &&
+             d.keys().hasAll(['titre', 'rubrique', 'contenu', 'publie']) &&
+             milTxt(d, 'titre', 150) && d.titre.size() > 0 && d.rubrique in ['valeur', 'tradition', 'principe'] &&
+             milTxt(d, 'contenu', 20000) && milOpt(d, 'citation', 600) && milOpt(d, 'citationAuteur', 150) && milLink(d, 'image') && milBase(d);
+    }
+    function milEvenementOk(d) {
+      return d.keys().hasOnly(['titre', 'description', 'dateIso', 'heure', 'lieu', 'affiche', 'publie', 'createdAt', 'updatedAt']) &&
+             d.keys().hasAll(['titre', 'dateIso', 'publie']) &&
+             milTxt(d, 'titre', 150) && d.titre.size() > 0 && milOpt(d, 'description', 5000) && milOpt(d, 'lieu', 200) &&
+             d.dateIso is string && d.dateIso.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
+             (!('heure' in d) || (d.heure is string && (d.heure == '' || d.heure.matches('([01][0-9]|2[0-3]):[0-5][0-9]')))) &&
+             milLink(d, 'affiche') && milBase(d);
+    }
+    function milPhotoOk(d) {
+      return d.keys().hasOnly(['url', 'legende', 'album', 'contexte', 'publie', 'ordre', 'createdAt', 'updatedAt']) &&
+             d.keys().hasAll(['url', 'publie']) &&
+             d.url is string && d.url.size() > 0 && milLink(d, 'url') &&
+             milOpt(d, 'legende', 300) && milOpt(d, 'album', 100) && milOpt(d, 'contexte', 100) && milBase(d);
+    }
+    match /militaire-chants/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milChantOk(request.resource.data);
+      allow delete: if isManager();
+    }
+    match /militaire-valeurs/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milValeurOk(request.resource.data);
+      allow delete: if isManager();
+    }
+    match /militaire-evenements/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milEvenementOk(request.resource.data);
+      allow delete: if isManager();
+    }
+    match /militaire-photos/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milPhotoOk(request.resource.data);
+      allow delete: if isManager();
+    }
+
     // 7ter. Photos galerie (grille "moderne") — même protection que les albums (Espace Élève)
     match /galerie-photos/{docId} {
       allow read: if canReadStudentArea();

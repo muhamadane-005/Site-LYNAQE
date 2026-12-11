@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/gallery.css">
   <link rel="stylesheet" href="assets/css/corps.css">
+  <link rel="stylesheet" href="assets/css/militaire.css">
   <link rel="stylesheet" href="assets/css/admin.css">
   <link rel="stylesheet" href="assets/css/exercices.css">
   <link rel="stylesheet" href="assets/css/auth.css">
@@ -280,34 +281,15 @@
         <div class="mil-stat"><div class="mil-stat-n" id="mil-s3">0</div><div class="mil-stat-l">Gendarmes en activité</div></div>
       </div>
 
-      <!-- Activités & Agenda -->
+      <!-- Dashboard à six panneaux : organigramme, commandement, chants, traditions et valeurs, cérémonies et événements, galerie.
+           Construit par militaire-dashboard.js ; données 100 % Firestore. -->
+      <div class="stitle kaki-t"><div class="ic"><i class="fas fa-users-gear" style="color:var(--kaki)"></i></div> Corps militaire <span style="font-size:11px;color:var(--sll);font-weight:400;margin-left:6px">Encadrement · Discipline · Sécurité</span></div>
+      <div class="md-dash" id="mil-dash"></div>
+
+      <!-- Activités & Programmes -->
       <div class="stitle kaki-t"><div class="ic"><i class="fas fa-shield-halved" style="color:var(--kaki)"></i></div> Activités &amp; Programmes</div>
       <div class="mil-grid" id="mil-activites"></div>
-      <div class="stitle kaki-t"><div class="ic"><i class="fas fa-calendar" style="color:var(--kaki)"></i></div> Agenda militaire</div>
-      <div id="mil-agenda"></div>
-
-      <!-- Corps militaire -->
-      <div class="stitle kaki-t reveal">
-        <div class="ic"><i class="fas fa-users-gear" style="color:var(--kaki)"></i></div>
-        Corps militaire
-        <span style="font-size:11px;color:var(--sll);font-weight:400;margin-left:6px">Encadrement · Discipline · Sécurité</span>
-      </div>
     </div>
-
-    <!-- Section corps militaire (organigramme) -->
-    <div class="corps-hero">
-      <div class="hero-emblem">🛡️</div>
-      <h1>Corps Militaire du LYNAQE</h1>
-      <p class="subtitle">
-        L'ensemble des membres du corps militaire assure l'encadrement, la discipline
-        et la sécurité au sein du Lycée d'Excellence de Kaffrine.
-        Honneur, rigueur et dévouement sont leurs valeurs fondatrices.
-      </p>
-      <div class="gold-bar"></div>
-    </div>
-
-    <!-- Généré dynamiquement depuis Firestore (collection militaire-corps) par renderMilitaireCorps() -->
-    <div class="corps-section" id="corps-militaire-container"></div>
 
   </div><!-- /page-militaire -->
 
@@ -757,6 +739,7 @@
 <script src="assets/js/pages/exercices.js"></script>
 <script src="assets/js/pages/gosco.js"></script>
 <script src="assets/js/pages/militaire.js"></script>
+<script src="assets/js/pages/militaire-dashboard.js"></script>
 <script src="assets/js/pages/contacts.js"></script>
 <script src="assets/js/pages/boite-idees.js"></script>
 
@@ -767,6 +750,7 @@
 <script src="assets/js/admin/exercices.js"></script>
 <script src="assets/js/admin/prof-espace.js"></script>
 <script src="assets/js/admin/comptes.js"></script>
+<script src="assets/js/admin/militaire-admin.js"></script>
 
 <!-- ASCA (modules purs d'abord : routes et permissions, puis cœur, public, privé) -->
 <script src="assets/js/asca/routes.js"></script>

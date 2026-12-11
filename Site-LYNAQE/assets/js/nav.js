@@ -54,6 +54,7 @@ function showPage(id, el) {
   if (id === 'exercices' && typeof renderExercicesPage === 'function') renderExercicesPage();
   if (id === 'programme' && typeof renderProgramme === 'function') renderProgramme();
   if (id === 'gosco') { if (typeof renderGoscoGate === 'function') renderGoscoGate(); }
+  if (id === 'militaire' && typeof milOnShow === 'function') milOnShow();   // charge les contenus militaires publiés (chants, valeurs, événements, photos)
   if (id === 'galerie') {
     if (typeof renderAlbums === 'function') renderAlbums();
     if (typeof renderGallery === 'function') renderGallery('all');
