@@ -9,12 +9,20 @@
       "docs/**",
       "presentation/**",
       "scripts/**",
+      "backups/**",
       "**/*.log",
       "CAHIER_DES_CHARGES.md",
       "firestore.rules",
       "storage.rules",
       "firestore.indexes.json",
-      "functions/**"
+      "package.json",
+      "package-lock.json",
+      "**/*.cjs",
+      "**/*.mjs",
+      "**/*serviceAccount*",
+      "**/*adminsdk*",
+      "**/*.docx",
+      "Nouveau dossier/**"
     ]
   },
   "firestore": {
@@ -36,24 +44,6 @@
     },
     "ui": {
       "enabled": false
-    },
-    "functions": {
-      "port": 5001
     }
-  },
-  "functions": [
-    {
-      "source": "functions",
-      "codebase": "default",
-      "ignore": [
-        "node_modules",
-        ".git",
-        "firebase-debug.log",
-        "firebase-debug.*.log",
-        "test",
-        "scripts",
-        "*.local"
-      ]
-    }
-  ]
+  }
 }

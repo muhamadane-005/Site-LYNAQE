@@ -1,5 +1,0 @@
-node_modules/
-.secret.local
-.env
-.env.*
-*.log
