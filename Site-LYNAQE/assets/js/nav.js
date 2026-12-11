@@ -49,6 +49,7 @@ function showPage(id, el) {
   scope.querySelectorAll('.ni, .en-item').forEach(function(n) { n.classList.remove('active'); });
   if (el) el.classList.add('active');
 
+  if (id === 'militaire' && typeof renderMilitaireDash === 'function') renderMilitaireDash();   // rubrique active (contenus publiés relus au besoin)
   if (id === 'gtd') { if (typeof renderMyGTD === 'function') renderMyGTD(); }
   if (id === 'securite' && window.UAuth) UAuth.mountSecurity(document.getElementById('eleve-securite'));
   if (id === 'exercices' && typeof renderExercicesPage === 'function') renderExercicesPage();

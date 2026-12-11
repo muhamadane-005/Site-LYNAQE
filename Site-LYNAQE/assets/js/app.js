@@ -22,6 +22,7 @@ window.addEventListener('load', async function() {
   renderAlbums();
   renderMilitaire();
   renderMilitaireCorps();
+  if (typeof renderMilitaireDash === 'function') renderMilitaireDash();   // tuiles du tableau de bord militaire
   renderGallery('all');
   renderBanner();
   renderPalmares();

@@ -92,6 +92,23 @@ service firebase.storage {
       allow delete: if isDirectionUser() || (sessionOk() && request.auth.uid == profUid && isProfUser());
     }
 
+    // ── Page Militaire : images (portraits, affiches, photos) et audio des chants ─────────────────────────────────
+    // Chemin : militaire/<rubrique>/<id>/<fichier>. Lecture publique (les contenus sont affichés aux visiteurs ; la
+    // visibilité d'un contenu se règle sur sa fiche Firestore publie == true). Écriture : Super Admin et rôle « administration »,
+    // jamais d'écrasement, images 8 Mo / audio 20 Mo / document 10 Mo au plus.
+    function milManager() {
+      return sessionOk() && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['superadmin', 'administration'];
+    }
+    match /militaire/{rubrique}/{docId}/{fileName} {
+      allow read: if true;
+      allow create: if resource == null && milManager() && rubrique in ['chants', 'valeurs', 'evenements', 'photos', 'corps'] &&
+                      ((request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/(jpeg|png|webp|gif)')) ||
+                       (rubrique == 'chants' && request.resource.size < 20 * 1024 * 1024 && request.resource.contentType.matches('audio/(mpeg|mp3|mp4|x-m4a|aac|wav|x-wav|ogg|webm)')) ||
+                       (rubrique == 'chants' && request.resource.size < 10 * 1024 * 1024 && request.resource.contentType.matches('application/pdf|text/plain')));
+      allow update: if false;
+      allow delete: if milManager();
+    }
+
     // Galerie déplacée dans l'Espace Élève : lecture réservée aux admins et
     // aux élèves actifs, écriture réservée aux admins (superadmin/galerie).
     match /albums/{allPaths=**} {

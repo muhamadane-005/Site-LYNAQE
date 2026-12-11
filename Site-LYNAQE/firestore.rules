@@ -286,6 +286,49 @@ service cloud.firestore {
       allow write: if isManager() || hasRole('galerie');
     }
 
+    // 7quater. Tableau de bord de la page Militaire : chants, traditions et valeurs, cérémonies et événements, galerie militaire.
+    // Lecture publique UNIQUEMENT des contenus publiés (publie == true : la requête publique doit contenir where('publie','==',true)) ;
+    // brouillons lisibles par les gestionnaires seulement. Écriture : Super Admin et rôle « administration » (isManager), avec contrôle des champs.
+    function milStr(d, f, max) { return (f in d) && d[f] is string && d[f].size() > 0 && d[f].size() <= max; }
+    function milOpt(d, f, max) { return !(f in d) || (d[f] is string && d[f].size() <= max); }
+    function milPub(d) { return ('publie' in d) && d.publie is bool; }
+    function milOrdreOk(d) { return !('ordre' in d) || d.ordre is number; }
+    match /militaire-chants/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milStr(request.resource.data, 'titre', 150) && milPub(request.resource.data) &&
+                             milOpt(request.resource.data, 'categorie', 60) && milOpt(request.resource.data, 'description', 600) &&
+                             milOpt(request.resource.data, 'paroles', 20000) && milOpt(request.resource.data, 'audioUrl', 1000) &&
+                             milOpt(request.resource.data, 'fichierUrl', 1000) && milOpt(request.resource.data, 'fichierNom', 200) &&
+                             milOrdreOk(request.resource.data);
+      allow delete: if isManager();
+    }
+    match /militaire-valeurs/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milStr(request.resource.data, 'titre', 150) && milPub(request.resource.data) &&
+                             request.resource.data.get('type', '') in ['tradition', 'valeur', 'principe'] &&
+                             milOpt(request.resource.data, 'contenu', 20000) && milOpt(request.resource.data, 'citation', 500) &&
+                             milOpt(request.resource.data, 'auteurCitation', 150) && milOpt(request.resource.data, 'image', 1000) &&
+                             milOrdreOk(request.resource.data);
+      allow delete: if isManager();
+    }
+    match /militaire-evenements/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milStr(request.resource.data, 'titre', 150) && milPub(request.resource.data) &&
+                             ('dateDebut' in request.resource.data) && request.resource.data.dateDebut is timestamp &&
+                             milOpt(request.resource.data, 'description', 3000) && milOpt(request.resource.data, 'lieu', 150) &&
+                             milOpt(request.resource.data, 'affiche', 1000) &&
+                             (!('avecHeure' in request.resource.data) || request.resource.data.avecHeure is bool);
+      allow delete: if isManager();
+    }
+    match /militaire-photos/{docId} {
+      allow read: if resource.data.publie == true || isManager();
+      allow create, update: if isManager() && milStr(request.resource.data, 'url', 1000) && milPub(request.resource.data) &&
+                             milOpt(request.resource.data, 'legende', 300) && milOpt(request.resource.data, 'album', 80) &&
+                             milOpt(request.resource.data, 'dateInfo', 80) && milOpt(request.resource.data, 'storagePath', 300) &&
+                             milOrdreOk(request.resource.data);
+      allow delete: if isManager();
+    }
+
     // 8. FAQ
     match /faq/{docId} {
       allow read: if true;

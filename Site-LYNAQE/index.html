@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="assets/css/components.css">
   <link rel="stylesheet" href="assets/css/gallery.css">
   <link rel="stylesheet" href="assets/css/corps.css">
+  <link rel="stylesheet" href="assets/css/militaire.css">
   <link rel="stylesheet" href="assets/css/admin.css">
   <link rel="stylesheet" href="assets/css/exercices.css">
   <link rel="stylesheet" href="assets/css/auth.css">
@@ -280,34 +281,72 @@
         <div class="mil-stat"><div class="mil-stat-n" id="mil-s3">0</div><div class="mil-stat-l">Gendarmes en activité</div></div>
       </div>
 
+      <!-- Tableau de bord : six rubriques (tuiles générées par renderMilitaireDash, contenus Firestore) -->
+      <section class="mdash reveal" aria-labelledby="mdash-title">
+        <div class="mdash-head">
+          <span class="mdash-eyebrow"><i class="fas fa-shield-halved" aria-hidden="true"></i> Espace institutionnel</span>
+          <h2 id="mdash-title">Tableau de bord militaire</h2>
+          <p>Commandement, chants, traditions, cérémonies et galerie : toute la vie militaire du LYNAQE en un seul endroit.</p>
+        </div>
+        <div class="mdash-tiles" id="mil-tiles" role="tablist" aria-label="Rubriques de la page militaire"></div>
+      </section>
+    </div>
+
+    <!-- Rubriques du tableau de bord (une seule visible à la fois) -->
+    <div class="mdash-stage" id="mil-stage">
+      <section class="mp mp-org" id="mil-p-organigramme" role="tabpanel" aria-labelledby="mil-tab-organigramme">
+        <div class="corps-hero">
+          <div class="hero-emblem">🛡️</div>
+          <h1>Corps Militaire du LYNAQE</h1>
+          <p class="subtitle">
+            L'ensemble des membres du corps militaire assure l'encadrement, la discipline
+            et la sécurité au sein du Lycée d'Excellence de Kaffrine.
+            Honneur, rigueur et dévouement sont leurs valeurs fondatrices.
+          </p>
+          <div class="gold-bar"></div>
+        </div>
+        <!-- Généré dynamiquement depuis Firestore (collection militaire-corps) par renderMilitaireCorps() -->
+        <div class="corps-section" id="corps-militaire-container"></div>
+      </section>
+      <section class="mp" id="mil-p-commandement" role="tabpanel" aria-labelledby="mil-tab-commandement" hidden>
+        <div class="mp-wrap">
+          <div class="mp-head"><span class="mp-ico"><i class="fas fa-user-shield" aria-hidden="true"></i></span><div><h3>Présentation du commandement</h3><p>Les responsables du corps militaire du LYNAQE.</p></div></div>
+          <div class="mp-body" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="mp" id="mil-p-chants" role="tabpanel" aria-labelledby="mil-tab-chants" hidden>
+        <div class="mp-wrap">
+          <div class="mp-head"><span class="mp-ico"><i class="fas fa-music" aria-hidden="true"></i></span><div><h3>Chants militaires</h3><p>Retrouvez les paroles et écoutez les enregistrements des chants publiés.</p></div></div>
+          <div class="mp-body" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="mp" id="mil-p-valeurs" role="tabpanel" aria-labelledby="mil-tab-valeurs" hidden>
+        <div class="mp-wrap">
+          <div class="mp-head"><span class="mp-ico"><i class="fas fa-landmark-flag" aria-hidden="true"></i></span><div><h3>Traditions et valeurs</h3><p>Les principes qui guident la vie militaire de l’établissement.</p></div></div>
+          <div class="mp-body" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="mp" id="mil-p-ceremonies" role="tabpanel" aria-labelledby="mil-tab-ceremonies" hidden>
+        <div class="mp-wrap">
+          <div class="mp-head"><span class="mp-ico"><i class="fas fa-flag" aria-hidden="true"></i></span><div><h3>Cérémonies et événements</h3><p>Les prochains rendez-vous et les moments marquants du corps militaire.</p></div></div>
+          <div class="mp-body" aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="mp" id="mil-p-galerie" role="tabpanel" aria-labelledby="mil-tab-galerie" hidden>
+        <div class="mp-wrap">
+          <div class="mp-head"><span class="mp-ico"><i class="fas fa-images" aria-hidden="true"></i></span><div><h3>Galerie militaire</h3><p>Les photos des activités, des cérémonies et de la vie militaire.</p></div></div>
+          <div class="mp-body" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="sec">
       <!-- Activités & Agenda -->
       <div class="stitle kaki-t"><div class="ic"><i class="fas fa-shield-halved" style="color:var(--kaki)"></i></div> Activités &amp; Programmes</div>
       <div class="mil-grid" id="mil-activites"></div>
       <div class="stitle kaki-t"><div class="ic"><i class="fas fa-calendar" style="color:var(--kaki)"></i></div> Agenda militaire</div>
       <div id="mil-agenda"></div>
-
-      <!-- Corps militaire -->
-      <div class="stitle kaki-t reveal">
-        <div class="ic"><i class="fas fa-users-gear" style="color:var(--kaki)"></i></div>
-        Corps militaire
-        <span style="font-size:11px;color:var(--sll);font-weight:400;margin-left:6px">Encadrement · Discipline · Sécurité</span>
-      </div>
     </div>
-
-    <!-- Section corps militaire (organigramme) -->
-    <div class="corps-hero">
-      <div class="hero-emblem">🛡️</div>
-      <h1>Corps Militaire du LYNAQE</h1>
-      <p class="subtitle">
-        L'ensemble des membres du corps militaire assure l'encadrement, la discipline
-        et la sécurité au sein du Lycée d'Excellence de Kaffrine.
-        Honneur, rigueur et dévouement sont leurs valeurs fondatrices.
-      </p>
-      <div class="gold-bar"></div>
-    </div>
-
-    <!-- Généré dynamiquement depuis Firestore (collection militaire-corps) par renderMilitaireCorps() -->
-    <div class="corps-section" id="corps-militaire-container"></div>
 
   </div><!-- /page-militaire -->
 
@@ -757,6 +796,7 @@
 <script src="assets/js/pages/exercices.js"></script>
 <script src="assets/js/pages/gosco.js"></script>
 <script src="assets/js/pages/militaire.js"></script>
+<script src="assets/js/pages/militaire-dash.js"></script>
 <script src="assets/js/pages/contacts.js"></script>
 <script src="assets/js/pages/boite-idees.js"></script>
 
@@ -767,6 +807,7 @@
 <script src="assets/js/admin/exercices.js"></script>
 <script src="assets/js/admin/prof-espace.js"></script>
 <script src="assets/js/admin/comptes.js"></script>
+<script src="assets/js/admin/militaire-admin.js"></script>
 
 <!-- ASCA (modules purs d'abord : routes et permissions, puis cœur, public, privé) -->
 <script src="assets/js/asca/routes.js"></script>

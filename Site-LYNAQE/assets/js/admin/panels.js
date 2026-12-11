@@ -17,7 +17,8 @@ function openPanel(id, el) {
   if (el) el.classList.add('active');
   document.getElementById('adm-main').innerHTML = buildPanel(id);
   if (typeof afterOpenExoPanel === 'function') afterOpenExoPanel(id);   // module « Exercices et devoirs » : chargement des données
-  if (typeof afterOpenComptesPanel === 'function') afterOpenComptesPanel(id);   // comptes (identifiant + PIN) : chargement des données
+  if (typeof afterOpenComptesPanel === 'function') afterOpenComptesPanel(id);
+  if (typeof afterOpenMilPanel === 'function') afterOpenMilPanel(id);   // page Militaire : chargement des contenus   // comptes (identifiant + PIN) : chargement des données
 
   if (id === 'contacts-list' && typeof loadContactsAdmin === 'function') {
     loadContactsAdmin().then(function() {
@@ -40,6 +41,9 @@ function openPanel(id, el) {
 }
 
 function buildPanel(id) {
+
+  /* ── Page Militaire : corps militaire, chants, traditions et valeurs, cérémonies, galerie militaire ── */
+  if (typeof buildMilPanel === 'function') { var _mlp = buildMilPanel(id); if (_mlp !== null && _mlp !== undefined) return _mlp; }
 
   /* ── Gestion des comptes (identifiant + PIN) : élèves, professeurs, responsables, journal, paramètres de sécurité ── */
   if (typeof buildComptesPanel === 'function') { var _cp = buildComptesPanel(id); if (_cp !== null && _cp !== undefined) return _cp; }

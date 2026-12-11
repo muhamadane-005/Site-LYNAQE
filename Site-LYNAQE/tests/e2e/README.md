@@ -11,6 +11,7 @@ Scripts [Playwright](https://playwright.dev) qui pilotent un vrai navigateur con
 | `phase5.e2e.mjs` | journal d'audit, matrice des permissions, accès refusés, mobile | firestore, auth |
 | `login.e2e.mjs` | **connexion par e-mail** : Super Admin (e-mail + PIN préfixé, blocage 60 s), administration, professeur, élève, ASCA, redirection vers l'espace du rôle, comptes désactivés/sans profil, désactivation en direct, changement de PIN, droits sur `users`, mot de passe oublié | firestore, auth |
 | `exercices.e2e.mjs` | module Exercices, devoirs et GTD : scénarios 1 à 5, professeurs, ciblage, documents réels, notifications, programme, contournements, mobile | firestore, auth, **storage** |
+| `militaire.e2e.mjs` | **page Militaire** : tableau de bord à six rubriques (organigramme, commandement, chants, traditions et valeurs, cérémonies, galerie), contenus publiés seulement, gestion dans l’Administration (brouillon/publication, aperçu, import des paroles, téléversements Storage, suppression), droits par rôle, règles, mobile | firestore, auth, **storage** |
 
 ## Lancer
 ```bash
