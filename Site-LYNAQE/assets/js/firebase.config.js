@@ -17,12 +17,6 @@ const firebaseConfig = {
 const ASCA_EMULATOR = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') && /[?&]emulator=1/.test(location.search);
 if (ASCA_EMULATOR) { firebaseConfig.projectId = 'demo-lynaqe'; firebaseConfig.apiKey = 'demo-key'; }
 
-/* API d'authentification SANS Cloud Functions (hébergeur Node gratuit : serveur Node autonome…) — voir docs/auth/SANS_BLAZE.md.
-   Adresse PUBLIQUE de l'API (ex. 'https://api.mon-domaine.example/api'), sans secret. Vide = Cloud Functions Firebase (forfait Blaze).
-   En mode émulateur seulement, « ?api=http://localhost:8788/api » permet de tester l'API portable en local. */
-let LYNAQE_API_URL = '';
-if (ASCA_EMULATOR) { const apiParam = location.search.match(/[?&]api=([^&]+)/); if (apiParam) LYNAQE_API_URL = decodeURIComponent(apiParam[1]); }
-
 firebase.initializeApp(firebaseConfig);
 
 /* App Check (anti-abus) : prouve que les requêtes viennent bien de CE site. Clé reCAPTCHA v3 PUBLIQUE (console Firebase → App Check),

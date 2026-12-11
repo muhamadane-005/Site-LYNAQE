@@ -28,7 +28,32 @@ var BASE_ROLES = {
       { id: 'prof-manage',         ico: 'fas fa-chalkboard-user', lbl: 'Professeurs'        },
       { id: 'resp-manage',         ico: 'fas fa-user-gear',      lbl: 'Responsables et ASCA' },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
-      { id: 'auth-journal',        ico: 'fas fa-clipboard-list', lbl: 'Journal de sécurité' },
+      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+    ]
+  },
+  // Administration : mêmes droits de gestion que le Super Admin sur les contenus, les annonces et les fiches élèves ; JAMAIS de gestion de comptes
+  // (professeurs, responsables, journal de sécurité) ni de boîte de réception (idées, contacts) — ce que les règles Firestore imposent aussi.
+  administration: {
+    name: 'Administration', role: 'Administration du lycée', badge: 'Administration',
+    avStyle: 'background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff',
+    badgeStyle: 'background:rgba(20,184,166,.18);color:#0f766e',
+    init: 'AD',
+    menu: [
+      { id: 'overview',            ico: 'fas fa-chart-pie',      lbl: 'Vue d\'ensemble'    },
+      { id: 'site-config',         ico: 'fas fa-gear',           lbl: 'Paramètres du site' },
+      { id: 'stats-admin',         ico: 'fas fa-chart-bar',      lbl: 'Chiffres clés'      },
+      { id: 'eleves-manage',       ico: 'fas fa-user-graduate',  lbl: 'Élèves'             },
+      { id: 'gtd-manage',          ico: 'fas fa-microscope',     lbl: 'Gérer les GTD'      },
+      { id: 'messages',            ico: 'fas fa-pen-to-square',  lbl: 'Messages accueil'   },
+      { id: 'palmares-admin',      ico: 'fas fa-trophy',         lbl: 'Palmarès'           },
+      { id: 'journal-admin',       ico: 'fas fa-newspaper',      lbl: 'Journal scolaire'   },
+      { id: 'gosco-admin',         ico: 'fas fa-university',     lbl: 'GOSCO'              },
+      { id: 'faq-admin',           ico: 'fas fa-circle-question',lbl: 'FAQ'                },
+      { id: 'militaire-admin',     ico: 'fas fa-shield-halved',  lbl: 'Militaire'          },
+      { id: 'militaire-corps-admin', ico: 'fas fa-users-gear',   lbl: 'Corps militaire'    },
+      { id: 'boite-admin',         ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
+      { id: 'join-requests-admin', ico: 'fas fa-user-plus',      lbl: 'Demandes d\'adhésion' },
+      { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
       { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
     ]
   },
@@ -103,17 +128,24 @@ function getGtdRole(g) {
 
 var cRole = null, cGtdId = null;
 
-/* ── Session Persistence ── */
+/* ── Session Persistence ──
+   Le rôle vient de users/{uid} (écrit par le Super Administrateur seul). Un compte désactivé ou sans profil est déconnecté par universal.js. */
 firebase.auth().onAuthStateChanged(async function(user) {
   if (user) {
     try {
-      // PIN temporaire non encore remplacé : les règles de sécurité refusent toute lecture tant que le PIN personnel n'est pas choisi
-      // (l'écran de changement obligatoire s'en charge, puis la session est rétablie). Inutile — et bruyant — de lire avant.
-      var tk0 = await user.getIdTokenResult();
-      if (tk0.claims && tk0.claims.pc) return;
       var doc = await db.collection('users').doc(user.uid).get();
+      if (firebase.auth().currentUser !== user) return;           // déconnexion / changement de compte pendant la lecture
       if (doc.exists) {
         var userData = doc.data();
+        if (userData.actif === false) return;                      // compte désactivé : universal.js ferme la session
+        var space = window.UAuth && UAuth.ROLE_SPACE && UAuth.ROLE_SPACE[userData.role];
+        if (space === 'ELEVES' || space === 'ASCA') {
+          // Compte d'un autre espace (élève, ASCA) : on le conduit automatiquement dans SON espace, jamais dans celui-ci.
+          document.getElementById('adm-dash').style.display = 'none';
+          document.getElementById('adm-login').style.display = 'block';
+          if (window.CURRENT_MODE === 'admin' || window.CURRENT_MODE === 'prof') UAuth.goSpace(space);
+          return;
+        }
         // IMPORTANT : recharger les données protégées (gtd, gosco, albums…) AVANT de
         // construire le tableau de bord. Sans ça, un admin qui se connecte sur une page tout
         // juste chargée hérite du chargement anonyme initial (souvent vide, faute de droits) et
@@ -123,22 +155,9 @@ firebase.auth().onAuthStateChanged(async function(user) {
         window.CURRENT_USER_DOC = userData;   // nom et matières du professeur (module « Exercices et devoirs »)
         setupAdminDashboard(userData.role, userData.gtdId || null);
       } else {
-        // IMPORTANT : ne JAMAIS déconnecter ici. Ce compte peut être un compte
-        // élève pur (géré indépendamment par assets/js/pages/eleve.js via students/{uid}) :
-        // le déconnecter de force casserait sa connexion à l'Espace Élève.
-        console.warn('Utilisateur authentifié sans document users/{uid} — pas un compte admin (peut-être un compte élève).');
+        // Aucun profil users/{uid} : universal.js déconnecte ce compte (les règles lui refusent tout, de toute façon).
         document.getElementById('adm-dash').style.display = 'none';
         document.getElementById('adm-login').style.display = 'block';
-        // Compte d'un autre espace (élève, ASCA…) : on le conduit automatiquement dans SON espace, jamais dans celui-ci.
-        user.getIdTokenResult().then(function (t) {
-          var esp = t.claims && t.claims.espace;
-          if (esp && esp !== 'ADMINISTRATION' && esp !== 'PROFESSEURS' && window.UAuth && (window.CURRENT_MODE === 'admin' || window.CURRENT_MODE === 'prof')) UAuth.goSpace(esp);
-        }).catch(function () {});
-        var err = document.getElementById('al-err');
-        if (err) {
-          err.style.display = 'block';
-          err.innerHTML = '<i class="fas fa-circle-exclamation"></i> Ce compte ne relève pas de cet espace : vous allez être dirigé vers le vôtre. Sinon, reconnectez-vous depuis la page de connexion.';
-        }
       }
     } catch (e) {
       console.error('Erreur lors de la récupération du rôle :', e);
@@ -150,8 +169,8 @@ firebase.auth().onAuthStateChanged(async function(user) {
   }
 });
 
-/* Connexion universelle : identifiant (8 caractères) + code PIN (4 chiffres), vérifiés par les Cloud Functions.
-   Le rôle vient du serveur ; l'utilisateur est conduit automatiquement dans son espace (voir universal.js). */
+/* Connexion universelle : adresse e-mail + code (PIN de 4 chiffres du Super Administrateur, ou mot de passe), vérifiés par Firebase Authentication.
+   Le rôle vient du profil users/{uid} ; l'utilisateur est conduit automatiquement dans son espace (voir universal.js). */
 function doLogin() {
   return UAuth.submitLogin({ id: 'al-user', pin: 'al-pass', err: 'al-err', btn: 'al-btn' });
 }
@@ -167,8 +186,8 @@ function applyAdminMode(m) {
   var prof = m === 'prof';
   var t = document.getElementById('al-title-t'), s = document.getElementById('al-sub-t');
   if (t) t.textContent = prof ? 'Espace Professeur — Connexion' : 'Connexion sécurisée';
-  if (s) s.textContent = prof ? 'Réservé aux professeurs du LYNAQE. Saisissez votre identifiant et votre code PIN pour accéder à vos exercices et devoirs.'
-                              : 'Saisissez vos identifiants pour accéder à votre espace d\'administration';
+  if (s) s.textContent = prof ? 'Réservé aux professeurs du LYNAQE. Saisissez votre adresse e-mail et votre mot de passe pour accéder à vos exercices et devoirs.'
+                              : 'Saisissez votre adresse e-mail et votre code pour accéder à votre espace d\'administration';
   var ic = document.querySelector('#adm-login .al-icon i');
   if (ic) ic.className = prof ? 'fas fa-chalkboard-user' : 'fas fa-lock';
   var hd = document.getElementById('adm-hd-title');

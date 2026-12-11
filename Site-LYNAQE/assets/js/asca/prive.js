@@ -35,12 +35,12 @@
       '<div class="asca-gate-ico"><i class="fas fa-lock"></i></div>' +
       '<h2>ASCA Privé</h2><p>Espace réservé aux utilisateurs autorisés du programme. Aucune inscription libre : les comptes sont créés par le Super Administrateur ASCA.</p>' +
       '<div class="asca-alert" id="asca-login-err" role="alert"' + (msg ? '' : ' hidden') + '>' + esc(msg || '') + '</div>' +
-      '<label for="asca-id">Identifiant (8 caractères)</label>' +
-      '<input id="asca-id" type="text" required placeholder="Ex : A7K9P2M4" class="uauth-idinput">' +
-      '<label for="asca-pin">Code PIN (4 chiffres)</label>' +
-      '<input id="asca-pin" type="password" required placeholder="••••" class="uauth-pininput">' +
+      '<label for="asca-id">Adresse e-mail</label>' +
+      '<input id="asca-id" type="email" required placeholder="adresse@exemple.com" autocomplete="username">' +
+      '<label for="asca-pin">Mot de passe</label>' +
+      '<input id="asca-pin" type="password" required placeholder="••••••••" autocomplete="current-password">' +
       '<button type="submit" class="asca-btn" id="asca-login-btn"><i class="fas fa-arrow-right-to-bracket"></i> Se connecter</button>' +
-      '<div class="asca-fineprint">Code PIN oublié ? Demandez sa réinitialisation à votre responsable ASCA.<br>Votre session est partagée avec les autres espaces du site LYNAQE.</div>' +
+      '<div class="asca-fineprint"><a href="#" id="asca-forgot">Mot de passe oublié ?</a> Un e-mail de réinitialisation vous sera envoyé.<br>Votre session est partagée avec les autres espaces du site LYNAQE.</div>' +
       '</form></div>';
   }
 
@@ -53,7 +53,8 @@
 
   function bindLogin() {
     var f = document.getElementById('asca-login'); if (!f) return;
-    UAuth.prepareInputs(document.getElementById('asca-id'), document.getElementById('asca-pin'));
+    var fg = document.getElementById('asca-forgot');
+    if (fg) fg.addEventListener('click', function (ev) { ev.preventDefault(); UAuth.forgot('asca-id', 'asca-login-err'); });
     f.addEventListener('submit', function (ev) {
       ev.preventDefault();
       UAuth.submitLogin({ id: 'asca-id', pin: 'asca-pin', err: 'asca-login-err', btn: 'asca-login-btn' });

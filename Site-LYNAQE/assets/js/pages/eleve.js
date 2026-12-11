@@ -20,22 +20,22 @@ firebase.auth().onAuthStateChanged(async function(user) {
   }
 
   try {
-    // Un compte d'un AUTRE espace (ASCA, administration, professeur…) ou dont le PIN temporaire n'est pas encore remplacé
-    // n'a rien à vérifier ici : on évite des lectures qui seraient refusées par les règles (et des erreurs inutiles en console).
-    var tk = await user.getIdTokenResult();
-    var esp0 = tk.claims && tk.claims.espace;
-    if (tk.claims && (tk.claims.pc || (esp0 && esp0 !== 'ELEVES'))) {
-      currentStudent = null;
-      if (!tk.claims.pc && window.UAuth && window.CURRENT_MODE === 'eleve') UAuth.goSpace(esp0);
-      eleveAuthChecked = true; renderEspaceEleveGate(); return;
-    }
     // Les règles Firestore exigent users/{uid}.role === 'eleve' ET students/{uid}.actif === true
     // (voir isActiveStudent() dans firestore.rules) — on vérifie exactement la même chose côté
     // client pour ne jamais afficher un accès "accordé" qui échouerait ensuite silencieusement
     // sur les lectures gtd/albums/gosco.
     var userDoc    = await db.collection('users').doc(user.uid).get();
+    var role0 = userDoc.exists ? userDoc.data().role : null;
+    var hasEleveRole = role0 === 'eleve';
+    if (!hasEleveRole) {
+      // Compte d'un AUTRE espace (administration, professeur, ASCA…) : rien à lire ici (les règles refuseraient) — on le conduit dans le sien.
+      currentStudent = null;
+      var sp0 = window.UAuth && UAuth.ROLE_SPACE && UAuth.ROLE_SPACE[role0];
+      if (sp0 && window.CURRENT_MODE === 'eleve') UAuth.goSpace(sp0);
+      if (firebase.auth().currentUser !== user) return;
+      eleveAuthChecked = true; renderEspaceEleveGate(); return;
+    }
     var studentDoc = await db.collection('students').doc(user.uid).get();
-    var hasEleveRole = userDoc.exists && userDoc.data().role === 'eleve';
 
     if (hasEleveRole && studentDoc.exists && studentDoc.data().actif === true) {
       currentStudent = Object.assign({ uid: user.uid }, studentDoc.data());
@@ -51,11 +51,6 @@ firebase.auth().onAuthStateChanged(async function(user) {
         ', actif :', studentDoc.exists ? studentDoc.data().actif : 'n/a'
       );
       currentStudent = null;
-      // Compte d'un autre espace : conduit automatiquement dans le sien (jamais dans celui-ci)
-      user.getIdTokenResult().then(function (t) {
-        var esp = t.claims && t.claims.espace;
-        if (esp && esp !== 'ELEVES' && window.UAuth && window.CURRENT_MODE === 'eleve') UAuth.goSpace(esp);
-      }).catch(function () {});
     }
   } catch (e) {
     console.error('Erreur de vérification du profil élève pour uid=' + user.uid + ' :', e.code, e.message);
@@ -144,7 +139,7 @@ function renderStudentProfile() {
 }
 function setTxt(id, val) { var el = document.getElementById(id); if (el) el.textContent = val; }
 
-/* ── Connexion élève : identifiant (8 caractères) + code PIN (4 chiffres), vérifiés par les Cloud Functions ── */
+/* ── Connexion élève : adresse e-mail + mot de passe, vérifiés par Firebase Authentication ── */
 function doLoginEleve() {
   return UAuth.submitLogin({ id: 'el-user', pin: 'el-pass', err: 'el-err', btn: 'el-btn' });
 }

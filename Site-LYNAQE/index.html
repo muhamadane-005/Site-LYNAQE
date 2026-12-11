@@ -31,7 +31,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 
   <!-- jsPDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -411,21 +410,21 @@
       <div class="adm-login-card">
         <div class="al-icon-w"><div class="al-icon"><i class="fas fa-graduation-cap"></i></div></div>
         <div class="al-title">Espace Élève — Connexion</div>
-        <div class="al-sub">Réservé aux élèves du LYNAQE. Saisissez votre identifiant et votre code PIN.</div>
+        <div class="al-sub">Réservé aux élèves du LYNAQE. Saisissez votre adresse e-mail et votre mot de passe.</div>
         <div id="el-err" class="al-err" role="alert"></div>
         <div class="al-field">
-          <label for="el-user"><i class="fas fa-user"></i> Identifiant (8 caractères)</label>
-          <input type="text" id="el-user" class="uauth-idinput" placeholder="Ex : A7K9P2M4" onkeydown="if(event.key==='Enter')document.getElementById('el-pass').focus()">
+          <label for="el-user"><i class="fas fa-envelope"></i> Adresse e-mail</label>
+          <input type="email" id="el-user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="prenom.nom@exemple.com" onkeydown="if(event.key==='Enter')document.getElementById('el-pass').focus()">
         </div>
         <div class="al-field">
-          <label for="el-pass"><i class="fas fa-key"></i> Code PIN (4 chiffres)</label>
+          <label for="el-pass"><i class="fas fa-key"></i> Mot de passe</label>
           <div class="al-pwrap">
-            <input type="password" id="el-pass" class="uauth-pininput" placeholder="••••" onkeydown="if(event.key==='Enter')doLoginEleve()">
-            <button class="al-eye" onclick="UAuth.togglePin('el-pass','el-eye-ico')" type="button" aria-label="Afficher ou masquer le code PIN"><i class="fas fa-eye" id="el-eye-ico"></i></button>
+            <input type="password" id="el-pass" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLoginEleve()">
+            <button class="al-eye" onclick="UAuth.togglePin('el-pass','el-eye-ico')" type="button" aria-label="Afficher ou masquer le mot de passe"><i class="fas fa-eye" id="el-eye-ico"></i></button>
           </div>
         </div>
         <button class="al-btn" id="el-btn" onclick="doLoginEleve()"><i class="fas fa-arrow-right-to-bracket"></i> Se connecter</button>
-        <div class="al-hint">Code PIN oublié ? Demandez sa réinitialisation à l'administration.</div>
+        <div class="al-hint"><a href="#" onclick="UAuth.forgot('el-user','el-err');return false">Mot de passe oublié ?</a> Un e-mail de réinitialisation vous sera envoyé.</div>
       </div>
     </div>
   </div>
@@ -650,21 +649,21 @@
       <div class="adm-login-card">
         <div class="al-icon-w"><div class="al-icon"><i class="fas fa-lock"></i></div></div>
         <div class="al-title" id="al-title-t">Connexion sécurisée</div>
-        <div class="al-sub" id="al-sub-t">Saisissez votre identifiant et votre code PIN : vous serez dirigé automatiquement vers votre espace.</div>
+        <div class="al-sub" id="al-sub-t">Saisissez votre adresse e-mail et votre code (PIN de 4 chiffres pour le Super Administrateur, mot de passe pour les autres) : vous serez dirigé automatiquement vers votre espace.</div>
         <div id="al-err" class="al-err" role="alert"></div>
         <div class="al-field">
-          <label for="al-user"><i class="fas fa-user"></i> Identifiant (8 caractères)</label>
-          <input type="text" id="al-user" class="uauth-idinput" placeholder="Ex : A7K9P2M4" onkeydown="if(event.key==='Enter')document.getElementById('al-pass').focus()">
+          <label for="al-user"><i class="fas fa-envelope"></i> Adresse e-mail</label>
+          <input type="email" id="al-user" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="adresse@exemple.com" onkeydown="if(event.key==='Enter')document.getElementById('al-pass').focus()">
         </div>
         <div class="al-field">
-          <label for="al-pass"><i class="fas fa-key"></i> Code PIN (4 chiffres)</label>
+          <label for="al-pass"><i class="fas fa-key"></i> Code PIN ou mot de passe</label>
           <div class="al-pwrap">
-            <input type="password" id="al-pass" class="uauth-pininput" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
-            <button class="al-eye" onclick="UAuth.togglePin('al-pass','al-eye-ico')" type="button" aria-label="Afficher ou masquer le code PIN"><i class="fas fa-eye" id="al-eye-ico"></i></button>
+            <input type="password" id="al-pass" autocomplete="current-password" placeholder="••••" onkeydown="if(event.key==='Enter')doLogin()">
+            <button class="al-eye" onclick="UAuth.togglePin('al-pass','al-eye-ico')" type="button" aria-label="Afficher ou masquer le code"><i class="fas fa-eye" id="al-eye-ico"></i></button>
           </div>
         </div>
         <button class="al-btn" id="al-btn" onclick="doLogin()"><i class="fas fa-arrow-right-to-bracket"></i> Se connecter</button>
-        <div class="al-hint">Code PIN oublié ? Contactez l'administration pour le réinitialiser.</div>
+        <div class="al-hint"><a href="#" onclick="UAuth.forgot('al-user','al-err');return false">Code ou mot de passe oublié ?</a> Un e-mail de réinitialisation vous sera envoyé.</div>
       </div>
     </div>
   </div>
