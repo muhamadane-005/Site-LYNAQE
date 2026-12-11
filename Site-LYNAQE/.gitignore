@@ -92,3 +92,9 @@ tests/e2e/shots/
 
 
 presentation/
+
+# Fichiers sensibles / locaux
+create-admin.cjs
+serviceAccount*.json*
+*.docx
+.vercel/

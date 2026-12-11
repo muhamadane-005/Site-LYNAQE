@@ -67,3 +67,11 @@ node_modules/
 
 # dataconnect generated files
 .dataconnect
+
+# Fichiers sensibles / locaux : ne jamais envoyer sur GitHub
+.vercel/
+*.docx
+serviceAccount*.json
+**/serviceAccount*.json*
+create-admin.cjs
+**/create-admin.cjs
