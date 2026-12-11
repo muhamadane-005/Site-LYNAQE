@@ -99,28 +99,23 @@ describe('Pièces jointes : suppression, modification', () => {
   });
 });
 
-describe('Session révoquée : Cloud Storage refuse IMMÉDIATEMENT un compte désactivé ou un jeton périmé', () => {
-  const setSession = (uid, data) => env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'comptes/' + uid), data, { merge: true }));
-  it('élève ciblé : lecture possible, puis refusée dès la désactivation (jeton pourtant encore valide)', async () => {
+describe('Compte désactivé ou sans profil : Cloud Storage refuse IMMÉDIATEMENT', () => {
+  const setProfil = (uid, data) => env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'users/' + uid), data, { merge: true }));
+  it('élève ciblé : lecture possible, puis refusée dès la désactivation du profil', async () => {
     await assertSucceeds(getBytes(ref(as('sTS1'), 'exercices/profA/pub/enonce.pdf')));
-    await setSession('sTS1', { actif: false });
+    await setProfil('sTS1', { actif: false });
     await assertFails(getBytes(ref(as('sTS1'), 'exercices/profA/pub/enonce.pdf')));
-    await setSession('sTS1', { actif: true });
-  });
-  it('version de session périmée (PIN modifié, compte réactivé, nouvel identifiant) : refusé ; jeton sans version : refusé', async () => {
-    await setSession('sTS1', { securityVersion: 4 });
-    await assertFails(getBytes(ref(as('sTS1'), 'exercices/profA/pub/enonce.pdf')));                                  // le jeton porte sv = 1
-    await assertSucceeds(getBytes(ref(env.authenticatedContext('sTS1', { sv: 4 }).storage(), 'exercices/profA/pub/enonce.pdf')));
-    await assertFails(getBytes(ref(env.authenticatedContext('sTS1', {}).storage(), 'exercices/profA/pub/enonce.pdf')));
-    await setSession('sTS1', { securityVersion: 1 });
+    await setProfil('sTS1', { actif: true });
+    await assertSucceeds(getBytes(ref(as('sTS1'), 'exercices/profA/pub/enonce.pdf')));
   });
   it('professeur désactivé : plus aucun téléversement', async () => {
     await assertSucceeds(uploadBytes(ref(as('profA'), 'exercices/profA/rev1/enonce.pdf'), bytes(), PDF));
-    await setSession('profA', { actif: false });
+    await setProfil('profA', { actif: false });
     await assertFails(uploadBytes(ref(as('profA'), 'exercices/profA/rev2/enonce.pdf'), bytes(), PDF));
-    await setSession('profA', { actif: true });
+    await setProfil('profA', { actif: true });
   });
-  it('session en attente de changement de PIN (claim pc) : aucun accès aux fichiers', async () => {
-    await assertFails(getBytes(ref(env.authenticatedContext('sTS1', { sv: 1, pc: true }).storage(), 'exercices/profA/pub/enonce.pdf')));
+  it('inscription publique : un compte Firebase sans profil users/{uid} ne lit ni n’écrit aucun fichier', async () => {
+    await assertFails(getBytes(ref(as('intrus'), 'exercices/profA/pub/enonce.pdf')));
+    await assertFails(uploadBytes(ref(as('intrus'), 'exercices/intrus/x/enonce.pdf'), bytes(), PDF));
   });
 });

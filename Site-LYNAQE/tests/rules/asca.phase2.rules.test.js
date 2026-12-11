@@ -54,9 +54,10 @@ before(async () => {
 });
 after(async () => { if (env) await env.cleanup(); });
 
-describe('Utilisateurs ASCA : AUCUNE écriture depuis le navigateur (création et gestion par les Cloud Functions seulement)', () => {
-  it('le surveillant ne crée aucun compte, quel que soit le rôle ou le cycle', async () => {
-    await assertFails(setDoc(doc(as('survL'), 'asca-users/new1'), { role: 'eleve', cycle: 'lycee', actif: true }));
+describe('Utilisateurs ASCA : gérés par l’administration ASCA / le Super Administrateur, et par le surveillant dans SON cycle', () => {
+  it('le surveillant crée un élève ou un administrateur de classe de SON cycle, jamais un autre rôle ni un autre cycle', async () => {
+    await assertSucceeds(setDoc(doc(as('survL'), 'asca-users/new1'), { role: 'eleve', cycle: 'lycee', actif: true }));
+    await assertSucceeds(setDoc(doc(as('survL'), 'asca-users/new2'), { role: 'admin_classe', cycle: 'lycee', actif: true }));
     await assertFails(setDoc(doc(as('survL'), 'asca-users/n2'), { role: 'surveillant', cycle: 'lycee', actif: true }));
     await assertFails(setDoc(doc(as('survL'), 'asca-users/n3'), { role: 'admin_asca', cycle: 'lycee', actif: true }));
     await assertFails(setDoc(doc(as('survL'), 'asca-users/n5'), { role: 'eleve', cycle: 'college', actif: true }));
@@ -66,8 +67,8 @@ describe('Utilisateurs ASCA : AUCUNE écriture depuis le navigateur (création e
     await assertFails(getDocs(query(collection(as('survL'), 'asca-users'), where('cycle', '==', 'college'))));
     await assertFails(getDocs(collection(as('survL'), 'asca-users')));
   });
-  it('le surveillant ne désactive ni ne modifie aucun compte (Cloud Functions seulement)', async () => {
-    await assertFails(updateDoc(doc(as('survL'), 'asca-users/elvL2'), { actif: false }));
+  it('le surveillant désactive un compte de son cycle sans changer son rôle ni son cycle', async () => {
+    await assertSucceeds(updateDoc(doc(as('survL'), 'asca-users/elvL2'), { actif: false }));
     await assertFails(updateDoc(doc(as('survL'), 'asca-users/elvL2'), { role: 'surveillant' }));
     await assertFails(updateDoc(doc(as('survL'), 'asca-users/elvL2'), { cycle: 'college' }));
   });
@@ -77,11 +78,14 @@ describe('Utilisateurs ASCA : AUCUNE écriture depuis le navigateur (création e
     await assertFails(updateDoc(doc(as('survL'), 'asca-users/survC'), { actif: false }));
     await assertFails(deleteDoc(doc(as('survL'), 'asca-users/elvL2')));
   });
-  it('personne ne supprime ni n’écrit un compte depuis le navigateur, pas même l’administration ASCA', async () => {
-    await assertFails(deleteDoc(doc(as('adm'), 'asca-users/elvL2')));
-    await assertFails(setDoc(doc(as('adm'), 'asca-users/y'), { role: 'surveillant', actif: true }));
+  it('l’administration ASCA et le Super Administrateur gèrent et suppriment ; élève, Direction et visiteur ne le peuvent pas', async () => {
+    await assertSucceeds(setDoc(doc(as('adm'), 'asca-users/y'), { role: 'surveillant', actif: true, cycle: 'college' }));
+    await assertSucceeds(deleteDoc(doc(as('adm'), 'asca-users/y')));
+    await assertSucceeds(setDoc(doc(as('su'), 'asca-users/z'), { role: 'eleve', actif: true, cycle: 'lycee' }));
+    await assertFails(deleteDoc(doc(as('survL'), 'asca-users/z')));
     await assertFails(setDoc(doc(as('elvL'), 'asca-users/x'), { role: 'eleve', cycle: 'lycee', actif: true }));
     await assertFails(setDoc(doc(as('dir'), 'asca-users/x'), { role: 'eleve', cycle: 'lycee', actif: true }));
+    await assertFails(setDoc(doc(anon(), 'asca-users/x'), { role: 'eleve', cycle: 'lycee', actif: true }));
   });
 });
 

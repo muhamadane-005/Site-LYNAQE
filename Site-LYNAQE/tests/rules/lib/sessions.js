@@ -1,15 +1,19 @@
-/* Aide aux tests de règles : depuis le contrôle de SESSION (compte actif + version de session à jour), toute session doit avoir son
-   registre `comptes/{uid}` { actif: true, securityVersion: 1 } et un jeton portant `sv: 1`.
-   seedSessions() crée ce registre pour tous les comptes déjà semés (users, asca-users, students) ; les tests utilisent
-   env.authenticatedContext(uid, { sv: 1 }). Les comptes volontairement désactivés ou périmés sont testés dans auth.rules.test.js. */
-const { collection, getDocs, doc, setDoc } = require('firebase/firestore');
+/* Aide aux tests de règles : dans le modèle d'authentification par e-mail, tout compte connecté doit avoir un profil users/{uid}
+   { role, actif } créé par le Super Administrateur (sinon la connexion Firebase ne donne AUCUN droit : inscription publique).
+   seedSessions() complète les profils manquants pour les comptes déjà semés : un profil ASCA reçoit users/{uid} { role: 'asca' },
+   une fiche élève { role: 'eleve' }. Les tests utilisent env.authenticatedContext(uid). Les comptes désactivés ou sans profil sont
+   testés dans users.rules.test.js. */
+const { collection, getDocs, doc, getDoc, setDoc } = require('firebase/firestore');
 
 async function seedSessions(env) {
   await env.withSecurityRulesDisabled(async (ctx) => {
-    const d = ctx.firestore(), uids = new Set();
-    for (const c of ['users', 'asca-users', 'students']) (await getDocs(collection(d, c))).forEach((x) => uids.add(x.id));
-    for (const uid of uids) await setDoc(doc(d, 'comptes/' + uid), { uid, actif: true, securityVersion: 1 }, { merge: true });
+    const d = ctx.firestore();
+    for (const [c, role] of [['asca-users', 'asca'], ['students', 'eleve']]) {
+      for (const x of (await getDocs(collection(d, c))).docs) {
+        if (!(await getDoc(doc(d, 'users/' + x.id))).exists()) await setDoc(doc(d, 'users/' + x.id), { role, actif: true });
+      }
+    }
   });
 }
-const SV = { sv: 1 };
+const SV = {};   // plus de jeton à version : conservé vide pour les tests qui le passent encore en revendications
 module.exports = { seedSessions, SV };

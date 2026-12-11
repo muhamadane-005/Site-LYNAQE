@@ -2,9 +2,9 @@
 
 Vérifie `firestore.rules` et `storage.rules` sur les **émulateurs** (aucun contact avec le vrai projet Firebase).
 
-**Toute la suite (246 scénarios : ASCA phases 1 à 4 + module Exercices + authentification centralisée)** :
+**Toute la suite (261 scénarios (233 Firestore + 28 Storage) : ASCA phases 1 à 4 + module Exercices + authentification par e-mail et rôles users/{uid})** :
 ```bash
-firebase emulators:exec --only firestore,storage --project demo-lynaqe "node --test --test-concurrency=1 tests/rules/auth.rules.test.js tests/rules/asca.rules.test.js tests/rules/asca.phase2.rules.test.js tests/rules/asca.phase3.rules.test.js tests/rules/asca.phase4.rules.test.js tests/rules/asca.storage.rules.test.js tests/rules/exercices.rules.test.js tests/rules/exercices.storage.rules.test.js"
+firebase emulators:exec --only firestore,storage --project demo-lynaqe "node --test --test-concurrency=1 tests/rules/users.rules.test.js tests/rules/asca.rules.test.js tests/rules/asca.phase2.rules.test.js tests/rules/asca.phase3.rules.test.js tests/rules/asca.phase4.rules.test.js tests/rules/asca.storage.rules.test.js tests/rules/exercices.rules.test.js tests/rules/exercices.storage.rules.test.js"
 ```
 Les règles Storage (`asca.storage.rules.test.js`) exigent l'émulateur `storage` en plus de `firestore` (elles lisent les fiches Firestore).
 

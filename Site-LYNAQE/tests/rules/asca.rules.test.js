@@ -133,8 +133,8 @@ describe('Administrateur ASCA actif', () => {
   it('gère les contenus, les classes et les profils', async () => {
     await assertSucceeds(setDoc(doc(as('adm'), 'asca-news/n-adm'), { published: false, title: 'x' }));
     await assertSucceeds(setDoc(doc(as('adm'), 'asca-classes/c-adm'), { nom: 'Nouvelle' }));
-    await assertFails(setDoc(doc(as('adm'), 'asca-users/nouveau'), { role: 'surveillant', actif: true }));    // comptes : Cloud Functions seulement
-    await assertFails(updateDoc(doc(as('adm'), 'asca-users/surv'), { actif: false }));
+    await assertSucceeds(setDoc(doc(as('adm'), 'asca-users/nouveau'), { role: 'surveillant', actif: true }));    // l'administration ASCA gère les profils
+    await assertSucceeds(updateDoc(doc(as('adm'), 'asca-users/surv'), { actif: false }));
     await assertSucceeds(deleteDoc(doc(as('adm'), 'asca-news/n-adm')));
   });
   it('lit l’audit mais NE PEUT PAS le modifier (réservé au serveur)', async () => {
@@ -146,8 +146,8 @@ describe('Administrateur ASCA actif', () => {
 });
 
 describe('Super Admin existant (amorçage, sans profil ASCA)', () => {
-  it('gère les contenus ASCA mais ne crée pas de profil depuis le navigateur (Cloud Functions seulement)', async () => {
-    await assertFails(setDoc(doc(as('su'), 'asca-users/premier'), { role: 'admin_asca', actif: true }));
+  it('gère les contenus ASCA et les profils ASCA (amorçage du premier administrateur ASCA)', async () => {
+    await assertSucceeds(setDoc(doc(as('su'), 'asca-users/premier'), { role: 'admin_asca', actif: true }));
     await assertSucceeds(setDoc(doc(as('su'), 'asca-news/n-su'), { published: true }));
     await assertSucceeds(getDoc(doc(as('su'), 'asca-audit/a1')));
   });

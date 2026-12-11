@@ -2,39 +2,30 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Authentification centralisée (identifiant 8 caractères + PIN 4 chiffres, voir functions/ et docs/auth/).
-    // Le jeton de session porte la revendication `pc` (« pending change ») tant que le titulaire n'a pas remplacé ses
-    // identifiants par défaut (Super Administrateur à la première connexion) : une telle session n'a AUCUN droit —
-    // elle ne peut que lire son propre registre de compte et appeler les fonctions de changement d'identifiants.
-    function pendingChange() {
-      return request.auth != null && request.auth.token.get('pc', false) == true;
+    // ── Authentification par e-mail (Firebase Authentication, plan gratuit Spark) ──────────────────────────────────────────
+    // Le rôle de chaque compte est enregistré dans users/{uid}.role par le Super Administrateur, seul à pouvoir écrire dans cette
+    // collection ; il n'est JAMAIS déduit d'une donnée envoyée par le navigateur. Rôles créables : administration, eleve, prof, asca.
+    // « superadmin » n'est jamais créé depuis l'application. Rôles hérités (galerie, lecon, gtd…) conservés pour les comptes existants.
+    // L'inscription publique de Firebase Authentication ne peut pas être désactivée sur le plan gratuit : n'importe qui peut donc
+    // créer une connexion. Cela n'ouvre AUCUN droit : tout passe par un document users/{uid} créé par le Super Administrateur.
+    // `actif` absent = actif (comptes antérieurs) ; `actif: false` = accès refusé immédiatement, partout.
+    function userExists() {
+      return request.auth != null && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
+    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isActiveUser() { return userExists() && userDoc().get('actif', true) == true; }
 
-    // SESSION VALIDE = jeton présenté ET compte encore actif ET version de session à jour.
-    // Le jeton porte `sv` (version de session au moment de la connexion) ; `comptes/{uid}.securityVersion` est incrémentée à chaque
-    // désactivation, réactivation, modification de PIN, réinitialisation ou nouvel identifiant. Un ancien jeton (version périmée) et
-    // un compte désactivé sont donc refusés IMMÉDIATEMENT ici, sans attendre l'expiration naturelle d'une heure du jeton Firebase.
-    function sessionOk() {
-      return request.auth != null && !pendingChange() &&
-             exists(/databases/$(database)/documents/comptes/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.actif == true &&
-             get(/databases/$(database)/documents/comptes/$(request.auth.uid)).data.securityVersion == request.auth.token.get('sv', -1);
-    }
+    // Helper: utilisateur connecté, doté d'un profil users/{uid} ET actif (une simple connexion Firebase sans profil ne donne rien)
+    function isAuthenticated() { return isActiveUser(); }
 
-    // Helper: check if user is authenticated (session complète, valide, sans changement d'identifiants en attente)
-    function isAuthenticated() {
-      return sessionOk();
-    }
+    // Helper: rôle enregistré dans /users/{uid}
+    function getRole() { return userDoc().get('role', ''); }
 
-    // Helper: get user role from /users/{uid}
-    function getRole() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-    }
+    // Helper: l'utilisateur a-t-il ce rôle précis (et un compte actif) ?
+    function hasRole(roleName) { return isActiveUser() && getRole() == roleName; }
 
-    // Helper: check if user has a specific role
-    function hasRole(role) {
-      return isAuthenticated() && getRole() == role;
-    }
+    // Helper: Super Administrateur actif
+    function isSuperAdmin() { return hasRole('superadmin'); }
 
     // Helper: check if user is an admin (any of the admin roles)
     function isAdmin() {
@@ -65,17 +56,14 @@ service cloud.firestore {
     // 0. Élèves — profil scolaire (lié au uid Firebase Authentication)
     // Un élève ne peut lire QUE son propre profil ; il ne peut jamais l'écrire
     // (matricule/actif/classe restent sous le contrôle exclusif des admins).
-    // Création et désactivation : UNIQUEMENT par les Cloud Functions (elles créent aussi la connexion et l'identifiant).
-    // Le Super Administrateur peut compléter la fiche (classe, série, niveau scolaire…) mais ni activer/désactiver ni changer l'uid.
+    // Création, modification, désactivation et suppression : Super Administrateur uniquement (depuis son espace).
     // Un professeur lit les fiches des élèves de SES classes seulement (liste des élèves de l'espace professeur) : la classe de la fiche
     // doit figurer dans les classes qui lui ont été affectées par l'administration (users/{uid}.classes). Requête : where('classe', '==', …).
     function profClasses() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('classes', []); }
     match /students/{uid} {
       allow read: if isAuthenticated() && (request.auth.uid == uid || hasRole('superadmin') ||
                     (hasRole('prof') && resource.data.get('classe', '') in profClasses()));
-      allow create, delete: if false;
-      allow update: if hasRole('superadmin') &&
-                      !request.resource.data.diff(resource.data).affectedKeys().hasAny(['actif', 'uid']);
+      allow create, update, delete: if isSuperAdmin();
     }
 
     // 1. Configuration (Messages, Stats, etc.) — gosco est exclu ici, voir règle dédiée plus bas
@@ -381,8 +369,15 @@ service cloud.firestore {
     match /asca-users/{uid} {
       allow read: if isAuthenticated() &&
                     (request.auth.uid == uid || isAscaAdmin() || inMyCycle(resource.data.cycle));
-      // Création, modification, activation et suppression : UNIQUEMENT par les Cloud Functions (rôle revérifié côté serveur).
-      allow create, update, delete: if false;
+      allow create: if isAscaAdmin() ||
+                      (isSurveillant() && request.resource.data.role in ['admin_classe', 'eleve'] &&
+                       request.resource.data.cycle == ascaCycle());
+      allow update: if isAscaAdmin() ||
+                      (isSurveillant() && resource.data.role in ['admin_classe', 'eleve'] &&
+                       resource.data.cycle == ascaCycle() &&
+                       request.resource.data.role == resource.data.role &&
+                       request.resource.data.cycle == resource.data.cycle);
+      allow delete: if isAscaAdmin();
     }
 
     // Classes et cycles : lecture pour les comptes ASCA actifs ; le surveillant modifie les classes de son cycle
@@ -755,37 +750,21 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // 11. User Roles (The most critical part)
-    // Un utilisateur lit SON profil ; le Super Administrateur lit tous les profils. Aucune écriture depuis le navigateur :
-    // les rôles ne sont attribués que par les Cloud Functions (impossible de s'attribuer un rôle ou des permissions).
+    // 11. Rôles des utilisateurs (la partie la plus sensible)
+    // Lecture : son propre profil, ou tous les profils pour le Super Administrateur.
+    // Création : Super Administrateur seul, uniquement pour un rôle applicatif ; JAMAIS un autre « superadmin » depuis l'application.
+    // Modification / suppression : Super Administrateur seul, avec garde-fous : on ne peut ni promouvoir quelqu'un « superadmin », ni
+    // rétrograder, désactiver ou supprimer un Super Administrateur (verrouillage accidentel) ; un Super Administrateur reste modifiable
+    // (nom, etc.). Le rôle d'un autre compte ne change que vers un rôle applicatif.
+    function appRole(r) { return r in ['administration', 'eleve', 'prof', 'asca']; }
     match /users/{userId} {
-      allow read: if isAuthenticated() && (request.auth.uid == userId || hasRole('superadmin'));
-      allow write: if false;
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    // 12. AUTHENTIFICATION CENTRALISÉE — registre des comptes et données de connexion
-    // Tout est écrit par les Cloud Functions ; le navigateur n'écrit JAMAIS ici.
-    //   comptes/{uid}       registre : identifiant, rôle, espace, nom, statut. Lu par son titulaire (même en attente de changement
-    //                       d'identifiants, pour afficher l'écran obligatoire), par le Super Administrateur (tous) et par le Super
-    //                       Administrateur ASCA (uniquement responsables de classe et surveillants).
-    //   identifiants, credentials, auth-attempts : INVISIBLES pour tous les clients (hachages de PIN, index, compteurs).
-    //   auth-journal        journal des opérations sensibles : lisible par le Super Administrateur seulement.
-    // ═══════════════════════════════════════════════════════════════════════
-    function isAscaSuperAdmin() { return isAscaActive() && ascaRole() == 'admin_asca'; }
-    match /comptes/{uid} {
-      allow read: if (request.auth != null && request.auth.uid == uid) ||
-                    hasRole('superadmin') ||
-                    (isAscaSuperAdmin() && resource.data.role in ['RESPONSABLE_CLASSE', 'SURVEILLANT']);
-      allow write: if false;
-    }
-    match /identifiants/{id} { allow read, write: if false; }
-    match /credentials/{uid} { allow read, write: if false; }
-    match /auth-attempts/{key} { allow read, write: if false; }
-    match /auth-journal/{docId} {
-      // Le Super Administrateur lit tout ; chacun lit l'historique de SON propre compte (connexions, changements de PIN…).
-      allow read: if hasRole('superadmin') || (isAuthenticated() && resource.data.targetUid == request.auth.uid);
-      allow write: if false;
+      allow read: if request.auth != null && (request.auth.uid == userId || isSuperAdmin());
+      allow create: if isSuperAdmin() && appRole(request.resource.data.get('role', ''));
+      allow update: if isSuperAdmin() && (
+                      resource.data.get('role', '') == 'superadmin'
+                        ? (request.resource.data.get('role', '') == 'superadmin' && request.resource.data.get('actif', true) == true)
+                        : (request.resource.data.get('role', '') == resource.data.get('role', '') || appRole(request.resource.data.get('role', ''))));
+      allow delete: if isSuperAdmin() && resource.data.get('role', '') != 'superadmin';
     }
   }
 }

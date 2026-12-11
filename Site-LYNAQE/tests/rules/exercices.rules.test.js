@@ -304,8 +304,8 @@ describe('Non-régression de l’existant', () => {
     await assertFails(setDoc(doc(as('profA'), 'config/site'), { nom: 'x' }));
     await assertFails(setDoc(doc(as('profA'), 'users/profA'), { role: 'superadmin' }));
   });
-  it('aucun compte professeur ne se crée depuis le navigateur (Cloud Functions seulement)', async () => {
-    await assertFails(setDoc(doc(as('su'), 'users/profC'), { role: 'prof', nom: 'M. Diop' }));
+  it('un compte professeur ne se crée que par le Super Administrateur (jamais par un autre rôle, ni par soi-même)', async () => {
+    await assertSucceeds(setDoc(doc(as('su'), 'users/profC'), { role: 'prof', actif: true, nom: 'M. Diop' }));
     await assertFails(setDoc(doc(as('prov'), 'users/profD'), { role: 'prof', nom: 'X' }));
     await assertFails(setDoc(doc(as('sTS1'), 'users/sTS1'), { role: 'prof', nom: 'X' }));
   });

@@ -2,12 +2,12 @@ rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
 
-    // Session valide : jeton + compte actif + version de session à jour (même contrôle que firestore.rules → une désactivation prend effet tout de suite).
+    // Session valide : compte Firebase connecté ET profil users/{uid} actif (même contrôle que firestore.rules → une désactivation prend
+    // effet tout de suite). Champ « actif » absent = actif (profils antérieurs). Un compte Firebase sans profil (inscription publique) n'a aucun droit.
     function sessionOk() {
-      return request.auth != null && request.auth.token.get('pc', false) != true &&
-             firestore.exists(/databases/(default)/documents/comptes/$(request.auth.uid)) &&
-             firestore.get(/databases/(default)/documents/comptes/$(request.auth.uid)).data.actif == true &&
-             firestore.get(/databases/(default)/documents/comptes/$(request.auth.uid)).data.securityVersion == request.auth.token.get('sv', -1);
+      return request.auth != null &&
+             firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+             firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('actif', true) == true;
     }
 
     // Rôles autorisés à gérer le contenu (mêmes rôles que firestore.rules)
