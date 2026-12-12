@@ -40,7 +40,7 @@ export const SCENES: SceneMeta[] = [
   },
   {
     id: 'admin', n: '08', label: 'Administration',
-    notes: "Trois temps : les comptes existants, les 16 panneaux du Super Admin, puis les panneaux des 5 autres espaces. Tout est simulé avec des données fictives ; les identifiants et noms réels ne sont pas affichés. Préciser qu'un profil élève est rattaché à un compte Firebase Authentication créé séparément.",
+    notes: "Trois temps : les comptes existants, les 20 panneaux du Super Admin, puis les panneaux des 5 autres espaces. Tout est simulé avec des données fictives ; les identifiants et noms réels ne sont pas affichés. Préciser qu'un profil élève est rattaché à un compte Firebase Authentication créé séparément.",
   },
   {
     id: 'communaute', n: '09', label: 'Communauté',
@@ -85,7 +85,7 @@ export const RUBRIQUES: Rubrique[] = [
   { id: 'lecon', title: 'Leçon de vie', kind: 'public', line: 'Chaque lundi, un élève partage une leçon de vie devant toute la communauté scolaire.', img: 'encadrants', alt: 'Encadrants et élèves réunis', bullets: ['Citoyenneté', 'Respect', 'Résilience', 'Solidarité', 'Discipline'] },
   { id: 'asca', title: 'ASCA', kind: 'public', line: 'Chaque semaine, une classe prend en charge l’entretien des locaux pédagogiques.', img: 'visite-ministere', alt: 'Élèves en rang lors d’une visite', bullets: ['Classe à l’honneur', 'Rapport de la semaine en PDF', 'Archives'] },
   { id: 'journal', title: 'Journal scolaire', kind: 'public', line: 'Les élèves reporters du LYNAQE vous informent.', img: 'arrivee-secondes', alt: 'Arrivée des élèves de seconde dans la cour', bullets: ['Numéros publiés', 'Actualités du journal'] },
-  { id: 'militaire', title: 'Militaire', kind: 'public', line: 'Encadrement, discipline et sécurité : la composante militaire du lycée.', img: 'defilants', alt: 'Défilé lors d’une cérémonie', bullets: ['Activités & programmes', 'Agenda militaire', 'Corps militaire'] },
+  { id: 'militaire', title: 'Militaire', kind: 'public', line: 'Encadrement, discipline et sécurité : la composante militaire du lycée.', img: 'defilants', alt: 'Défilé lors d’une cérémonie', bullets: ['Organigramme et commandement', 'Chants militaires', 'Traditions et valeurs', 'Cérémonies et événements', 'Galerie militaire'] },
   { id: 'contacts', title: 'Contacts', kind: 'public', line: 'Joindre l’établissement et trouver une réponse.', img: 'campage', alt: 'Rassemblement des élèves sur le campus', bullets: ['Coordonnées', 'Plan d’accès', 'Formulaire de contact', 'FAQ'] },
   { id: 'galerie', title: 'Galerie', kind: 'eleve', line: 'La mémoire collective du lycée, en albums photo.', img: 'interclasse', alt: 'Équipe lors d’un tournoi interclasses', bullets: ['Albums photo', 'Filtres thématiques', 'Visionneuse plein écran'] },
   { id: 'gtd', title: 'GTD', kind: 'eleve', line: 'Chaque élève retrouve le groupe dont il est membre.', img: 'randonnee', alt: 'Élèves en randonnée', bullets: ['Mon groupe', 'Emploi du temps', 'Rapports'] },
@@ -136,7 +136,7 @@ export const SOLUTIONS: Solution[] = [
   { id: 'militaire', letter: 'H', title: 'Espace militaire', where: 'Public',
     probleme: 'La composante militaire du lycée est mal connue du public.',
     solution: 'La présenter simplement et fidèlement.',
-    fonction: 'Activités et programmes, agenda militaire, effectifs-clés, organigramme du corps militaire (encadrement, discipline, sécurité).',
+    fonction: 'Un tableau de bord à six rubriques : organigramme du corps militaire (recherche d’un membre, fiche détaillée), présentation du commandement, chants militaires (paroles et enregistrement), traditions et valeurs, cérémonies et événements (à venir et passés) et galerie militaire. Les activités, programmes, agenda et effectifs-clés restent affichés. Seuls les contenus publiés par l’administration sont visibles.',
     benefice: 'Mieux comprendre l’encadrement du lycée.' },
   { id: 'contacts', letter: 'I', title: 'Contacts', where: 'Public',
     probleme: 'Il faut pouvoir joindre l’établissement facilement.',
@@ -172,6 +172,7 @@ export const ADMIN_ROLES: Record<RoleId, AdminRole> = {
       { id: 'eleves-manage', lbl: 'Élèves' }, { id: 'gtd-manage', lbl: 'Gérer les GTD' }, { id: 'messages', lbl: 'Messages accueil' },
       { id: 'palmares-admin', lbl: 'Palmarès' }, { id: 'journal-admin', lbl: 'Journal scolaire' }, { id: 'gosco-admin', lbl: 'GOSCO' },
       { id: 'faq-admin', lbl: 'FAQ' }, { id: 'militaire-admin', lbl: 'Militaire' }, { id: 'militaire-corps-admin', lbl: 'Corps militaire' },
+      { id: 'mil-chants', lbl: 'Chants militaires' }, { id: 'mil-valeurs', lbl: 'Traditions et valeurs' }, { id: 'mil-events', lbl: 'Cérémonies militaires' }, { id: 'mil-photos', lbl: 'Galerie militaire' },
       { id: 'boite-admin', lbl: 'Boîte à idées' }, { id: 'idees-list', lbl: 'Idées reçues' }, { id: 'contacts-list', lbl: 'Messages de contact' },
       { id: 'join-requests-admin', lbl: 'Demandes d’adhésion' },
     ],
@@ -204,10 +205,10 @@ export type AdminStep = { role: RoleId | 'login' | 'comptes'; panel?: string; gr
 /** Partie A — accès et comptes */
 export const ADMIN_STEPS_A: AdminStep[] = [
   { role: 'login', group: 'Accès', title: 'Connexion sécurisée', text: 'L’administration se connecte par e-mail et mot de passe (Firebase Authentication). L’écran propose des raccourcis par rôle qui pré-remplissent l’identifiant ; le mot de passe reste à saisir. Trois échecs verrouillent l’accès 30 secondes.' },
-  { role: 'comptes', group: 'Accès', title: 'Les comptes existants', text: 'Six types de comptes d’administration existent, chacun avec ses propres panneaux : Super Admin (16), Proviseur (3), Galerie (3), ASCA (2), Leçon (2) et GTD (2, un compte par groupe). Le compte élève de la scène précédente en est un septième.' },
+  { role: 'comptes', group: 'Accès', title: 'Les comptes existants', text: 'Six types de comptes d’administration existent, chacun avec ses propres panneaux : Super Admin (20), Proviseur (3), Galerie (3), ASCA (2), Leçon (2) et GTD (2, un compte par groupe). Le compte élève de la scène précédente en est un septième.' },
 ]
 
-/** Partie B — les 16 panneaux de l'espace Super Admin */
+/** Partie B — les 20 panneaux de l'espace Super Admin */
 const SA = 'Espace Super Admin'
 export const ADMIN_STEPS_B: AdminStep[] = [
   { role: 'superadmin', panel: 'overview', group: SA, title: 'Vue d’ensemble', text: 'Tableau de bord : compteurs de contenu (leçons, albums, ASCA, GTD, palmarès, journal) et accès rapides vers Palmarès, Journal, Boîte à idées et GTD.' },
@@ -221,7 +222,11 @@ export const ADMIN_STEPS_B: AdminStep[] = [
   { role: 'superadmin', panel: 'gosco-admin', group: SA, title: 'GOSCO', text: 'Membres élus (rôle, classe, compte élève lié en option), projets et actualités. Lier un compte donne à l’élève l’accès à la messagerie du GOSCO.' },
   { role: 'superadmin', panel: 'faq-admin', group: SA, title: 'FAQ', text: 'Les questions fréquentes de la page Contacts : ajout et suppression.' },
   { role: 'superadmin', panel: 'militaire-admin', group: SA, title: 'Militaire', text: 'Page Militaire : les trois chiffres (chefs de classe, militaires en retraite, gendarmes en activité) et l’agenda militaire.' },
-  { role: 'superadmin', panel: 'militaire-corps-admin', group: SA, title: 'Corps militaire', text: 'Organigramme du corps militaire : nom, grade, rôle, description, groupe, badge, couleur, ordre d’affichage et photo.' },
+  { role: 'superadmin', panel: 'militaire-corps-admin', group: SA, title: 'Corps militaire', text: 'Organigramme et présentation du commandement : nom, grade, fonction, biographie, groupe, badge, couleur, ordre d’affichage et photo. Chaque membre peut être modifié ; sans photo, ses initiales s’affichent.' },
+  { role: 'superadmin', panel: 'mil-chants', group: SA, title: 'Chants militaires', text: 'Titre, catégorie, description, paroles saisies ou importées depuis un fichier texte, enregistrement audio et document associé. Brouillon ou publié, aperçu avant publication, modification, suppression avec confirmation. Le public ne voit que les chants publiés.' },
+  { role: 'superadmin', panel: 'mil-valeurs', group: SA, title: 'Traditions et valeurs', text: 'Traditions, valeurs et principes : titre, type, texte en paragraphes, citation et illustration facultatives. Publication, dépublication, modification et suppression. Rien n’est affiché tant que rien n’est publié.' },
+  { role: 'superadmin', panel: 'mil-events', group: SA, title: 'Cérémonies militaires', text: 'Titre, date, heure facultative, lieu, description et affiche facultative. Le site classe lui-même les événements en « à venir » et « passés ».' },
+  { role: 'superadmin', panel: 'mil-photos', group: SA, title: 'Galerie militaire', text: 'Photos ajoutées par adresse ou par téléversement (lorsque le stockage de fichiers est activé ; plusieurs à la fois, réduites automatiquement), avec légende, album et date. Publication, dépublication, modification, suppression avec confirmation.' },
   { role: 'superadmin', panel: 'boite-admin', group: SA, title: 'Boîte à idées', text: 'Ouvrir ou fermer la boîte à idées, réservée aux élèves connectés.' },
   { role: 'superadmin', panel: 'idees-list', group: SA, title: 'Idées reçues', text: 'Les suggestions des élèves : date, classe, catégorie et texte.' },
   { role: 'superadmin', panel: 'contacts-list', group: SA, title: 'Messages de contact', text: 'Les messages du formulaire de contact : marquer lu ou non lu, supprimer ; les messages non lus sont signalés.' },

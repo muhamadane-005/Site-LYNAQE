@@ -6,7 +6,7 @@ const renderOf = (steps: AdminStep[]) => (i: number) => <SimAdmin role={steps[i]
 
 /**
  * SCÈNE 08 — L'ADMINISTRATION ET LA GESTION (simulation fidèle, données fictives)
- * Trois temps : A) accès et comptes existants · B) les 16 panneaux du Super Admin · C) les panneaux des 5 autres espaces.
+ * Trois temps : A) accès et comptes existants · B) les 20 panneaux du Super Admin · C) les panneaux des 5 autres espaces.
  */
 export default function Scene08() {
   return (
@@ -20,7 +20,7 @@ export default function Scene08() {
       />
       <StepsScene
         id="admin-super" n="08" label="Espace Super Admin"
-        title={<>Le Super Admin : <span className="copper-text">16 panneaux</span> pour tout le site.</>}
+        title={<>Le Super Admin : <span className="copper-text">20 panneaux</span> pour tout le site.</>}
         intro="Chaque panneau du menu, reconstitué avec ses vrais champs, colonnes et boutons."
         steps={ADMIN_STEPS_B} frameTitle="espace Super Admin" tint="from-navy-900 to-navy-800"
         compact vhPerStep={44} collapsible render={renderOf(ADMIN_STEPS_B)}

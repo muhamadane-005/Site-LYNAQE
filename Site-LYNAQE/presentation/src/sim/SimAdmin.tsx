@@ -189,7 +189,7 @@ function Workspace({ roleId, panel }: { roleId: RoleId; panel?: string }) {
   const def = PANELS[active]
   const listRef = useRef<HTMLUListElement>(null)
 
-  // Garde l'entrée de menu active visible quand la liste est longue (16 entrées pour le Super Admin)
+  // Garde l'entrée de menu active visible quand la liste est longue (20 entrées pour le Super Admin)
   useEffect(() => {
     const ul = listRef.current
     const el = ul?.querySelector<HTMLElement>('[data-active="true"]')

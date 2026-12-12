@@ -137,11 +137,48 @@ export const PANELS: Record<string, PanelDef> = {
   },
 
   'militaire-corps-admin': {
-    title: 'Corps militaire', sub: '00 membre(s) — organigramme de la page Militaire',
+    title: 'Corps militaire', sub: '00 membre(s) — alimente l’organigramme et la présentation du commandement',
     blocks: [
-      { k: 'table', head: ['Nom', 'Grade', 'Groupe', 'Ordre', ''], rows: [['Membre démo', 'Grade démo', 'Autorité suprême', '1', '🗑'], ['Membre démo', 'Grade démo', 'Brigade 1er cycle', '2', '🗑']] },
+      { k: 'table', head: ['Nom', 'Grade', 'Groupe', 'Ordre', ''], rows: [['Membre démo', 'Grade démo', 'Autorité suprême', '1', '✎ 🗑'], ['Membre démo', 'Grade démo', 'Brigade 1er cycle', '2', '✎ 🗑']] },
       { k: 'sec', text: 'Ajouter un membre' },
-      { k: 'form', rows: [['Nom complet|…', 'Grade|…'], ['Rôle / fonction|…'], ['Groupe (position dans l’organigramme)|Autorité suprême ▾', 'Badge affiché|Ex : 1er Cycle…'], ['Couleur du badge|Or ▾', 'Ordre d’affichage|1'], ['Photo (chemin ou URL)|assets/img/…']], btn: 'Ajouter', tone: 'kaki' },
+      { k: 'form', rows: [['Nom complet *|…', 'Grade|…'], ['Fonction|…'], ['Présentation / biographie|Facultatif'], ['Groupe (position dans l’organigramme)|Autorité suprême ▾', 'Badge affiché|Ex : 1er Cycle…'], ['Couleur du badge|Or ▾', 'Ordre d’affichage|1'], ['Photo officielle|https://… ou assets/img/…']], btn: 'Ajouter', tone: 'kaki' },
+    ],
+  },
+
+  'mil-chants': {
+    title: 'Chants militaires', sub: '00 élément(s) — 00 publié(s), 00 brouillon(s). La page publique n’affiche que les éléments publiés.',
+    blocks: [
+      { k: 'table', head: ['Titre', 'Détail', 'Statut', ''], rows: [['Chant démo', 'Catégorie démo', '● Publié', 'Dépublier ✎ 🗑'], ['Chant démo', '—', '○ Brouillon', 'Publier ✎ 🗑']] },
+      { k: 'sec', text: 'Ajouter' },
+      { k: 'form', rows: [['Titre *|Ex : Le chant de la Brigade', 'Catégorie|Ex : Marche, Hymne'], ['Description|Courte présentation (facultatif)'], ['Paroles|Une ligne par vers, une ligne vide entre les couplets'], ['Enregistrement audio|https://… ou assets/audio/…'], ['Document associé (téléchargement)|https://… (PDF, texte…)'], ['Ordre d’affichage|1']], btn: 'Publier', tone: 'kaki' },
+      { k: 'alert', tone: 'info', text: 'Aperçu avant publication, enregistrement en brouillon, import des paroles depuis un fichier texte.' },
+    ],
+  },
+
+  'mil-valeurs': {
+    title: 'Traditions et valeurs', sub: '00 élément(s) — 00 publié(s), 00 brouillon(s). La page publique n’affiche que les éléments publiés.',
+    blocks: [
+      { k: 'table', head: ['Titre', 'Détail', 'Statut', ''], rows: [['Élément démo', 'Valeur', '● Publié', 'Dépublier ✎ 🗑'], ['Élément démo', 'Tradition', '○ Brouillon', 'Publier ✎ 🗑']] },
+      { k: 'sec', text: 'Ajouter' },
+      { k: 'form', rows: [['Titre *|…', 'Type|Valeur ▾'], ['Contenu|Séparez les paragraphes par une ligne vide'], ['Citation (facultatif)|…', 'Auteur de la citation|…'], ['Illustration (facultatif)|https://… ou assets/img/…'], ['Ordre d’affichage|1']], btn: 'Publier', tone: 'kaki' },
+    ],
+  },
+
+  'mil-events': {
+    title: 'Cérémonies et événements', sub: '00 élément(s) — 00 publié(s), 00 brouillon(s). La page publique n’affiche que les éléments publiés.',
+    blocks: [
+      { k: 'table', head: ['Titre', 'Détail', 'Statut', ''], rows: [['Événement démo', 'JJ/MM/AAAA HH:MM', '● Publié', 'Dépublier ✎ 🗑'], ['Événement démo', 'JJ/MM/AAAA', '○ Brouillon', 'Publier ✎ 🗑']] },
+      { k: 'sec', text: 'Ajouter' },
+      { k: 'form', rows: [['Titre *|…'], ['Date *|JJ/MM/AAAA', 'Heure (facultatif)|HH:MM'], ['Lieu|…'], ['Description|…'], ['Affiche ou photo (facultatif)|https://… ou assets/img/…']], btn: 'Publier', tone: 'kaki' },
+    ],
+  },
+
+  'mil-photos': {
+    title: 'Galerie militaire', sub: '00 élément(s) — 00 publié(s), 00 brouillon(s). La page publique n’affiche que les éléments publiés.',
+    blocks: [
+      { k: 'table', head: ['Photo', 'Détail', 'Statut', ''], rows: [['Légende démo · Album démo', 'Date démo', '● Publié', 'Dépublier ✎ 🗑'], ['Photo sans légende', '—', '○ Brouillon', 'Publier ✎ 🗑']] },
+      { k: 'sec', text: 'Ajouter' },
+      { k: 'form', rows: [['Photo *|https://… ou assets/img/…'], ['Légende|…', 'Album|…'], ['Date ou contexte|…', 'Ordre d’affichage|1']], btn: 'Publier', tone: 'kaki' },
     ],
   },
 
