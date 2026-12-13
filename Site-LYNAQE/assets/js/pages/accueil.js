@@ -5,6 +5,10 @@ function renderAccueil() {
   document.getElementById('pub-pmsg').textContent = DB.proviseur.msg  || '—';
   document.getElementById('pub-cnom').textContent = DB.commandant.nom || '—';
   document.getElementById('pub-cmsg').textContent = DB.commandant.msg || '—';
+  /* Signature discrète sous chaque message : le nom déjà enregistré (aucune donnée ajoutée) */
+  var cs = document.getElementById('pub-csig'), ps = document.getElementById('pub-psig');
+  if (cs) cs.textContent = DB.commandant.nom || '';
+  if (ps) ps.textContent = DB.proviseur.nom  || '';
   /* Chiffres clés — texte libre, modifiable par le Super Admin (config/stats) */
   document.getElementById('st-bac').textContent = DB.stats.bac || 'À définir';
   document.getElementById('st-elv').textContent = DB.stats.elv || 'À définir';

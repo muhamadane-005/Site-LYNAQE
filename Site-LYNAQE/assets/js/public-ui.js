@@ -88,7 +88,7 @@
   /* ───────── 2. Apparition au scroll ───────── */
   var TARGETS = '#mode-public .stitle, #mode-public .pgrid .pg, #mode-public .scard, #mode-public .palm-grid > *, #mode-public .journal-grid > *, ' +
     '#mode-public .jactu-feed > *, #mode-public .cbox, #mode-public .cform, #mode-public .mil-grid > *, #mode-public .mil-stat, ' +
-    '#mode-public .mcard-dir, #mode-public .orgp, #mode-public #lecon-pub > *, #mode-public #faq-pub > *';
+    '#mode-public .dirx-card, #mode-public .dirx-msg, #mode-public .team-head, #mode-public .team-viewport, #mode-public #lecon-pub > *, #mode-public #faq-pub > *';
   var io = null;
   function getIO() {
     if (io || !('IntersectionObserver' in window)) return io;
@@ -100,7 +100,7 @@
   function puScan() {
     if (reduced) return;
     var obs = getIO(); if (!obs) return;
-    document.querySelectorAll(TARGETS + ', #mode-public .orgp-branch, #mode-public .orgp-root').forEach(function(el, i) {
+    document.querySelectorAll(TARGETS).forEach(function(el, i) {
       if (el.dataset.puDone || el.classList.contains('reveal') || el.classList.contains('rl') || el.classList.contains('rr')) return;
       el.dataset.puDone = '1';
       el.classList.add('pu-r');

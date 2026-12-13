@@ -129,7 +129,7 @@ body:has(> #mode-public:not([style*="none"])) ::-webkit-scrollbar-thumb { backgr
 }
 
 /* Focus clavier : contour vert foncé bien visible sur fond clair et sur fond vert */
-#mode-public :is(a, button, [tabindex], input, select, textarea, .ni, .fbtn, .orgp-node, .mdash-tile):focus-visible,
+#mode-public :is(a, button, [tabindex], input, select, textarea, .ni, .fbtn, .mdash-tile):focus-visible,
 body:has(> #mode-public:not([style*="none"])) #topbar :is(button, a, .logo-wrap):focus-visible {
   outline: 3px solid var(--kt-ink); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(255,255,255,.85);
 }
@@ -176,87 +176,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
   #mode-public #nav .nav-menu .ni.active i { background: var(--kt-yellow); color: var(--kt-ink); }
   #mode-public .nav-backdrop { background: rgba(20,60,48,.5); }
 }
-
-/* ═════════════════ 4. Héros de l'accueil (le « slider ») ═════════════════
-   Fond vert, grande forme organique, anneaux pointillés, pastilles d'icônes qui flottent ; l'image de la diapositive
-   (config/site.slides) est découpée dans une forme organique à droite. Les diapositives restent générées par renderSlider(). */
-#mode-public #slider {
-  background: var(--kt-green); height: clamp(470px, 52vw, 640px); isolation: isolate; overflow: hidden;
-}
-#mode-public #slider::before {                                    /* grande forme organique (modèle) */
-  content: ''; position: absolute; z-index: 0; right: -9%; bottom: -34%; width: 66%; aspect-ratio: 1 / 1;
-  background: var(--kt-green-m); border-radius: var(--kt-blob);
-}
-#mode-public #slider::after {                                     /* anneau pointillé (modèle) */
-  content: ''; position: absolute; z-index: 0; right: 7%; top: 9%; width: min(46vw, 560px); aspect-ratio: 1 / 1;
-  border: 3px dashed rgba(255,255,255,.5); border-radius: 50%; pointer-events: none;
-}
-#mode-public .kt-orb {                                            /* pastilles d'icônes colorées (modèle) */
-  position: absolute; z-index: 2; width: clamp(46px, 5.2vw, 66px); height: clamp(46px, 5.2vw, 66px); border-radius: 50%; display: grid; place-items: center;
-  color: #fff; font-size: clamp(1.1rem, 2vw, 1.5rem); border: 4px solid #fff; box-shadow: 0 6px 18px rgba(0,50,36,.28); pointer-events: none;
-}
-#mode-public .kt-orb-1 { background: var(--kt-yellow); color: var(--kt-ink); right: 5%; top: 26%; }
-#mode-public .kt-orb-2 { background: var(--kt-blue); right: 3%; top: 56%; }
-#mode-public .kt-orb-3 { background: var(--kt-coral); right: 38%; bottom: 8%; }
-#mode-public .kt-dot { position: absolute; z-index: 0; border-radius: 50%; background: rgba(255,255,255,.22); pointer-events: none; }
-#mode-public .kt-dot-1 { width: 14px; height: 14px; left: 42%; top: 15%; }
-#mode-public .kt-dot-2 { width: 26px; height: 26px; right: 4%; top: 6%; }
-#mode-public .kt-dot-3 { width: 18px; height: 18px; left: 5%; bottom: 14%; }
-
-#mode-public .slide.active {
-  align-items: flex-start; justify-content: center; text-align: left; z-index: 1;
-  padding: clamp(28px, 5vw, 70px) clamp(20px, 8vw, 128px);
-}
-#mode-public .s-bg {
-  inset: auto; right: clamp(2%, 5vw, 8%); bottom: 0; width: min(46%, 560px); height: 88%; z-index: 1;
-  background-size: cover; background-position: center top; filter: none; transform: none; animation: none;
-  border-radius: 48% 52% 0 0 / 34% 38% 0 0; box-shadow: 0 -6px 0 rgba(255,255,255,.12);
-}
-#mode-public .s-ov { display: none; }
-#mode-public .sc { z-index: 2; max-width: min(580px, 54%); }
-#mode-public .s-lbl {
-  background: var(--kt-yellow); color: var(--kt-ink); font-family: var(--kt-font-text); font-weight: 700; letter-spacing: .08em;
-  border-radius: var(--kt-r-btn); padding: 7px 18px; box-shadow: none; margin-bottom: 18px; font-size: .78rem;
-}
-#mode-public .s-tit {
-  font-family: var(--kt-font-title); font-weight: 800; color: #fff; text-shadow: none; letter-spacing: -.01em; line-height: 1.08;
-  font-size: clamp(2.1rem, 5.2vw, 3.9rem); margin-bottom: 0;
-}
-#mode-public .s-tit::after { content: ''; display: block; width: 64px; height: 8px; margin: 22px 0 20px; background: var(--kt-sep-w) no-repeat left center / contain; }
-#mode-public .s-sub { color: rgba(255,255,255,.96); font-size: clamp(1rem, 1.9vw, 1.2rem); line-height: 1.65; max-width: 520px; margin: 0; }
-#mode-public .sdots { bottom: 18px; left: clamp(20px, 8vw, 128px); transform: none; }
-#mode-public .dot { background: rgba(255,255,255,.45); width: 9px; height: 9px; }
-#mode-public .dot.active { background: var(--kt-yellow); width: 30px; }
-#mode-public .sarr { background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.6); backdrop-filter: none; color: #fff; z-index: 3; }
-#mode-public .sarr:hover { background: var(--kt-yellow); border-color: var(--kt-yellow); color: var(--kt-ink); }
-
-@media (prefers-reduced-motion: no-preference) {
-  #mode-public .kt-orb-1 { animation: kt-float 5.5s ease-in-out infinite; }
-  #mode-public .kt-orb-2 { animation: kt-float 6.5s ease-in-out -1.5s infinite; }
-  #mode-public .kt-orb-3 { animation: kt-float 6s ease-in-out -3s infinite; }
-  #mode-public #slider::after { animation: kt-spin 90s linear infinite; }
-  #mode-public .slide.active .sc { animation: kt-rise .7s var(--kt-ease) both; }
-  #mode-public .slide.active .s-bg { animation: kt-pop .8s var(--kt-ease) both; }
-}
-@keyframes kt-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-@keyframes kt-spin  { to { transform: rotate(360deg); } }
-@keyframes kt-rise  { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-@keyframes kt-pop   { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
-
-@media (max-width: 820px) {
-  #mode-public #slider { height: auto; min-height: 600px; }
-  #mode-public #slider::before { width: 130%; right: -35%; bottom: -26%; }
-  #mode-public #slider::after { width: 82vw; right: -18vw; top: auto; bottom: 2%; }
-  #mode-public .slide.active { min-height: 600px; height: auto; padding: 30px 22px 250px; }
-  #mode-public .sc { max-width: 100%; }
-  #mode-public .s-bg { left: 12%; right: 12%; width: auto; height: 210px; bottom: 36px; border-radius: 38% 62% 44% 56% / 58% 44% 56% 42%; }
-  #mode-public .sdots { left: 22px; bottom: 12px; }
-  #mode-public .sarr { display: none; }
-  #mode-public .kt-orb-1 { right: 6%; top: auto; bottom: 232px; }
-  #mode-public .kt-orb-2 { right: auto; left: 5%; top: auto; bottom: 90px; }
-  #mode-public .kt-orb-3 { display: none; }
-}
-@media (max-width: 480px) { #mode-public #slider, #mode-public .slide.active { min-height: 580px; } }
 
 /* ═════════════════ 5. En-têtes des pages intérieures (Palmarès, Leçon, Journal, Militaire, Contacts) ═════════════════ */
 #mode-public .ph {
@@ -305,11 +224,11 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 #mode-public .sec > .stitle:first-child { margin-top: 0; }
 
 /* Boutons en pilule (modèle) */
-#mode-public .fbtn, #mode-public .orgp-btn, #mode-public .mp-btn {
+#mode-public .fbtn, #mode-public .mp-btn {
   font-family: var(--kt-font-text); font-weight: 500; font-size: .95rem; color: var(--kt-title); background: #fff; border: 2px solid var(--kt-line);
   border-radius: var(--kt-r-btn); padding: 10px 22px; min-height: 44px; transition: background .2s ease-in, color .2s ease-in, border-color .2s ease-in, box-shadow .2s ease-in, transform .2s ease-in;
 }
-#mode-public .fbtn:hover, #mode-public .orgp-btn:hover, #mode-public .mp-btn:hover { border-color: var(--kt-green-l); color: var(--kt-green-d); background: var(--kt-green-xl); transform: translateY(-1px); }
+#mode-public .fbtn:hover, #mode-public .mp-btn:hover { border-color: var(--kt-green-l); color: var(--kt-green-d); background: var(--kt-green-xl); transform: translateY(-1px); }
 #mode-public .fbtn.active { background: var(--kt-yellow); border-color: var(--kt-yellow); color: var(--kt-ink); font-weight: 700; box-shadow: 0 6px 16px rgba(246,180,7,.34); }
 #mode-public .filters, #mode-public .palm-filters { gap: 10px; margin-bottom: 28px; }
 #mode-public :is(.bsubmit, .bi-submit, .jbtn, .pdfbtn) {
@@ -326,21 +245,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 #mode-public .pg-ov { opacity: 1; background: linear-gradient(to top, rgba(14,70,54,.82), transparent 55%); align-items: flex-end; padding: 14px 16px; border-radius: inherit; }
 #mode-public .pg-lbl { font-family: var(--kt-font-title); font-weight: 800; font-size: .95rem; letter-spacing: 0; background: var(--kt-yellow); color: var(--kt-ink); padding: 5px 14px; border-radius: var(--kt-r-btn); }
 
-#mode-public .dir-messages { gap: clamp(18px, 3vw, 30px); }
-#mode-public .mcard-dir {
-  background: #fff; border: 1px solid var(--kt-line); border-radius: var(--kt-r-card); box-shadow: var(--kt-shadow); overflow: hidden;
-  transition: transform .35s var(--kt-ease), box-shadow .35s var(--kt-ease);
-}
-#mode-public .mcard-dir:hover { transform: translateY(-4px); box-shadow: var(--kt-shadow-h); }
-#mode-public .mcard-dir::before { background: var(--kt-green-l); }
-#mode-public .mcard-dir.prov-dir::before { background: var(--kt-yellow); }
-#mode-public .mcard-dir.photo-left .mav-panel, #mode-public .mcard-dir.photo-right .mav-panel { border: 0; }
-#mode-public .mav-overlay { background: linear-gradient(to top, rgba(14,70,54,.92), rgba(14,70,54,0)); }
-#mode-public .mav-name { color: #fff; font-family: var(--kt-font-title); font-weight: 800; font-size: .95rem; }
-#mode-public .mav-role { color: var(--kt-yellow); font-weight: 700; }
-#mode-public .mtxt { color: var(--kt-text); font-size: 1rem; line-height: 1.8; border-left-color: var(--kt-green-l); }
-#mode-public .mcard-dir.prov-dir .mtxt { border-left-color: var(--kt-yellow); }
-
 #mode-public .sgrid { gap: clamp(14px, 2.4vw, 24px); }
 #mode-public .scard { border-radius: var(--kt-r-card); background: var(--kt-green); border: 0; box-shadow: var(--kt-shadow); overflow: hidden; }
 #mode-public .scard:hover { transform: translateY(-6px); box-shadow: var(--kt-shadow-h); }
@@ -353,7 +257,7 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 #mode-public .scard:nth-child(2) .snum, #mode-public .scard:nth-child(2) .slb { color: var(--kt-ink); -webkit-text-fill-color: var(--kt-ink); }
 
 /* ═════════════════ 8. Cartes de contenu (Palmarès, Leçons, Journal, Militaire, Contacts, FAQ) ═════════════════ */
-#mode-public :is(.lcard, .palm-card, .jcard, .jactu-feed, .actu-feed, .mil-card, .mcard2, .prjcard, .cbox, .cform, .faq-item, .mil-stat, .card-authority, .card-medium, .card-chef, .card-vacant, .orgp-card, .orgp-root, .mdash-side, .mdash-main, .mp-card) {
+#mode-public :is(.lcard, .palm-card, .jcard, .jactu-feed, .actu-feed, .mil-card, .mcard2, .prjcard, .cbox, .cform, .faq-item, .mil-stat, .card-authority, .card-medium, .card-chef, .card-vacant, .mdash-side, .mdash-main, .mp-card) {
   background: #fff; border-color: var(--kt-line); box-shadow: var(--kt-shadow);
 }
 #mode-public :is(.lcard, .palm-card, .jcard, .mil-card, .mcard2, .prjcard, .cbox, .cform, .mil-stat, .jactu-feed, .actu-feed) { border-radius: var(--kt-r-card); }
@@ -480,28 +384,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 #mode-public .tag-retraite, #mode-public .tag-gendarme { border-radius: var(--kt-r-btn); font-weight: 700; }
 #mode-public .tree-line, #mode-public .chapter-line, #mode-public .gline { background: var(--kt-green-l); opacity: .5; }
 
-/* ═════════════════ 10. Organigrammes de l'accueil ═════════════════ */
-#mode-public .orgs-intro { color: var(--kt-text); font-size: 1.05rem; }
-#mode-public .orgp-head h3 { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); font-size: clamp(1.4rem, 3vw, 1.9rem); }
-#mode-public .orgp-count { background: var(--kt-yellow); color: var(--kt-ink); border: 0; font-weight: 700; }
-#mode-public .orgp-root { border: 0; border-top: 6px solid var(--kt-yellow); border-radius: var(--kt-r-card); background: #fff; box-shadow: var(--kt-shadow); }
-#mode-public .orgp-root strong { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); }
-#mode-public .orgp-root span { color: var(--kt-muted); }
-#mode-public .orgp-root > i { color: var(--kt-green); }
-#mode-public .orgp-node { background: #fff; border: 2px solid var(--kt-line); border-left: 6px solid var(--kt-green-l); border-radius: var(--kt-r-sm); box-shadow: var(--kt-shadow); }
-#mode-public .orgp-node:hover { border-left-color: var(--kt-yellow); box-shadow: var(--kt-shadow-h); }
-#mode-public .orgp-node .oi { background: var(--kt-green); color: #fff; border: 0; border-radius: 50%; }
-#mode-public .orgp-node .ot { color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; }
-#mode-public .orgp-node .oq { background: var(--kt-yellow); color: var(--kt-ink); }
-#mode-public .orgp-node .oc { color: var(--kt-muted); }
-#mode-public .orgp-card { border: 1px solid var(--kt-line); border-radius: var(--kt-r-sm); box-shadow: var(--kt-shadow-xs); }
-#mode-public .orgp-card:hover { border-color: var(--kt-green-l); background: #fff; }
-#mode-public .orgp-photo { border: 3px solid var(--kt-green-l); background: var(--kt-green-xl); }
-#mode-public .orgp-card.is-placeholder .orgp-photo { border-color: #cfe0d9; }
-#mode-public .orgp-name { color: var(--kt-title); font-weight: 700; }
-#mode-public .orgp-role { color: var(--kt-green-d); font-weight: 700; }
-#mode-public .orgp-note { color: var(--kt-muted); }
-
 /* ═════════════════ 11. Partenaires et pied de page ═════════════════ */
 #mode-public .partners-section { background: var(--kt-bg-soft); border-top: 0; margin-top: clamp(30px, 5vw, 60px); }
 #mode-public .partners-eyebrow { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); border: 0; letter-spacing: 0; text-transform: none; font-size: clamp(1.4rem, 3.4vw, 2rem); padding: 0 0 22px; position: relative; display: block; }
@@ -547,7 +429,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
   #mode-public .mil-stat-l { font-size: .74rem; line-height: 1.3; }
   #mode-public .fbtn { padding: 10px 16px; font-size: .9rem; }
   #mode-public .stitle { font-size: 1.35rem; }
-  #mode-public .mcard-dir.photo-left, #mode-public .mcard-dir.photo-right { flex-direction: column; }
   #mode-public .lcard-inner { flex-direction: column; }
   #mode-public .lcard-img { width: 100%; height: 150px; }
   #mode-public .cform { padding: 18px 16px; }
