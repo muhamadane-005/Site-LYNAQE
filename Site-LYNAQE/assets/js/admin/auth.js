@@ -17,6 +17,7 @@ var BASE_ROLES = {
       { id: 'messages',            ico: 'fas fa-pen-to-square',  lbl: 'Messages accueil'   },
       { id: 'palmares-admin',      ico: 'fas fa-trophy',         lbl: 'Palmarès'           },
       { id: 'journal-admin',       ico: 'fas fa-newspaper',      lbl: 'Journal scolaire'   },
+      { id: 'lecons-admin',        ico: 'fas fa-book-open',      lbl: 'Gestion des Leçons de vie' },
       { id: 'gosco-admin',         ico: 'fas fa-university',     lbl: 'GOSCO'              },
       { id: 'faq-admin',           ico: 'fas fa-circle-question',lbl: 'FAQ'                },
       { id: 'militaire-admin',     ico: 'fas fa-shield-halved',  lbl: 'Militaire'          },

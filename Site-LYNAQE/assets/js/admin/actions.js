@@ -445,23 +445,7 @@ async function delJournalActu(i) {
   renderJournal(); openPanel('journal-admin', null);
 }
 
-/* ── Leçons ── */
-async function addLecon() {
-  var dt = gv('f-ldate'), th = gv('f-ltheme'), ti = gv('f-ltit'), el = gv('f-lelv'), cl = gv('f-lcls'), ex = gv('f-lexc');
-  var vi = gv('f-lvid') === '1', vu = gv('f-vurl');
-  if (!ti || !el) { toast2('❌ Titre et élève obligatoires', 'var(--red)'); return; }
-  if (vi && !vu)  { toast2('❌ URL de la vidéo manquante', 'var(--red)'); return; }
-  var data = { date: dt || new Date().toLocaleDateString('fr-FR'), theme: th, titre: ti, eleve: el, classe: cl, extrait: ex || ti, video: vi, videoUrl: vi ? vu : '', createdAt: firebase.firestore.FieldValue.serverTimestamp() };
-  var id = await fbAdd('lecons', data); if (!id) return;
-  data._id = id; DB.lecons.unshift(data);
-  renderLecons(); toast2('📖 Leçon publiée !'); openPanel('lecons-list', null);
-}
-async function delLecon(id) {
-  if (!confirmDel()) return;
-  var ok = await fbDel('lecons', id); if (!ok) return;
-  DB.lecons = DB.lecons.filter(function(l) { return l._id !== id; });
-  renderLecons(); openPanel('lecons-list', null);
-}
+/* ── Leçons de vie : voir assets/js/admin/lecons-admin.js (Gestion des Leçons de vie) ── */
 
 /* ── Albums ── */
 async function addAlbum() {

@@ -15,7 +15,9 @@ function openPanel(id, el) {
   currentPanelId = id;
   document.querySelectorAll('.sb-link').forEach(function(l) { l.classList.remove('active'); });
   if (el) el.classList.add('active');
+  if (typeof beforeOpenLeconsPanel === 'function') beforeOpenLeconsPanel(id);   // Gestion des Leçons de vie : mode d'affichage initial
   document.getElementById('adm-main').innerHTML = buildPanel(id);
+  if (typeof afterOpenLeconsPanel === 'function') afterOpenLeconsPanel(id);     // Gestion des Leçons de vie : rechargement de la collection
   if (typeof afterOpenExoPanel === 'function') afterOpenExoPanel(id);   // module « Exercices et devoirs » : chargement des données
   if (typeof afterOpenComptesPanel === 'function') afterOpenComptesPanel(id);
   if (typeof afterOpenMilPanel === 'function') afterOpenMilPanel(id);   // page Militaire : chargement des contenus   // comptes (identifiant + PIN) : chargement des données
@@ -41,6 +43,9 @@ function openPanel(id, el) {
 }
 
 function buildPanel(id) {
+
+  /* ── Gestion des Leçons de vie (Super Admin) — remplace les anciens panneaux lecons-list / lecons-new ── */
+  if (typeof buildLeconsPanel === 'function') { var _lp = buildLeconsPanel(id); if (_lp !== null && _lp !== undefined) return _lp; }
 
   /* ── Page Militaire : corps militaire, chants, traditions et valeurs, cérémonies, galerie militaire ── */
   if (typeof buildMilPanel === 'function') { var _mlp = buildMilPanel(id); if (_mlp !== null && _mlp !== undefined) return _mlp; }
@@ -352,24 +357,6 @@ function buildPanel(id) {
       '<div class="btn-row" style="margin-top:18px"><button class="btn-p" id="btn-publish-album" onclick="addAlbum()"><i class="fas fa-rocket"></i> Publier l\'album</button><button class="btn-s" onclick="openPanel(\'albums-list\',null)">Annuler</button></div></div>';
   }
 
-  /* ── Leçons ── */
-  if (id === 'lecons-list') {
-    return '<div class="p-title">Leçons publiées</div><div class="p-sub">' + DB.lecons.length + ' leçon(s)</div>' +
-      (DB.lecons.length
-        ? '<div class="p-tbl-wrap"><table class="p-tbl"><thead><tr><th>Date</th><th>Thème</th><th>Titre</th><th>Élève</th><th></th></tr></thead><tbody>' +
-          DB.lecons.map(function(l) { return '<tr><td>' + l.date + '</td><td><span class="bdg bdg-b">' + l.theme + '</span></td><td>' + l.titre.substring(0, 20) + '…</td><td>' + l.eleve + '</td><td><button class="btn-d" onclick="delLecon(\'' + l._id + '\')"><i class="fas fa-trash"></i></button></td></tr>'; }).join('') + '</tbody></table></div>'
-        : '<div class="p-alert pa-info">Aucune leçon.</div>');
-  }
-  if (id === 'lecons-new') {
-    return '<div class="p-title">Publier une leçon de vie</div><div class="p-form">' +
-      '<div class="pf-row"><div class="pf-fg"><label>Date</label><input id="f-ldate" placeholder="Ex: Lundi 28 avril 2025"></div><div class="pf-fg"><label>Thème</label><select id="f-ltheme"><option>Citoyenneté</option><option>Respect</option><option>Résilience</option><option>Solidarité</option><option>Discipline</option></select></div></div>' +
-      '<div class="pf-fg"><label>Titre de la leçon</label><input id="f-ltit" placeholder="Ex: L\'engagement civique…"></div>' +
-      '<div class="pf-row"><div class="pf-fg"><label>Élève</label><input id="f-lelv" placeholder="Prénom NOM"></div><div class="pf-fg"><label>Classe</label><input id="f-lcls" placeholder="Ex: Terminale S2"></div></div>' +
-      '<div class="pf-fg"><label>Extrait / résumé</label><textarea id="f-lexc" placeholder="Résumé de la leçon…"></textarea></div>' +
-      '<div class="pf-row"><div class="pf-fg"><label>Cette leçon a une vidéo ?</label><select id="f-lvid" onchange="toggleVideoUrl()"><option value="0">Non</option><option value="1">Oui</option></select></div><div class="pf-fg" id="f-vurl-wrap" style="display:none"><label>URL de la vidéo <span style="color:var(--red)">*</span></label><input id="f-vurl" placeholder="https://youtube.com/…"></div></div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addLecon()"><i class="fas fa-rocket"></i> Publier la leçon</button></div></div>';
-  }
-
   /* ── GTD rapports (responsable) ── */
   if (id === 'gtd-rapports-list') {
     var g = DB.gtdGroupes.find(function(x) { return x.id === cGtdId; });
@@ -567,11 +554,6 @@ function studentOptionsRaw() {
   }).join('');
 }
 
-function toggleVideoUrl() {
-  var v = gv('f-lvid') === '1';
-  var w = document.getElementById('f-vurl-wrap');
-  if (w) w.style.display = v ? 'block' : 'none';
-}
 
 function toggleSerieField() {
   var w = document.getElementById('f-eserie-wrap');

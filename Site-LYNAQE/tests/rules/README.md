@@ -10,6 +10,8 @@ Les règles Storage (`asca.storage.rules.test.js`) exigent l'émulateur `storage
 
 **Opérations d’administration** (paramètres du site, boîte à idées, création de comptes, lecture stricte de `actif`) : `tests/rules/admin-ops.rules.test.js` (à ajouter à la liste ci-dessus ; 25 scénarios).
 
+**Leçons de vie** : `tests/rules/lecons.rules.test.js` (lecture publique, écriture réservée au Super Admin ; à ajouter à la liste ci-dessus).
+
 ## Prérequis
 - Node 18+ et `firebase-tools` (`npm i -g firebase-tools`)
 - **Java 21** (l'émulateur Firestore l'exige)
