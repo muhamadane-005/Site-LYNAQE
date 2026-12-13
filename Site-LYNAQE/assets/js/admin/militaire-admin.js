@@ -275,7 +275,7 @@ async function milaSave(kind, publier) {
       data.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
       if (!edId) { data.createdAt = firebase.firestore.FieldValue.serverTimestamp(); data.creePar = uid || ''; }
       try { await ref.set(data, { merge: true }); }
-      catch (e) { milaDropFiles(uploaded); throw { message: 'Enregistrement refusé : ' + (e.code === 'permission-denied' ? 'droits insuffisants ou champ invalide.' : e.message) }; }
+      catch (e) { milaDropFiles(uploaded); throw { message: 'Enregistrement refusé : ' + (await UAuth.explainAsync(e, 'rubrique militaire')) }; }
       milaDropFiles(drop);
       var local = Object.assign({}, old || {}, data, { _id: docId });
       if (edId) MILA.data[kind] = MILA.data[kind].map(function(x) { return x._id === docId ? local : x; }); else (MILA.data[kind] = MILA.data[kind] || []).push(local);
@@ -302,7 +302,7 @@ async function milaToggle(id, docId) {
 async function fbMerge(col, docId, data) {
   fbSaving(true);
   try { await db.collection(col).doc(docId).set(data, { merge: true }); return true; }
-  catch (e) { toast2('❌ ' + (e.code === 'permission-denied' ? 'Action refusée : droits insuffisants' : e.message), 'var(--red)'); return false; }
+  catch (e) { toast2('❌ ' + (await UAuth.explainAsync(e, 'rubrique militaire')), 'var(--red)'); return false; }
   finally { fbSaving(false); }
 }
 async function milaDelete(id, docId) {
@@ -399,6 +399,6 @@ async function milaCorpsSave() {
     toast2(ed ? '✅ Membre modifié' : '🛡️ Membre ajouté'); milaRefresh('militaire-corps-admin');
   } catch (e) {
     milaBusy(false); milaDropFiles(uploaded);
-    milaErr(e && e.storage ? e.message : e && e.code === 'permission-denied' ? 'Enregistrement refusé : droits insuffisants.' : (e && e.message) || 'Enregistrement impossible.');
+    milaErr(e && e.storage ? e.message : e && e.code === 'permission-denied' ? 'Enregistrement refusé : ' + (await UAuth.explainAsync(e, 'corps militaire')) : (e && e.message) || 'Enregistrement impossible.');
   }
 }

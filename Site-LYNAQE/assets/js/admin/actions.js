@@ -189,7 +189,7 @@ async function seedMilitaireCorps() {
     openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
     renderMilitaireCorps();
   } catch (e) {
-    toast2('❌ Erreur import : ' + e.message, 'var(--red)');
+    await fbFail(e, 'import');
   }
 }
 
@@ -251,7 +251,7 @@ async function seedGaleriePhotos() {
     openPanel('photos-manage', document.querySelector('.sb-link.active'));
     renderGallery('all');
   } catch (e) {
-    toast2('❌ Erreur import : ' + e.message, 'var(--red)');
+    await fbFail(e, 'import');
   }
 }
 
@@ -490,7 +490,7 @@ async function addAlbum() {
     data._id = id; DB.albums.unshift(data); galFiles = [];
     renderAlbums(); toast2('📸 Album publié (' + urls.length + ' photo' + (urls.length > 1 ? 's' : '') + ') !'); openPanel('albums-list', null);
   } catch(e) {
-    toast2('❌ Erreur upload : ' + e.message, 'var(--red)');
+    await fbFail(e, 'envoi des photos');
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-rocket"></i> Publier l\'album'; }
     if (progWrap) progWrap.style.display = 'none';
   }

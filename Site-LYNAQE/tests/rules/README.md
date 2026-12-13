@@ -8,6 +8,8 @@ firebase emulators:exec --only firestore,storage --project demo-lynaqe "node --t
 ```
 Les règles Storage (`asca.storage.rules.test.js`) exigent l'émulateur `storage` en plus de `firestore` (elles lisent les fiches Firestore).
 
+**Opérations d’administration** (paramètres du site, boîte à idées, création de comptes, lecture stricte de `actif`) : `tests/rules/admin-ops.rules.test.js` (à ajouter à la liste ci-dessus ; 25 scénarios).
+
 ## Prérequis
 - Node 18+ et `firebase-tools` (`npm i -g firebase-tools`)
 - **Java 21** (l'émulateur Firestore l'exige)

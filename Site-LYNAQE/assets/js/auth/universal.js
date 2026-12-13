@@ -56,7 +56,9 @@
     'lynaqe/no-profile': 'Ce compte n’a pas de profil dans la plateforme. Contactez l’administration.',
     'lynaqe/inactive': 'Ce compte est désactivé. Contactez l’administration.',
     'lynaqe/unknown-role': 'Le rôle de ce compte n’est pas reconnu. Contactez l’administration.',
-    'permission-denied': 'Accès refusé.'
+    'permission-denied': 'Action refusée par les règles de sécurité : votre compte n’a pas le droit d’effectuer cette opération.',
+    'unavailable': 'Service Firebase momentanément inaccessible : vérifiez votre connexion puis réessayez.',
+    'unauthenticated': 'Votre session a expiré : reconnectez-vous.'
   };
   function lynaqeError(code, message) { var e = new Error(message || MSG[code] || 'Une erreur est survenue.'); e.code = code; return e; }
   /** Message lisible pour l'utilisateur ; les pannes techniques restent génériques. */
@@ -64,8 +66,41 @@
     var c = (e && e.code) || '';
     if (MSG[c]) return MSG[c];
     if (/^lynaqe\/(locked|invalid|duplicate|forbidden)$/.test(c)) return e.message;
+    if (c && /^(unavailable|deadline-exceeded)$/.test(c)) return MSG.unavailable;
     if (/network|failed to fetch|timeout/i.test(String((e && e.message) || ''))) return MSG['auth/network-request-failed'];
     return 'Une erreur est survenue. Réessayez.';
+  };
+
+  /** Un refus « permission-denied » est-il celui de Firestore/Storage ? */
+  U.isDenied = function (e) { var c = (e && e.code) || ''; return c === 'permission-denied' || c === 'storage/unauthorized' || /insufficient permissions/i.test(String((e && e.message) || '')); };
+
+  /** Explique POURQUOI un refus a eu lieu, en relisant le profil du compte connecté (users/{uid}, toujours lisible par son titulaire).
+      Retourne { cause, message } ; `cause` ∈ no-session | profile-unreadable | no-profile | inactive | role | rules-mismatch.
+      Les détails techniques sont écrits dans la console du navigateur (jamais masqués). */
+  U.diagnose = async function (e, op) {
+    var user = firebase.auth().currentUser, info = { op: op || '', code: (e && e.code) || '', message: String((e && e.message) || ''), uid: user ? user.uid : null, email: user ? user.email : null };
+    var out;
+    if (!user) out = { cause: 'no-session', message: 'Votre session a expiré ou n’existe plus : reconnectez-vous puis réessayez.' };
+    else {
+      var acc = await loadAccount(user);
+      info.profileState = U.accountState; info.role = acc && acc.role; info.actif = acc && acc.actif;
+      if (U.accountState === 'error') out = { cause: 'profile-unreadable', message: 'Votre profil (users/' + user.uid + ') ne peut pas être lu : les règles de sécurité publiées sur Firebase sont probablement obsolètes ou absentes. Le propriétaire du projet doit les redéployer (firebase deploy --only firestore:rules).' };
+      else if (!acc) out = { cause: 'no-profile', message: 'Votre compte est connecté mais n’a pas de profil users/' + user.uid + ' : sans profil, Firebase refuse toute écriture. Le profil (role, actif) doit être créé dans la collection users.' };
+      else if (!U.isActif(acc.actif)) out = { cause: 'inactive', message: 'Votre profil est marqué inactif (actif = ' + JSON.stringify(acc.actif) + '). Seul `true` (ou l’absence du champ) est accepté : corrigez le champ actif de users/' + user.uid + '.' };
+      else if (!ROLE_SPACE[acc.role]) out = { cause: 'role', message: 'Le rôle de votre profil (' + JSON.stringify(acc.role) + ') n’est pas reconnu. Valeurs attendues : superadmin, administration, prof, eleve, asca.' };
+      else if (acc.role !== 'superadmin' && acc.role !== 'administration') out = { cause: 'role', message: 'Votre rôle (' + (ROLE_LABEL[acc.role] || acc.role) + ') ne donne pas le droit d’effectuer cette opération : elle est réservée à l’administration ou au Super Administrateur.' };
+      else out = { cause: 'rules-mismatch', message: 'Votre profil est correct (rôle ' + acc.role + ', actif) mais Firebase a quand même refusé l’opération : les règles publiées sur Firebase ne correspondent pas à celles du projet. Redéployez-les : firebase deploy --only firestore:rules (puis storage:rules si besoin).' };
+    }
+    info.cause = out.cause;
+    console.error('[LYNAQE] Refus Firebase — diagnostic :', info, e);
+    return out;
+  };
+
+  /** Message lisible pour n'importe quelle erreur (Auth, Firestore, Storage) ; pour un refus de permission, fait le diagnostic ci-dessus. */
+  U.explainAsync = async function (e, op) {
+    if (U.isDenied(e)) { try { return (await U.diagnose(e, op)).message; } catch (e2) { return MSG['permission-denied']; } }
+    console.error('[LYNAQE] Erreur Firebase' + (op ? ' (' + op + ')' : '') + ' :', e);
+    return U.explain(e);
   };
 
   /* ───────── Blocage temporaire (60 s après 3 essais erronés) — appliqué par CE navigateur ───────── */
@@ -94,14 +129,16 @@
     return U.account;
   }
   U.loadAccount = loadAccount;
-  function sessionOf(acc) { return acc ? { uid: acc.uid, role: acc.role || null, espace: ROLE_SPACE[acc.role] || null, actif: acc.actif !== false } : null; }
+  /** Même lecture que les règles Firestore (`get('actif', true) == true`) : champ absent ou `true` = actif ; toute autre valeur (false, null, "true"…) = refusé. */
+  U.isActif = function (v) { return v === undefined || v === true; };
+  function sessionOf(acc) { return acc ? { uid: acc.uid, role: acc.role || null, espace: ROLE_SPACE[acc.role] || null, actif: U.isActif(acc.actif) } : null; }
 
   /* ───────── Connexion ───────── */
   /** Connexion e-mail + code. Refuse (et déconnecte) un compte sans profil, désactivé ou de rôle inconnu. */
   U.signIn = async function (email, raw) {
     await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.SESSION);   // session liée à l'onglet : fermée avec lui
     var cred = await firebase.auth().signInWithEmailAndPassword(String(email).trim().toLowerCase(), U.secretFor(raw));
-    var acc = await loadAccount(cred.user), why = !acc ? 'lynaqe/no-profile' : acc.actif === false ? 'lynaqe/inactive' : !ROLE_SPACE[acc.role] ? 'lynaqe/unknown-role' : '';
+    var acc = await loadAccount(cred.user), why = !acc ? 'lynaqe/no-profile' : !U.isActif(acc.actif) ? 'lynaqe/inactive' : !ROLE_SPACE[acc.role] ? 'lynaqe/unknown-role' : '';
     if (why) { await firebase.auth().signOut(); throw lynaqeError(why); }
     U.session = sessionOf(acc);
     try { sessionStorage.setItem(T0_KEY, String(Date.now())); } catch (e) { /* stockage indisponible : durée absolue non appliquée */ }
@@ -210,7 +247,7 @@
       unsubWatch = db.collection('users').doc(uid).onSnapshot(function (s) {
         if (s.metadata.hasPendingWrites || !U.session) return;       // seul l'état confirmé par le serveur compte
         var d = s.exists ? s.data() : null;
-        if (!d || d.actif === false || d.role !== role) U.logout('Votre accès a été modifié ou désactivé : reconnectez-vous.');
+        if (!d || !U.isActif(d.actif) || d.role !== role) U.logout('Votre accès a été modifié ou désactivé : reconnectez-vous.');
       }, function () { /* lecture refusée : les règles font foi */ });
     } catch (e) { /* ignoré */ }
   }
@@ -221,7 +258,7 @@
     if (!user) { U.session = null; U.account = null; stopIdle(); stopWatch(); try { sessionStorage.removeItem(T0_KEY); } catch (e) { /* ignoré */ } fire(); return; }
     var acc = await loadAccount(user);
     if (firebase.auth().currentUser !== user) return;                // l'utilisateur a changé pendant la lecture
-    var okAcc = acc && acc.actif !== false && ROLE_SPACE[acc.role];
+    var okAcc = acc && U.isActif(acc.actif) && ROLE_SPACE[acc.role];
     U.session = okAcc ? sessionOf(acc) : null;
     if (okAcc) { startIdle(); startWatch(user.uid, acc.role); } else { stopIdle(); stopWatch(); }
     fire();

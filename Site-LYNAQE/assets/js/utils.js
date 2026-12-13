@@ -73,13 +73,21 @@ function fbSaving(show) {
   }
 }
 
+/** Message d'échec d'une écriture : lisible, avec la cause réelle d'un refus (voir UAuth.diagnose) ; le détail technique va dans la console. */
+async function fbFail(e, op) {
+  var msg;
+  if (window.UAuth && UAuth.explainAsync) msg = await UAuth.explainAsync(e, op);
+  else { console.error('[LYNAQE] Erreur Firebase (' + op + ') :', e); msg = e && e.message ? e.message : 'Erreur inconnue'; }
+  toast2('❌ ' + msg, 'var(--red)');
+}
+
 async function fbSet(col, docId, data) {
   fbSaving(true);
   try {
     await db.collection(col).doc(docId).set(data);
     return true;
   } catch(e) {
-    toast2('❌ Firebase : ' + e.message, 'var(--red)');
+    await fbFail(e, 'écriture ' + col + '/' + docId);
     return false;
   } finally {
     fbSaving(false);
@@ -92,7 +100,7 @@ async function fbAdd(col, data) {
     var r = await db.collection(col).add(data);
     return r.id;
   } catch(e) {
-    toast2('❌ Firebase : ' + e.message, 'var(--red)');
+    await fbFail(e, 'ajout dans ' + col);
     return null;
   } finally {
     fbSaving(false);
@@ -105,7 +113,7 @@ async function fbDel(col, docId) {
     await db.collection(col).doc(docId).delete();
     return true;
   } catch(e) {
-    toast2('❌ Firebase : ' + e.message, 'var(--red)');
+    await fbFail(e, 'suppression ' + col + '/' + docId);
     return false;
   } finally {
     fbSaving(false);

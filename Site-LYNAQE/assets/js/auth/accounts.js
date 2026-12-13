@@ -131,7 +131,12 @@
       await b.commit();
     } catch (e) {
       // Profil non écrit : on retire le compte tout juste créé (sa session existe encore dans l'instance secondaire) pour ne laisser aucune trace
-      try { await cred.user.delete(); } catch (e2) { /* à retirer à la main dans la console Firebase */ }
+      var cleaned = true;
+      try { await cred.user.delete(); } catch (e2) { cleaned = false; console.error('[LYNAQE] Nettoyage du compte ' + email + ' impossible :', e2); }
+      if (!cleaned) {   // opération partielle : on le dit clairement, sans faux succès
+        var why = await UAuth.explainAsync(e, 'création de compte');
+        throw err('lynaqe/forbidden', why + ' Attention : la connexion ' + email + ' a été créée dans Firebase Authentication mais sans profil ; supprimez-la dans la console Firebase (Authentication › Utilisateurs) avant de réessayer.');
+      }
       throw e;
     } finally { try { await sec.signOut(); } catch (e3) { /* ignoré */ } }
     if (o.sendReset) { try { await firebase.auth().sendPasswordResetEmail(email); } catch (e4) { /* non bloquant */ } }

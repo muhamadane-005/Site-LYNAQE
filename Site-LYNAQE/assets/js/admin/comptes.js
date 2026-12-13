@@ -183,7 +183,7 @@ async function cptSubmit() {
       CPT.result = { titre: 'Compte créé — ' + r.nom, lignes: [{ nom: r.nom, email: r.email, password: r.password }] };
     }
     await cptLoad(id);
-  } catch (ex) { show(UAuth.explain(ex)); btn.disabled = false; btn.innerHTML = label; }
+  } catch (ex) { show(await UAuth.explainAsync(ex, 'création/modification de compte')); btn.disabled = false; btn.innerHTML = label; }
 }
 /** Modification d'une fiche élève par le rôle « administration » (students/{uid} uniquement ; aucun compte n'est touché). */
 async function cptSaveStudentFiche(uid, p) {
@@ -204,7 +204,7 @@ async function cptAct(act, uid) {
       await Accounts.sendReset(c.email); toast2('📧 E-mail de réinitialisation envoyé');
     } else if (act === 'edit') { cptEdit(c); }
     else if (act === 'detail') { cptDetail(c); }
-  } catch (ex) { toast2('❌ ' + UAuth.explain(ex), 'var(--red)'); }
+  } catch (ex) { toast2('❌ ' + await UAuth.explainAsync(ex, 'gestion de compte'), 'var(--red)'); }
 }
 function cptEdit(c) {
   var u = c.user || {}, s = c.student || {}, a = c.asca || {}, profil;
@@ -266,7 +266,7 @@ async function cptBulkRun() {
   for (var i = 0; i < r.rows.length; i++) {
     prog.textContent = 'Création ' + (i + 1) + ' / ' + r.rows.length + '…';
     try { var x = await Accounts.create({ type: 'ELEVE', email: r.rows[i].email, sendReset: reset, profil: r.rows[i].profil }); ok.push({ nom: x.nom, email: x.email, password: x.password }); }
-    catch (ex) { ko.push('Ligne ' + (i + 2) + ' (' + r.rows[i].profil.prenom + ' ' + r.rows[i].profil.nom + ') : ' + UAuth.explain(ex)); }
+    catch (ex) { ko.push('Ligne ' + (i + 2) + ' (' + r.rows[i].profil.prenom + ' ' + r.rows[i].profil.nom + ') : ' + await UAuth.explainAsync(ex, 'création en lot')); }
   }
   btn.disabled = false; prog.textContent = '';
   CPT.result = { titre: ok.length + ' compte(s) créé(s)' + (ko.length ? ' — ' + ko.length + ' en échec : ' + ko.join(' ; ') : ''), lignes: ok };

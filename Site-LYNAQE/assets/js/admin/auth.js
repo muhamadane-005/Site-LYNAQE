@@ -145,7 +145,7 @@ firebase.auth().onAuthStateChanged(async function(user) {
       if (firebase.auth().currentUser !== user) return;           // déconnexion / changement de compte pendant la lecture
       if (doc.exists) {
         var userData = doc.data();
-        if (userData.actif === false) return;                      // compte désactivé : universal.js ferme la session
+        if (window.UAuth && !UAuth.isActif(userData.actif)) return;   // compte désactivé : universal.js ferme la session
         var space = window.UAuth && UAuth.ROLE_SPACE && UAuth.ROLE_SPACE[userData.role];
         if (space === 'ELEVES' || space === 'ASCA') {
           // Compte d'un autre espace (élève, ASCA) : on le conduit automatiquement dans SON espace, jamais dans celui-ci.
