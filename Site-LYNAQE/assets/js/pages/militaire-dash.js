@@ -102,6 +102,15 @@ function renderMilitaireDash() {
   milShowPanel(MIL.panel, false);
 }
 
+/** Remet le haut du contenu en vue (sous l'en-tête collant) après un changement de rubrique. */
+function milScrollToMain(main) {
+  var r = main.getBoundingClientRect();
+  if (r.top < 0 || r.top > window.innerHeight * 0.5) {
+    var top = r.top + window.pageYOffset - (window.innerWidth <= 900 ? 170 : 140);
+    window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }
+}
+
 async function milShowPanel(id, scroll) {
   if (!MIL_PANELS.some(function(p) { return p.id === id; })) id = 'organigramme';
   MIL.panel = id;
@@ -110,8 +119,13 @@ async function milShowPanel(id, scroll) {
     if (t) { t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); t.tabIndex = on ? 0 : -1; }
     if (s) s.hidden = !on;
   });
+  var strip = document.getElementById('mil-tiles'), act = document.getElementById('mil-tab-' + id);
+  if (strip && act && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, act.offsetLeft - 8);   // mobile : la rubrique active reste visible dans la bande
   var box = document.getElementById('mil-p-' + id);
-  if (scroll && box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  var crumb = document.getElementById('mil-crumb');
+  if (crumb) crumb.textContent = MIL_PANELS.filter(function(p) { return p.id === id; })[0].t;
+  var main = document.getElementById('mdash-main');
+  if (scroll && main) milScrollToMain(main);
   if (id === 'organigramme') { renderMilitaireCorps(); return; }
   if (id === 'commandement') { renderMilCommandement(); return; }
   var kind = MIL_COLL_OF[id], body = box && box.querySelector('.mp-body');

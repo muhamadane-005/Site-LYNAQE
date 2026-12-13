@@ -57,7 +57,7 @@ async function open(viewport = { width: 1360, height: 900 }) {
 const until = (page, fn, arg, ms = 30000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true).catch(() => false)
 const hit = (page, sel) => page.locator(sel).first().evaluate((el) => el.click())
 const text = async (page, sel) => (await page.locator(sel).first().innerText().catch(() => ''))
-const gotoMil = async (page) => { await page.locator('#nav .ni[onclick*="\'militaire\'"]').click(); await page.waitForTimeout(250) }
+const gotoMil = async (page) => { if (await page.locator('#nav-toggle').isVisible()) await page.locator('#nav-toggle').click(); await page.locator('#nav .ni[onclick*="\'militaire\'"]').click(); await page.waitForTimeout(250) }
 const tile = async (page, id) => { await hit(page, `#mil-tab-${id}`); await page.waitForTimeout(150) }
 const body = (page, id) => page.locator(`#mil-p-${id} .mp-body`)
 const loadedPanel = (page, id) => until(page, (i) => { const b = document.querySelector(`#mil-p-${i} .mp-body`); return !!b && !b.querySelector('.mp-spin') && b.innerText.trim().length > 0 }, id, 40000)
@@ -75,9 +75,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 /* ═════════════ A. Visiteur : tableau de bord, organigramme, commandement ═════════════ */
 console.log('[A] Visiteur — tableau de bord et organigramme')
-const pub = await open(); await gotoMil(pub); await shot(pub, 'tuiles', '.mdash')
+const pub = await open(); await gotoMil(pub); await shot(pub, 'tuiles', '#mdash')
 ok(await pub.locator('#mil-tiles [role=tab]').count() === 6, 'six tuiles : organigramme, commandement, chants, traditions et valeurs, cérémonies, galerie')
 ok((await pub.locator('#mil-tiles .mdash-tile').allInnerTexts()).join('|').replace(/\n/g, ' ').includes('Cérémonies et événements'), 'titres et descriptions des tuiles présents')
+ok(await pub.evaluate(() => { const s = document.querySelector('.mdash-side').getBoundingClientRect(), m = document.getElementById('mdash-main').getBoundingClientRect(); return s.right <= m.left + 1 && Math.abs(s.top - m.top) < 4 && s.width >= 220 }), 'bureau : barre latérale verticale à gauche, contenu principal à droite')
+ok(await pub.locator('#mil-tiles').getAttribute('aria-orientation') === 'vertical' && (await pub.locator('.mdash-bar').count()) === 1, 'barre latérale (tablist verticale) et en-tête du contenu présents')
 ok(await pub.locator('#mil-tab-organigramme').getAttribute('aria-selected') === 'true' && !(await isHidden(pub, '#mil-p-organigramme')) && await isHidden(pub, '#mil-p-chants'), 'l’organigramme est la rubrique ouverte par défaut ; les autres sont masquées')
 ok(await pub.locator('#mil-activites .mil-card').count() === 4 && await pub.locator('#mil-s1').count() === 1, 'activités, statistiques et agenda existants conservés')
 ok(await pub.locator('#corps-militaire-container [data-mid]').count() === 6, 'organigramme : les 6 membres de la base sont affichés (aucun inventé)')
@@ -161,7 +163,8 @@ ok(await mob.evaluate(() => document.documentElement.scrollWidth <= window.inner
 await shot(mob, 'mobile-organigramme')
 for (const id of ['commandement', 'chants', 'valeurs', 'ceremonies', 'galerie']) { await tile(mob, id); if (id !== 'commandement') await loadedPanel(mob, id); await mob.waitForTimeout(150); await shot(mob, 'mobile-' + id, '#mil-p-' + id)
   ok(await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${id} : aucun défilement horizontal à 390 px`) }
-ok(await mob.evaluate(() => getComputedStyle(document.getElementById('mil-tiles')).gridTemplateColumns.split(' ').length) === 2, 'les tuiles passent sur deux colonnes')
+ok(await mob.evaluate(() => { const t = getComputedStyle(document.getElementById('mil-tiles')); return t.flexDirection === 'row' && t.overflowX === 'auto' }), 'sur mobile, la barre latérale devient une bande de rubriques défilante (une ligne)')
+ok(await mob.evaluate(() => getComputedStyle(document.getElementById('mdash')).gridTemplateColumns.trim().split(/\s+/).length === 1 && !!(document.querySelector('.mdash-side').compareDocumentPosition(document.getElementById('mdash-main')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'sur mobile, une seule colonne : la bande de rubriques précède le contenu')
 await mob.context().close()
 
 /* ═════════════ G. Super Admin : gestion ═════════════ */
