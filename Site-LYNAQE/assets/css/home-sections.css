@@ -11,21 +11,21 @@
 /* ═════════════════════════════════════════ A. HERO SLIDER ═════════════════════════════════════════
    Hero institutionnel immersif : photographie plein cadre (traitement homogène par dégradés sombres orientés vers le texte), effet
    Ken Burns très lent, fondu enchaîné, texte qui apparaît par étapes (étiquette → titre → filet doré → sous-titre), pagination en
-   barres de progression, commandes discrètes en bas à droite, filet institutionnel vert / or en pied.
+   barres de progression, commandes discrètes en bas à droite, filet institutionnel bleu / or en pied.
    Les diapositives restent générées par renderSlider() (config/site.slides) ; goSlide() bascule toujours `.active`.
    Seules `transform` et `opacity` sont animées. Aucune dépendance. `prefers-reduced-motion` : tout est statique (public-theme.css §12). */
 #mode-public #slider {
   --px: 0; --py: 0;                                                    /* souris (-1 … 1), pilotée par slider-fx.js */
   --sl-pad: clamp(22px, 7vw, 120px);
   --sl-dur: 7s;                                                        /* durée d'une diapositive (écrasée par slider-fx.js) */
-  --sl-gold: var(--kt-yellow);
+  --sl-gold: var(--kt-gold);
   display: grid; height: auto; min-height: clamp(540px, calc(100svh - 128px), 760px);
-  background: #07241b; isolation: isolate; overflow: hidden; contain: paint; color: #fff;
+  background: var(--blue-900); isolation: isolate; overflow: hidden; contain: paint; color: #fff;
 }
 #mode-public #slider::before { display: none; }
-#mode-public #slider::after {                                          /* filet institutionnel : segment or + trait vert fin */
+#mode-public #slider::after {                                          /* filet institutionnel : segment or + trait bleu fin */
   content: ''; position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; height: 4px; pointer-events: none;
-  background: linear-gradient(90deg, var(--sl-gold) 0 clamp(72px, 12vw, 168px), var(--kt-green) clamp(72px, 12vw, 168px) 100%);
+  background: linear-gradient(90deg, var(--sl-gold) 0 clamp(72px, 12vw, 168px), var(--kt-brand) clamp(72px, 12vw, 168px) 100%);
 }
 
 /* Diapositives empilées dans la même cellule de grille (la hauteur suit la plus haute : aucun texte n'est jamais rogné) */
@@ -38,18 +38,18 @@
 
 /* Photographie : légèrement plus grande que le cadre (marge pour le Ken Burns et la parallaxe) */
 #mode-public .s-bg {
-  position: absolute; inset: -22px; z-index: 0; background-size: cover; background-position: center 35%; background-color: #0c3326;
+  position: absolute; inset: -22px; z-index: 0; background-size: cover; background-position: center 35%; background-color: var(--blue-700);
   filter: none; animation: none; transform: scale(1.04); transform-origin: 62% 42%;
   translate: calc(var(--px) * -12px) calc(var(--py) * -8px); transition: translate .8s var(--kt-ease);
 }
-/* Traitement photographique : voile vert très léger (homogénéité) + dégradés : à gauche pour le texte, en pied pour les commandes, en tête pour le menu */
+/* Traitement photographique : voile bleu très léger (homogénéité) + dégradés : à gauche pour le texte, en pied pour les commandes, en tête pour le menu */
 #mode-public .s-ov {
   display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(4,20,15,.86) 0%, rgba(4,20,15,.68) 30%, rgba(4,20,15,.26) 62%, rgba(4,20,15,.04) 100%),
-    linear-gradient(0deg, rgba(3,14,11,.82) 0%, rgba(3,14,11,0) 36%),
-    linear-gradient(180deg, rgba(3,14,11,.42) 0%, rgba(3,14,11,0) 20%),
-    linear-gradient(rgba(9,72,54,.16), rgba(9,72,54,.16));
+    linear-gradient(90deg, rgba(3,11,24,.86) 0%, rgba(3,11,24,.68) 30%, rgba(3,11,24,.26) 62%, rgba(3,11,24,.04) 100%),
+    linear-gradient(0deg, rgba(3,11,24,.82) 0%, rgba(3,11,24,0) 36%),
+    linear-gradient(180deg, rgba(3,11,24,.42) 0%, rgba(3,11,24,0) 20%),
+    linear-gradient(rgba(26,86,219,.16), rgba(26,86,219,.16));
 }
 #mode-public .sc { position: relative; z-index: 2; max-width: min(640px, 100%); }
 
@@ -64,7 +64,7 @@
   font-size: clamp(2rem, 4.5vw, 4.1rem); margin: 0; text-wrap: balance; text-shadow: 0 2px 26px rgba(0,0,0,.35);
 }
 #mode-public .s-tit::after {                                           /* filet doré qui se trace */
-  content: ''; display: block; width: 84px; height: 3px; margin: 26px 0 24px; background: linear-gradient(90deg, var(--sl-gold), rgba(246,180,7,0)); transform-origin: left center;
+  content: ''; display: block; width: 84px; height: 3px; margin: 26px 0 24px; background: linear-gradient(90deg, var(--sl-gold), rgba(212,160,23,0)); transform-origin: left center;
 }
 #mode-public .s-sub { color: rgba(255,255,255,.9); font-family: var(--kt-font-text); font-size: clamp(1rem, 1.55vw, 1.2rem); line-height: 1.7; max-width: 46ch; margin: 0; text-wrap: pretty; }
 
@@ -101,7 +101,7 @@
 #mode-public .scount b { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 1.5rem; letter-spacing: 0; color: #fff; }
 #mode-public .sarr, #mode-public .sctl {
   position: static; inset: auto; transform: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; cursor: pointer; border-radius: 3px;
-  background: rgba(5,24,18,.42); border: 1px solid rgba(255,255,255,.34); color: #fff; font-size: .9rem; box-shadow: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  background: rgba(3,11,24,.5); border: 1px solid rgba(255,255,255,.34); color: #fff; font-size: .9rem; box-shadow: none; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   transition: background .25s ease, color .25s ease, border-color .25s ease;
 }
 #mode-public .sarr:hover, #mode-public .sctl:hover { background: var(--sl-gold); border-color: var(--sl-gold); color: var(--kt-ink); transform: none; box-shadow: none; }
@@ -119,9 +119,9 @@
   #mode-public .s-bg { background-position: 58% 30%; transform-origin: 55% 35%; }
   #mode-public .s-ov {
     background:
-      linear-gradient(0deg, rgba(3,14,11,.94) 0%, rgba(3,14,11,.82) 34%, rgba(3,14,11,.38) 62%, rgba(3,14,11,.10) 82%),
-      linear-gradient(180deg, rgba(3,14,11,.5) 0%, rgba(3,14,11,0) 22%),
-      linear-gradient(rgba(9,72,54,.16), rgba(9,72,54,.16));
+      linear-gradient(0deg, rgba(3,11,24,.94) 0%, rgba(3,11,24,.82) 34%, rgba(3,11,24,.38) 62%, rgba(3,11,24,.10) 82%),
+      linear-gradient(180deg, rgba(3,11,24,.5) 0%, rgba(3,11,24,0) 22%),
+      linear-gradient(rgba(26,86,219,.16), rgba(26,86,219,.16));
   }
   #mode-public .sc { max-width: 100%; }
   #mode-public .s-lbl { font-size: .72rem; letter-spacing: .2em; margin-bottom: 16px; }
@@ -141,8 +141,8 @@
    Deux niveaux successifs, jamais côte à côte : (1) Colonel — carte de présentation puis message ; (2) Directeur des études — idem.
    Chaque niveau porte sa couleur d'accent (--dx / --dx2). Les noms et messages viennent de config/site (ids pub-cnom, pub-cmsg, pub-pnom, pub-pmsg). */
 #mode-public .dirx { display: grid; gap: clamp(30px, 5vw, 56px); margin-bottom: clamp(24px, 4vw, 40px); }
-#mode-public .dirx-level { --dx: var(--kt-green); --dx2: var(--kt-green-m); --dx-soft: var(--kt-green-xl); display: grid; gap: clamp(14px, 2vw, 22px); min-width: 0; }
-#mode-public .dirx-level.is-dir { --dx: #2573c7; --dx2: #3b88e0; --dx-soft: #e4effc; }
+#mode-public .dirx-level { --dx: var(--blue-700); --dx2: var(--blue-500); --dx-soft: var(--kt-brand-xl); display: grid; gap: clamp(14px, 2vw, 22px); min-width: 0; }
+#mode-public .dirx-level.is-dir { --dx: var(--blue-500); --dx2: var(--blue-350); --dx-soft: var(--blue-50); }
 
 /* A. Carte de présentation : photo à gauche, identité à droite */
 #mode-public .dirx-card {
@@ -158,8 +158,8 @@
 }
 #mode-public .dirx-photo::after { content: ''; position: absolute; width: 46px; height: 46px; top: 16px; right: 16px; border-radius: 50%; border: 3px dashed rgba(255,255,255,.55); }
 #mode-public .dirx-photo img {
-  position: relative; z-index: 1; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 16%; border-radius: 22px; background: #dfe6ee;
-  border: 5px solid #fff; box-shadow: 0 14px 34px rgba(0,30,22,.35); transition: transform .6s var(--kt-ease);
+  position: relative; z-index: 1; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 16%; border-radius: 22px; background: var(--gray-200);
+  border: 5px solid #fff; box-shadow: 0 14px 34px rgba(3,11,24,.35); transition: transform .6s var(--kt-ease);
 }
 #mode-public .dirx-card:hover .dirx-photo img { transform: scale(1.025); }
 #mode-public .dirx-id { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: clamp(24px, 3.6vw, 52px); min-width: 0; }
@@ -169,8 +169,8 @@
 #mode-public .dirx-eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--dx); font-weight: 700; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; }
 #mode-public .dirx-name { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); font-size: clamp(1.7rem, 3.6vw, 2.7rem); line-height: 1.12; letter-spacing: -.01em; overflow-wrap: anywhere; }
 #mode-public .dirx-role {
-  display: inline-flex; align-items: center; gap: 9px; margin: 4px 0 0; padding: 8px 20px; border-radius: var(--kt-r-btn); background: var(--kt-yellow); color: var(--kt-ink);
-  font-weight: 700; font-size: clamp(.95rem, 1.6vw, 1.08rem); box-shadow: 0 6px 16px rgba(246,180,7,.3);
+  display: inline-flex; align-items: center; gap: 9px; margin: 4px 0 0; padding: 8px 20px; border-radius: var(--kt-r-btn); background: var(--kt-gold); color: var(--kt-ink);
+  font-weight: 700; font-size: clamp(.95rem, 1.6vw, 1.08rem); box-shadow: 0 6px 16px rgba(212,160,23,.3);
 }
 #mode-public .dirx-org { color: var(--kt-muted); font-size: clamp(.92rem, 1.5vw, 1rem); line-height: 1.6; max-width: 36ch; margin: 6px 0 0; }
 #mode-public .dirx-org::before { content: ''; display: block; width: 64px; height: 8px; margin-bottom: 14px; background: var(--kt-sep) no-repeat left center / contain; }
@@ -182,14 +182,14 @@
 }
 #mode-public .dirx-msg::before {                                        /* pastille de guillemet à cheval sur le bord supérieur */
   content: '\201C'; position: absolute; top: -30px; left: clamp(20px, 4vw, 48px); width: 56px; height: 56px; border-radius: 50%; background: var(--dx); color: #fff;
-  display: grid; place-items: center; font: 800 3rem/1 var(--kt-font-title); padding-top: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.2); border: 4px solid #fff;
+  display: grid; place-items: center; font: 800 3rem/1 var(--kt-font-title); padding-top: 14px; box-shadow: 0 8px 20px rgba(3,11,24,.25); border: 4px solid #fff;
 }
 #mode-public .dirx-msg-h { font-family: var(--kt-font-title); font-weight: 800; color: var(--dx); font-size: .92rem; letter-spacing: .14em; text-transform: uppercase; margin: 8px 0 14px 0; }
 #mode-public .dirx-text, #mode-public .dirx-msg .mtxt {
   border: 0; padding: 0; font-style: normal; color: var(--kt-text); font-size: clamp(1.02rem, 1.7vw, 1.14rem); line-height: 1.95; max-width: 74ch; white-space: pre-line; overflow-wrap: anywhere;
 }
 #mode-public .dirx-sign { display: flex; flex-direction: column; align-items: flex-end; margin: 22px 0 0; text-align: right; gap: 2px; }
-#mode-public .dirx-sign::before { content: ''; width: 56px; height: 4px; border-radius: 4px; background: var(--kt-yellow); margin-bottom: 8px; }
+#mode-public .dirx-sign::before { content: ''; width: 56px; height: 4px; border-radius: 4px; background: var(--kt-gold); margin-bottom: 8px; }
 #mode-public .dirx-sign strong { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); font-size: 1.1rem; }
 #mode-public .dirx-sign strong:empty, #mode-public .dirx-sign:has(strong:empty) { display: none; }
 #mode-public .dirx-sign span { color: var(--kt-muted); font-size: .86rem; letter-spacing: .06em; text-transform: uppercase; font-weight: 500; }
@@ -211,17 +211,17 @@
    Personnel administratif et professeurs ne sont JAMAIS mélangés : chaque catégorie a son titre, ses données et son carrousel.
    Défilement continu façon « partenaires » (pause au survol / au toucher), plus navigation manuelle. Moteur : assets/js/marquee.js. */
 #mode-public .orgs-intro { color: var(--kt-text); font-size: 1.05rem; max-width: 760px; line-height: 1.7; margin: 6px 0 var(--sp-6); }
-#mode-public .team { --tm: var(--kt-green); --tm-soft: var(--kt-green-xl); --tm-ink: var(--kt-green-d); margin-bottom: clamp(30px, 5vw, 56px); }
-#mode-public .team.is-ped { --tm: var(--kt-yellow); --tm-soft: var(--kt-yellow-xl); --tm-ink: #7a5600; }
+#mode-public .team { --tm: var(--kt-brand); --tm-soft: var(--kt-brand-xl); --tm-ink: var(--kt-brand-d); margin-bottom: clamp(30px, 5vw, 56px); }
+#mode-public .team.is-ped { --tm: var(--kt-gold); --tm-soft: var(--kt-gold-xl); --tm-ink: var(--brown-800); }
 #mode-public .team-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 6px; }
 #mode-public .team-head h3 { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.2; }
-#mode-public .team-count { background: var(--kt-yellow); color: var(--kt-ink); font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; border-radius: var(--kt-r-btn); padding: 5px 14px; }
+#mode-public .team-count { background: var(--kt-gold); color: var(--kt-ink); font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; border-radius: var(--kt-r-btn); padding: 5px 14px; }
 #mode-public .team-ctl { margin-left: auto; display: flex; gap: 8px; }
 #mode-public .team-btn {
-  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; font-size: .95rem; color: var(--kt-green-d); background: #fff;
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; font-size: .95rem; color: var(--kt-brand-d); background: #fff;
   border: 2px solid var(--kt-line); transition: background .2s ease-in, color .2s ease-in, border-color .2s ease-in, transform .2s ease-in, box-shadow .2s ease-in;
 }
-#mode-public .team-btn:hover { background: var(--kt-yellow); border-color: var(--kt-yellow); color: var(--kt-ink); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(246,180,7,.34); }
+#mode-public .team-btn:hover { background: var(--kt-gold); border-color: var(--kt-gold); color: var(--kt-ink); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(212,160,23,.34); }
 
 #mode-public .team-viewport {
   position: relative; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch;

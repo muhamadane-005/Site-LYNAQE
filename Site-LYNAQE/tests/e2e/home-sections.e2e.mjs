@@ -90,7 +90,7 @@ ok(parseFloat(hero.lbl) < parseFloat(hero.tit) && parseFloat(hero.tit) < parseFl
 ok(/Playfair/.test(hero.titFont), 'titre en police à empattements (Playfair Display)')
 ok(hero.dotH <= 4 && hero.fill === 'sl-fill', 'pagination en barres fines avec jauge de progression')
 ok(hero.btnMin >= 44 && hero.btnMax <= 48, 'boutons de navigation discrets (44 px) et confortables')
-ok(parseFloat(hero.filet) >= 3, 'filet institutionnel vert / or en pied du héros')
+ok(parseFloat(hero.filet) >= 3, 'filet institutionnel bleu / or en pied du héros')
 await d.locator('#slider .sarr.r').focus(); await d.keyboard.press('Tab'); await d.keyboard.press('Shift+Tab')
 ok(await d.evaluate(() => { const e = document.activeElement; return e.classList.contains('sarr') && getComputedStyle(e).outlineStyle !== 'none' && parseFloat(getComputedStyle(e).outlineWidth) >= 2 }), 'focus clavier visible sur les boutons')
 // ancienne diapositive : le Ken Burns continue pendant le fondu

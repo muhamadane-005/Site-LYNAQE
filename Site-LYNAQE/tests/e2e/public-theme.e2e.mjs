@@ -43,8 +43,8 @@ ok(await d.evaluate(() => [...document.styleSheets].some((s) => (s.href || '').e
 ok(await d.evaluate(() => [...document.querySelectorAll('link[rel=stylesheet]')].some((l) => /family=Nunito/.test(l.href) && /family=Roboto/.test(l.href))), 'les polices du modèle (Nunito, Roboto) sont déclarées')
 ok(await d.evaluate(() => /Nunito/.test(getComputedStyle(document.querySelector('#mode-public .stitle')).fontFamily) && /Roboto/.test(getComputedStyle(document.getElementById('mode-public')).fontFamily)), 'titres en Nunito, texte en Roboto')
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('mode-public')).backgroundColor === 'rgb(255, 255, 255)'), 'le fond du site public est clair')
-ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgb(29, 134, 101)'), 'la barre supérieure est verte en mode public')
-ok(await d.evaluate(() => getComputedStyle(document.getElementById('nav')).backgroundColor === 'rgb(29, 134, 101)'), 'la navigation publique est verte')
+ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgb(7, 15, 30)'), 'la barre supérieure est marine (#070f1e), comme dans les espaces privés')
+ok(await d.evaluate(() => getComputedStyle(document.getElementById('nav')).backgroundColor === 'rgb(10, 22, 40)'), 'la navigation publique est marine (#0a1628)')
 ok(await d.evaluate(() => !document.querySelector('#slider .kt-orb, #slider .kt-dot')), 'héros : plus de décor de pastilles (composition photographique épurée)')
 ok(await d.evaluate(() => getComputedStyle(document.querySelector('#mode-public .fbtn') || document.createElement('i')).borderRadius !== '0px'), 'boutons de filtre arrondis (pilule)')
 await d.evaluate(() => { DB.siteConfig.slides = [{ img: 'assets/img/campus.jpg', icon: 'fas fa-star', label: 'Rentrée', title: 'Bienvenue au LYNAQE', sub: 'Un lycée d’excellence.' }]; renderSlider() })
@@ -54,7 +54,7 @@ ok(await d.evaluate(() => { const o = getComputedStyle(document.querySelector('#
 
 console.log('\n[B] Contrastes (WCAG AA, texte courant ≥ 4,5:1 ; grand texte ≥ 3:1)')
 const AA = [
-  ['#nav .ni:not(.active)', 4.5, 'liens de navigation (blanc sur vert)'],
+  ['#nav .ni:not(.active)', 4.5, 'liens de navigation (blanc sur marine)'],
   ['#topbar .site-t', 4.5, 'titre du site dans la barre'],
   ['#slider .slide.active .s-lbl', 4.5, 'étiquette du héros (or sur fond sombre)'],
   ['#slider .slide.active .s-sub', 3, 'sous-titre du héros (texte blanc sur fond sombre)'],
@@ -63,14 +63,14 @@ const AA = [
   ['#footer p', 4.5, 'texte du pied de page'],
   ['#footer a[onclick] p', 4.5, 'liens du pied de page'],
   ['#footer .ftitle', 4.5, 'titres du pied de page'],
-  ['#mode-public .scard .slb', 4.5, 'carte de chiffres clés (vert)'],
+  ['#mode-public .scard .slb', 4.5, 'carte de chiffres clés (bleu)'],
   ['#mode-public .cval[style*="var(--red)"]', 4.5, 'mention « Accès sécurisé » (rouge foncé sur blanc)'],
 ]
 for (const [sel, min, label] of AA) { const r = await contrastOf(d, sel); ok(r >= min, `${label} : ${r.toFixed(2)}:1 (min ${min}:1)`, r.toFixed(2)) }
 await show(d, 'palmares'); await d.evaluate(() => { DB.palmares = [{ nom: 'Awa DIOP', concours: 'Concours général', matiere: 'Maths', classe: 'Tle S2', distinction: 'Premier Prix', niveau: 'Terminale', annee: '2025' }, { nom: 'Moussa FALL', concours: 'Olympiades', distinction: 'Deuxième Prix' }, { nom: 'Fatou SARR', distinction: 'Troisième Prix' }, { nom: 'Ibra BA', distinction: 'Mention honorable' }]; renderPalmares() })
 await d.waitForTimeout(300)
 for (const k of ['or', 'arg', 'bro', 'hon']) { const r = await contrastOf(d, `.palm-badge.${k}`); ok(r >= 4.5, `badge de distinction « ${k} » : ${r.toFixed(2)}:1`, r.toFixed(2)) }
-ok(await contrastOf(d, '.fbtn.active') >= 4.5, 'bouton de filtre actif (texte foncé sur jaune) ≥ 4,5:1')
+ok(await contrastOf(d, '.fbtn.active') >= 4.5, 'bouton de filtre actif (texte marine sur doré) ≥ 4,5:1')
 await show(d, 'militaire')
 for (const n of [1, 2, 3]) { const r = await contrastOf(d, `.mil-stat:nth-child(${n}) .mil-stat-l`); ok(r >= 4.5, `statistique militaire ${n} : ${r.toFixed(2)}:1`, r.toFixed(2)) }
 
@@ -133,18 +133,50 @@ ok(await d.evaluate(() => { const a = document.activeElement; if (!a) return fal
 /* ═════════════ G. Non-régression des espaces privés ═════════════ */
 console.log('\n[G] Espaces privés inchangés (thème sombre conservé)')
 await d.evaluate(() => setMode('eleve')); await d.waitForTimeout(500)
-ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor !== 'rgb(29, 134, 101)'), 'espace élève : la barre supérieure n’est plus verte')
+ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgba(7, 15, 30, 0.85)'), 'espace élève : barre supérieure inchangée (rgba(7,15,30,.85))')
 ok(await d.evaluate(() => { const bg = getComputedStyle(document.body).backgroundColor; const [r, g, b] = bg.match(/\d+/g).map(Number); return r < 40 && g < 40 && b < 60 }), 'espace élève : fond de page sombre', await d.evaluate(() => getComputedStyle(document.body).backgroundColor))
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('mode-eleve')).getPropertyValue('--surface-0').trim() === '#070f1e'), 'espace élève : les jetons sombres sont intacts')
 ok(await d.evaluate(() => { const n = document.getElementById('eleve-nav'); return !n || getComputedStyle(n).backgroundColor.startsWith('rgba(10, 22, 40') }), 'espace élève : barre de navigation sombre')
 await d.evaluate(() => setMode('admin')); await d.waitForTimeout(500)
-ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor !== 'rgb(29, 134, 101)'), 'espace administration : barre supérieure non verte')
+ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgba(7, 15, 30, 0.85)'), 'espace administration : barre supérieure inchangée')
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('mode-admin')).getPropertyValue('--surface-0').trim() === '#070f1e'), 'administration : jetons sombres intacts')
 await d.evaluate(() => setMode('asca')); await d.waitForTimeout(500)
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('mode-asca')).getPropertyValue('--surface-0').trim() === '#070f1e'), 'ASCA : jetons sombres intacts')
 await d.evaluate(() => setMode('public')); await d.waitForTimeout(500)
-ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgb(29, 134, 101)'), 'retour au site public : barre verte rétablie')
+ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgb(7, 15, 30)'), 'retour au site public : barre marine rétablie')
 ok(await d.evaluate(() => [...document.styleSheets].every((s) => { try { return ![...s.cssRules].some((r) => r.selectorText && /public-theme/.test(r.cssText) && false) } catch { return true } })), 'feuilles lisibles (aucune erreur d’accès)')
+
+
+/* ═════════════ H. Harmonisation : palette et logo publics = palette et logo des espaces privés ═════════════ */
+console.log('\n[H] Harmonisation avec les espaces privés (couleurs et logo)')
+const measure = (page) => page.evaluate(() => {
+  const g = (s, p, ps) => { const e = document.querySelector(s); return e ? getComputedStyle(e, ps || null)[p] : null }
+  const root = getComputedStyle(document.documentElement), pv = (n) => root.getPropertyValue(n).trim().toLowerCase()
+  const img = document.querySelector('#topbar .logo-img img'), box = document.querySelector('#topbar .logo-img').getBoundingClientRect()
+  return { siteT: g('#topbar .site-t', 'color'), siteS: g('#topbar .site-s', 'color'), msActiveImg: g('#topbar .ms-btn.active', 'backgroundImage'), msActiveColor: g('#topbar .ms-btn.active', 'color'), msColor: g('#topbar .ms-btn:not(.active)', 'color'),
+    msBorder: g('#topbar .mode-switch', 'borderTopColor'), topBorder: g('#topbar', 'borderBottomColor'), logoSrc: img.getAttribute('src'), logo: [Math.round(box.width), Math.round(box.height), g('#topbar .logo-img', 'borderRadius'), g('#topbar .logo-img', 'backgroundColor'), g('#topbar .logo-img img', 'objectFit'), g('#topbar .logo-img', 'padding')].join('|'),
+    tok: ['--blue-900', '--blue-800', '--blue-700', '--blue-500', '--blue-400', '--blue-350', '--blue-100', '--brown-400', '--brown-600', '--brown-100'].map(pv), kt: ['--kt-navy-d', '--kt-navy', '--kt-navy-m', '--kt-brand', '--kt-brand-m', '--kt-brand-l', '--kt-brand-xl', '--kt-gold', '--kt-gold-d', '--kt-gold-xl'].map(pv) }
+})
+const pubM = await measure(d)
+const pubUi = await d.evaluate(() => { const g = (s, p) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[p] : null }; return { navBg: g('#nav', 'backgroundColor'), stitleIc: g('#mode-public .stitle .ic', 'backgroundColor'), footer: g('#mode-public #footer', 'backgroundColor'), ph: null } })
+await d.evaluate(() => setMode('eleve')); await d.waitForTimeout(500)
+const prvM = await measure(d)
+ok(JSON.stringify(pubM.kt) === JSON.stringify(pubM.tok), 'les jetons publics (--kt-navy…, --kt-brand…, --kt-gold…) reprennent exactement ceux des espaces privés (--blue-*, --brown-*)', JSON.stringify(pubM.kt))
+ok(JSON.stringify(pubM.tok) === JSON.stringify(['#070f1e', '#0a1628', '#0d2040', '#1a56db', '#2563eb', '#3b82f6', '#dbeafe', '#d4a017', '#b45309', '#fef3c7']), 'valeurs de la palette privée : marine #070f1e/#0a1628/#0d2040, bleus #1a56db/#2563eb/#3b82f6, doré #d4a017, marron #b45309', JSON.stringify(pubM.tok))
+ok(pubM.logoSrc === prvM.logoSrc && /LOGO_LYNAQE__3_-removebg-preview\.png$/.test(pubM.logoSrc), 'logo : même fichier dans le site public et dans les espaces privés (' + pubM.logoSrc + ')')
+ok(pubM.logo === prvM.logo, 'logo : dimensions, arrondi, fond, ajustement et marge identiques au privé', pubM.logo + ' ≠ ' + prvM.logo)
+ok(pubM.siteT === prvM.siteT && pubM.siteS === prvM.siteS, 'titre et sous-titre de la barre : mêmes couleurs que le privé', pubM.siteT + ' / ' + pubM.siteS)
+ok(pubM.msActiveImg === prvM.msActiveImg && pubM.msActiveColor === prvM.msActiveColor && pubM.msColor === prvM.msColor && pubM.msBorder === prvM.msBorder, 'sélecteur « Site public / Espace » : mêmes couleurs que le privé (dégradé bleu actif)', pubM.msActiveImg)
+ok(pubM.topBorder === prvM.topBorder, 'bordure de la barre supérieure identique au privé')
+ok(/rgb\(26, 86, 219\)/.test(pubM.msActiveImg) && /rgb\(59, 130, 246\)/.test(pubM.msActiveImg), 'bouton actif : dégradé bleu #1a56db → #3b82f6 (grad-blue)')
+ok(pubUi.stitleIc === 'rgb(26, 86, 219)', 'pastilles d’icônes de section : bleu #1a56db', pubUi.stitleIc)
+ok(pubUi.footer === 'rgb(7, 15, 30)', 'pied de page : marine #070f1e', pubUi.footer)
+await d.evaluate(() => setMode('public')); await d.waitForTimeout(300)
+ok(await d.evaluate(() => { const css = [...document.styleSheets].map((s) => { try { return [...s.cssRules].map((r) => r.cssText).join('') } catch { return '' } }).join(''); return !/#1d8665|#14674d|#49af8b|#f6b407|#3b99fc|#ff6a4d/i.test(css) }), 'aucune ancienne couleur du modèle (vert #1d8665, jaune #f6b407, corail…) ne subsiste dans les feuilles de style')
+const pm = await open({ width: 390, height: 800 })
+const pmM = await pm.evaluate(() => { const b = document.querySelector('#topbar .logo-img').getBoundingClientRect(), i = document.querySelector('#topbar .logo-img img'); return { w: Math.round(b.width), h: Math.round(b.height), ok: i.complete && i.naturalWidth > 0, fit: getComputedStyle(i).objectFit, bg: getComputedStyle(document.querySelector('#topbar .logo-img')).backgroundColor } })
+ok(pmM.w === pmM.h && pmM.w >= 52 && pmM.ok && pmM.fit === 'cover', 'mobile 390 px : logo net, carré de ' + pmM.w + ' px (même règle que le privé)', JSON.stringify(pmM))
+await pm.context().close()
 
 ok(errors.length === 0, 'aucune erreur JavaScript pendant les tests', errors.slice(0, 3).join(' | '))
 await browser.close()
