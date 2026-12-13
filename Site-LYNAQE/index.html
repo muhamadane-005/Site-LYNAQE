@@ -143,19 +143,15 @@
 
     <!-- Slider -->
     <div id="slider" role="region" aria-roledescription="carrousel" aria-label="À la une du LYNAQE">
-      <!-- Décor du héros (purement visuel) -->
-      <span class="kt-dot kt-dot-1" aria-hidden="true"></span><span class="kt-dot kt-dot-2" aria-hidden="true"></span><span class="kt-dot kt-dot-3" aria-hidden="true"></span>
-      <span class="kt-orb kt-orb-1" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
-      <span class="kt-orb kt-orb-2" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span>
-      <span class="kt-orb kt-orb-3" aria-hidden="true"><i class="fas fa-book-open"></i></span>
-      <button type="button" class="sarr l" onclick="chSlide(-1)" aria-label="Diapositive précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
-      <button type="button" class="sarr r" onclick="chSlide(1)" aria-label="Diapositive suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
-
       <!-- Diapositives générées dynamiquement par renderSlider() depuis config/site.slides -->
 
       <div class="sdots" id="sdots" role="group" aria-label="Choisir une diapositive"></div>
-      <span class="scount" id="s-count" aria-hidden="true"></span>
-      <button type="button" class="sctl" id="s-play" aria-pressed="false" aria-label="Mettre le diaporama en pause"><i class="fas fa-pause" aria-hidden="true"></i></button>
+      <div class="s-tools">
+        <span class="scount" id="s-count" aria-hidden="true"></span>
+        <button type="button" class="sarr l" onclick="chSlide(-1)" aria-label="Diapositive précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+        <button type="button" class="sarr r" onclick="chSlide(1)" aria-label="Diapositive suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
+        <button type="button" class="sctl" id="s-play" aria-pressed="false" aria-label="Mettre le diaporama en pause"><i class="fas fa-pause" aria-hidden="true"></i></button>
+      </div>
     </div>
 
     <div class="sec">

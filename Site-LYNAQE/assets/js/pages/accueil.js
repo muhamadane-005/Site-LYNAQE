@@ -28,7 +28,8 @@ function renderSlider() {
     var div = document.createElement('div');
     div.className = 'slide' + (i === 0 ? ' active' : '');
     div.innerHTML =
-      '<div class="s-bg" style="background-image:url(\'' + escHtml(s.img || '') + '\')"></div>' +
+      /* 1re image chargée tout de suite ; les suivantes via data-bg (slider-fx.js les charge à l'approche : pas de téléchargement inutile) */
+      (i === 0 ? '<div class="s-bg" style="background-image:url(\'' + escHtml(s.img || '') + '\')"></div>' : '<div class="s-bg" data-bg="' + escHtml(s.img || '') + '"></div>') +
       '<div class="s-ov"></div>' +
       '<div class="sc">' +
         '<div class="s-lbl"><i class="' + escHtml(s.icon || 'fas fa-star') + '"></i> ' + escHtml(s.label || '') + '</div>' +

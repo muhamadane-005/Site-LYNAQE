@@ -45,19 +45,19 @@ ok(await d.evaluate(() => /Nunito/.test(getComputedStyle(document.querySelector(
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('mode-public')).backgroundColor === 'rgb(255, 255, 255)'), 'le fond du site public est clair')
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('topbar')).backgroundColor === 'rgb(29, 134, 101)'), 'la barre supérieure est verte en mode public')
 ok(await d.evaluate(() => getComputedStyle(document.getElementById('nav')).backgroundColor === 'rgb(29, 134, 101)'), 'la navigation publique est verte')
-ok(await d.evaluate(() => document.querySelectorAll('#slider .kt-orb').length === 3 && [...document.querySelectorAll('#slider .kt-orb,#slider .kt-dot')].every((e) => e.getAttribute('aria-hidden') === 'true' && getComputedStyle(e).pointerEvents === 'none')), 'décor du héros : 3 pastilles + points, masqués aux lecteurs d’écran et non cliquables')
+ok(await d.evaluate(() => !document.querySelector('#slider .kt-orb, #slider .kt-dot')), 'héros : plus de décor de pastilles (composition photographique épurée)')
 ok(await d.evaluate(() => getComputedStyle(document.querySelector('#mode-public .fbtn') || document.createElement('i')).borderRadius !== '0px'), 'boutons de filtre arrondis (pilule)')
 await d.evaluate(() => { DB.siteConfig.slides = [{ img: 'assets/img/campus.jpg', icon: 'fas fa-star', label: 'Rentrée', title: 'Bienvenue au LYNAQE', sub: 'Un lycée d’excellence.' }]; renderSlider() })
 await d.waitForTimeout(900)
-ok(await d.evaluate(() => { const s = document.querySelector('#slider .slide.active .s-bg'); const r = parseFloat(getComputedStyle(s).borderTopLeftRadius); return r > 20 }), 'l’image du héros est découpée dans une forme organique')
-ok(await d.evaluate(() => { const t = document.querySelector('#slider .slide.active .sc'); const b = document.querySelector('#slider .slide.active .s-bg'); const a = t.getBoundingClientRect(), c = b.getBoundingClientRect(); return a.right <= c.left + 4 }), 'héros : le texte et l’image ne se chevauchent pas')
+ok(await d.evaluate(() => { const s = document.querySelector('#slider .slide.active .s-bg'), k = document.getElementById('slider').getBoundingClientRect(), r = s.getBoundingClientRect(); return r.width >= k.width && r.height >= k.height && getComputedStyle(s).backgroundImage.includes('campus.jpg') }), 'la photographie occupe tout le cadre du héros (immersif)')
+ok(await d.evaluate(() => { const o = getComputedStyle(document.querySelector('#slider .slide.active .s-ov')).backgroundImage; return (o.match(/linear-gradient/g) || []).length >= 3 }), 'voile dégradé sombre orienté vers le texte (lisibilité sur photographie)')
 
 console.log('\n[B] Contrastes (WCAG AA, texte courant ≥ 4,5:1 ; grand texte ≥ 3:1)')
 const AA = [
   ['#nav .ni:not(.active)', 4.5, 'liens de navigation (blanc sur vert)'],
   ['#topbar .site-t', 4.5, 'titre du site dans la barre'],
-  ['#slider .slide.active .s-lbl', 4.5, 'pastille du héros (texte foncé sur jaune)'],
-  ['#slider .slide.active .s-sub', 3, 'sous-titre du héros (texte blanc sur vert)'],
+  ['#slider .slide.active .s-lbl', 4.5, 'étiquette du héros (or sur fond sombre)'],
+  ['#slider .slide.active .s-sub', 3, 'sous-titre du héros (texte blanc sur fond sombre)'],
   ['#mode-public .stitle', 4.5, 'titres de section (bleu ardoise sur blanc)'],
   ['#mode-public .orgs-intro', 4.5, 'texte d’introduction'],
   ['#footer p', 4.5, 'texte du pied de page'],
@@ -111,12 +111,14 @@ ok(await m.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#m
 /* ═════════════ E. Mouvement réduit ═════════════ */
 console.log('\n[E] prefers-reduced-motion')
 const r = await open({ width: 1360, height: 900 }, { reducedMotion: 'reduce' })
-const anim = await r.evaluate(() => ['#slider .kt-orb-1', '#slider', '#slider .slide.active .sc', '#slider .slide.active .s-bg'].map((s) => { const e = document.querySelector(s); if (!e) return 'n/a'; const c = getComputedStyle(e); return c.animationName }))
+await r.evaluate(() => { DB.siteConfig.slides = [{ img: 'assets/img/campus.jpg', icon: 'fas fa-star', label: 'Rentrée', title: 'Bienvenue', sub: 'Un lycée.' }]; renderSlider() }); await r.waitForTimeout(400)
+const anim = await r.evaluate(() => ['#slider', '#slider .slide.active .sc', '#slider .slide.active .s-bg', '#slider .slide.active .s-tit', '#slider .slide.active .s-tit::after'].map((s) => { const e = document.querySelector(s.replace('::after', '')); if (!e) return 'n/a'; const c = getComputedStyle(e, s.includes('::after') ? '::after' : null); return c.animationName }))
 ok(anim.every((a) => a === 'none' || a === 'n/a'), 'aucune animation décorative avec « mouvement réduit »', JSON.stringify(anim))
-ok(await r.evaluate(() => getComputedStyle(document.querySelector('#slider'), '::after').animationName === 'none'), 'l’anneau pointillé ne tourne pas')
+ok(await r.evaluate(() => ['.s-bg', '.s-lbl', '.s-sub'].every((s) => getComputedStyle(document.querySelector('#slider .slide.active ' + s)).animationName === 'none')), 'héros : ni Ken Burns ni apparition progressive du texte')
 await r.context().close()
 const nm = await open({ width: 1360, height: 900 })
-ok(await nm.evaluate(() => getComputedStyle(document.querySelector('#slider .kt-orb-1')).animationName !== 'none'), 'sans préférence : les pastilles flottent (animation active)')
+await nm.evaluate(() => { DB.siteConfig.slides = [{ img: 'assets/img/campus.jpg', icon: 'fas fa-star', label: 'Rentrée', title: 'Bienvenue', sub: 'Un lycée.' }]; renderSlider() }); await nm.waitForTimeout(400)
+ok(await nm.evaluate(() => getComputedStyle(document.querySelector('#slider .slide.active .s-bg')).animationName === 'sl-kb' && getComputedStyle(document.querySelector('#slider .slide.active .s-tit')).animationName === 'sl-rise'), 'sans préférence : Ken Burns et apparition du titre actifs')
 await nm.context().close()
 
 /* ═════════════ F. Accessibilité clavier ═════════════ */

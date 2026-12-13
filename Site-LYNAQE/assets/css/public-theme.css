@@ -416,7 +416,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 /* ═════════════════ 12. Mouvement réduit : aucune animation décorative ═════════════════ */
 @media (prefers-reduced-motion: reduce) {
   #mode-public *, #mode-public *::before, #mode-public *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  #mode-public .kt-orb { transform: none !important; }
 }
 
 /* ═════════════════ 13. Petits écrans : lisibilité, grilles adaptatives, zones tactiles ═════════════════ */
@@ -438,7 +437,6 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-item:focus-visible { b
 }
 @media (max-width: 380px) {
   #mode-public .ph h2 { font-size: 1.9rem; }
-  #mode-public .s-tit { font-size: 1.9rem; }
 }
 
 /* Zones tactiles confortables (≥ 44 px) : commutateur de mode de la barre supérieure et points du diaporama (zone de toucher agrandie) */

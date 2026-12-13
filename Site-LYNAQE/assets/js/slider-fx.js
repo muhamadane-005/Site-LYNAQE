@@ -1,27 +1,29 @@
 /* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
-   SLIDER D'ACCUEIL — améliorations de confort et d'accessibilité (assets/js/nav.js reste la référence du mécanisme)
-   nav.js continue de fournir goSlide / chSlide / initSliderDots, la bascule de la classe `.active` et le défilement automatique (5 s,
-   pause au survol). Ce fichier s'y ajoute SANS les remplacer :
-     • compteur « 01 / 03 » et jauge de progression synchronisée avec le délai réel du diaporama ;
-     • bouton pause / lecture (WCAG 2.2.2), pause aussi quand le slider a le focus clavier ou que l'onglet est masqué ;
-     • « mouvement réduit » : pas de défilement automatique (la navigation manuelle reste complète) ;
-     • balayage au doigt (gauche / droite) sur mobile et tablette ;
-     • profondeur par parallaxe à la souris (variables --px / --py lues par home-sections.css) ;
-     • attributs ARIA des diapositives générées par renderSlider().
+   HERO SLIDER D'ACCUEIL — comportement complémentaire (assets/js/nav.js reste la référence du mécanisme)
+   nav.js continue de fournir goSlide / chSlide / initSliderDots et la bascule de la classe `.active`. Ce fichier s'y ajoute SANS les
+   remplacer :
+     • défilement automatique de 7 s (au lieu de 5 s : le temps de lire et d'apprécier la photographie) et barre de progression
+       synchronisée sur ce délai (variable CSS --sl-dur) ;
+     • pauses : survol, focus clavier, onglet masqué, slider hors de l'écran (économie de ressources), bouton pause (WCAG 2.2.2) ;
+     • « mouvement réduit » : aucun défilement automatique (la navigation manuelle reste complète) ;
+     • diapositive sortante marquée `.leaving` pendant le fondu (le Ken Burns ne « saute » pas) ;
+     • images : seules la diapositive courante et ses voisines sont chargées (les autres portent data-bg) ;
+     • compteur « 01 / 03 », balayage au doigt, parallaxe discrète à la souris, attributs ARIA des diapositives.
 ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
   var slider = document.getElementById('slider');
   if (!slider || typeof goSlide !== 'function') return;
 
-  var DELAY = 5000;
+  var DELAY = 7000;
+  slider.style.setProperty('--sl-dur', DELAY + 'ms');
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var reduced = function () { return !!(mq && mq.matches); };
   var countEl = document.getElementById('s-count'), playBtn = document.getElementById('s-play');
-  var userPaused = false, hovering = false, focused = false;
+  var userPaused = false, hovering = false, focused = false, inView = true;
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function stopped() { return userPaused || hovering || focused || document.hidden || reduced() || nS < 2; }
+  function stopped() { return userPaused || hovering || focused || !inView || document.hidden || reduced() || nS < 2; }
 
   /* (Re)lance le délai du diaporama selon l'état courant ; nav.js ré-arme lui-même son minuteur au survol, on garde le dernier mot. */
   function restart() {
@@ -32,7 +34,7 @@
   function sync() {
     slider.classList.toggle('is-paused', stopped());
     slider.setAttribute('aria-live', stopped() ? 'polite' : 'off');
-    if (countEl) countEl.innerHTML = nS ? '<b>' + pad(cS + 1) + '</b> / ' + pad(nS) : '';
+    if (countEl) { countEl.innerHTML = nS ? '<b>' + pad(cS + 1) + '</b> / ' + pad(nS) : ''; countEl.hidden = nS < 2; }
     if (playBtn) {
       playBtn.hidden = reduced() || nS < 2;
       playBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
@@ -41,7 +43,16 @@
     }
     var arrows = slider.querySelectorAll('.sarr'); for (var k = 0; k < arrows.length; k++) arrows[k].hidden = nS < 2;
   }
-  function decorate() {                                              // attributs ARIA des diapositives (générées par renderSlider)
+
+  /* Chargement paresseux : la diapositive courante et ses deux voisines */
+  function ensureBg(i) {
+    var s = slider.querySelectorAll('.slide')[i]; if (!s) return;
+    var b = s.querySelector('.s-bg'), u = b && b.getAttribute('data-bg');
+    if (u) { b.style.backgroundImage = 'url("' + u.replace(/["\\\n\r]/g, function (c) { return encodeURIComponent(c); }) + '")'; b.removeAttribute('data-bg'); }
+  }
+  function loadAround() { if (!nS) return; ensureBg(cS); ensureBg((cS + 1) % nS); ensureBg((cS - 1 + nS) % nS); }
+
+  function decorate() {                                              /* attributs ARIA (diapositives générées par renderSlider) */
     var slides = slider.querySelectorAll('.slide');
     for (var i = 0; i < slides.length; i++) {
       slides[i].setAttribute('role', 'group'); slides[i].setAttribute('aria-roledescription', 'diapositive');
@@ -50,19 +61,31 @@
     }
     var dots = slider.querySelectorAll('.dot');
     for (var d = 0; d < dots.length; d++) { dots[d].setAttribute('type', 'button'); dots[d].setAttribute('aria-label', 'Diapositive ' + (d + 1)); dots[d].setAttribute('aria-current', dots[d].classList.contains('active') ? 'true' : 'false'); }
+    loadAround();
   }
 
   /* Enveloppes : appelées par nav.js / renderSlider() via les fonctions globales */
   var origGo = window.goSlide, origDots = window.initSliderDots;
-  window.goSlide = function (n) { origGo(n); decorate(); restart(); };
+  window.goSlide = function (n) {
+    var prev = slider.querySelector('.slide.active');
+    origGo(n);
+    var cur = slider.querySelector('.slide.active');
+    if (cur) cur.classList.remove('leaving');
+    if (prev && prev !== cur) {                                      /* le Ken Burns de la sortante continue pendant le fondu (1,2 s) */
+      prev.classList.add('leaving'); clearTimeout(prev._lv);
+      prev._lv = setTimeout(function () { prev.classList.remove('leaving'); }, 1400);
+    }
+    decorate(); restart();
+  };
   if (typeof origDots === 'function') window.initSliderDots = function () { origDots(); decorate(); restart(); };
 
-  /* Pause : survol, focus clavier (pas un simple clic), onglet masqué, bouton */
+  /* Pauses : survol, focus clavier (pas un simple clic), onglet masqué, slider hors de l'écran, bouton */
   slider.addEventListener('mouseenter', function () { hovering = true; restart(); });
   slider.addEventListener('mouseleave', function () { hovering = false; restart(); });   // exécuté après le gestionnaire de nav.js : l'état voulu l'emporte
   slider.addEventListener('focusin', function (e) { var kb = true; try { kb = e.target.matches(':focus-visible'); } catch (x) {} if (kb && e.target !== playBtn) { focused = true; restart(); } });
   slider.addEventListener('focusout', function () { focused = false; restart(); });
   document.addEventListener('visibilitychange', restart);
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; restart(); }, { threshold: .15 }).observe(slider);
   if (mq) { var onMq = function () { restart(); }; if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }
   if (playBtn) playBtn.addEventListener('click', function () { userPaused = !userPaused; restart(); });
 
