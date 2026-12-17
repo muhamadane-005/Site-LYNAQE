@@ -1,0 +1,105 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   NAVIGATION DES ESPACES PRIVÉS — tiroir latéral à bouton hamburger (≤ 900 px)
+   Espaces concernés : Administration / Professeur / Super Admin (#adm-dash), ASCA privé (.asca-shell), Espace élève (#eleve-nav).
+   Comportement : voir assets/js/priv-nav.js. Au-dessus de 900 px, la navigation d'origine de chaque espace est inchangée.
+   Couleurs et ombres : jeux de variables des espaces privés (variables.css).
+═══════════════════════════════════════════════════════════════════════════ */
+.pn-toggle, .pn-backdrop, .pn-head, .asca-mbar { display: none; }
+.en-menu { display: contents; }   /* ordinateur : le conteneur n'existe pas visuellement, la barre d'origine est inchangée */
+
+.pn-bars { position: relative; width: 20px; height: 14px; flex: 0 0 20px; display: inline-block; }
+.pn-bars i { position: absolute; left: 0; width: 100%; height: 2px; border-radius: 2px; background: currentColor; transition: transform .28s var(--ease-out, ease), opacity .2s, top .28s var(--ease-out, ease); }
+.pn-bars i:nth-child(1) { top: 0; } .pn-bars i:nth-child(2) { top: 6px; } .pn-bars i:nth-child(3) { top: 12px; }
+.pn-open .pn-toggle .pn-bars i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.pn-open .pn-toggle .pn-bars i:nth-child(2) { opacity: 0; }
+.pn-open .pn-toggle .pn-bars i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+body.pn-lock { overflow: hidden; }
+
+@media (max-width: 900px) {
+  /* ── Bouton hamburger ── */
+  .pn-toggle {
+    display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; min-height: 44px; padding: 0 16px 0 14px; cursor: pointer;
+    font: 700 .86rem var(--font-sans); color: var(--gray-50); background: var(--surface-2); border: 1px solid var(--border-dim); border-radius: var(--r-full);
+    transition: background var(--t-base), border-color var(--t-base), transform var(--t-base); -webkit-tap-highlight-color: transparent;
+  }
+  .pn-toggle:hover { background: var(--surface-3); border-color: var(--brown-400); }
+  .pn-toggle:active { transform: scale(.97); }
+  .pn-toggle:focus-visible, .pn-close:focus-visible, .pn-panel :is(.sb-link, .en-item, .asca-menu a):focus-visible { outline: 3px solid var(--brown-300); outline-offset: 2px; }
+  .pn-cur { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--brown-300); }
+  .pn-cur:not(:empty)::before { content: '·'; margin-right: 8px; color: var(--gray-500); }
+
+  /* ── Tiroir ── */
+  .pn-panel {
+    position: fixed; top: var(--pn-top, 0); bottom: 0; left: 0; z-index: var(--pn-z, 1500);
+    width: min(84vw, 320px); max-width: 100%; height: auto; max-height: none; margin: 0; border: 0; border-radius: 0 var(--r-lg) var(--r-lg) 0;
+    display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding-bottom: env(safe-area-inset-bottom, 0px); box-shadow: none;
+    background: linear-gradient(180deg, var(--blue-800), var(--blue-900));
+    transform: translateX(-104%); visibility: hidden; transition: transform .32s var(--ease-out, ease), visibility 0s .32s, box-shadow .32s;
+  }
+  .pn-panel > * { flex-shrink: 0; }
+  .pn-open .pn-panel { transform: none; visibility: visible; box-shadow: 18px 0 50px rgba(0,0,0,.55); transition: transform .32s var(--ease-out, ease), visibility 0s, box-shadow .32s; }
+  .pn-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 3; flex-shrink: 0;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px 18px; background: var(--blue-900); border-bottom: 1px solid rgba(255,255,255,.08);
+  }
+  .pn-head-t { display: inline-flex; align-items: center; gap: 10px; font-size: var(--text-xs); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; color: var(--brown-300); }
+  .pn-close { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; color: var(--gray-100); background: var(--surface-2); border: 1px solid var(--border-dim); border-radius: 50%; font-size: 1rem; }
+  .pn-close:hover { background: var(--surface-3); }
+  .pn-backdrop {
+    display: block; position: fixed; inset: 0; top: var(--pn-top, 0); z-index: calc(var(--pn-z, 1500) - 1); background: rgba(3,11,24,.66); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s;
+  }
+  .pn-open .pn-backdrop { opacity: 1; visibility: visible; transition: opacity .3s, visibility 0s; }
+
+  /* ── Entrées du menu : confortables au toucher, entrée active nettement marquée ── */
+  .pn-panel .sb-nav-lbl { padding-top: var(--sp-5); }
+  .pn-panel .sb-link { min-height: 50px; padding: 0 18px; font-size: .92rem; font-weight: 600; margin: 2px 10px; border-radius: var(--r); border-left-width: 3px; cursor: pointer; }
+  .pn-panel .sb-link i { width: 22px; font-size: .95rem; }
+  .pn-panel .sb-link.active { background: var(--brown-dim); border-left-color: var(--brown-400); color: var(--white); box-shadow: inset 0 0 0 1px rgba(201,132,26,.28); }
+  .pn-panel .sb-link.active i { color: var(--brown-300); }
+  .pn-panel .sb-logout { min-height: 52px; font-size: .92rem; cursor: pointer; }
+
+  /* ═══ Administration / Professeur / Super Admin ═══ */
+  #adm-dash .adm-header { --pn-top: 0px; position: sticky; top: clamp(60px, 9vw, 72px); z-index: 900; gap: 10px; justify-content: flex-start; }
+  #adm-dash .adm-hd-title { flex: 1; min-width: 0; font-size: .9rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #adm-dash .adm-role-chip { margin-left: auto; flex-shrink: 0; }
+  #adm-dash .adm-sidebar { padding-top: 0; }
+  #adm-dash .adm-dashboard { display: block; min-height: 0; }
+  #adm-dash .adm-main { min-width: 0; }
+
+  /* ═══ ASCA privé ═══ */
+  .asca-shell { --pn-top: 0px; grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .asca-mbar { display: flex; align-items: center; position: sticky; top: clamp(60px, 9vw, 72px); z-index: 900; padding: 8px clamp(12px, 3vw, 20px); background: rgba(7,15,30,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-subtle); }
+  .asca-shell .asca-side { position: fixed; top: 0; align-self: auto; padding: 0 0 16px; background: linear-gradient(180deg, var(--blue-800), var(--blue-900)); border-right: 0; }
+  .asca-side .asca-user { padding: 16px 18px; margin: 0 0 8px; }
+  .asca-side .asca-menu { display: grid; gap: 4px; padding: 0 10px; overflow: visible; }
+  .asca-side .asca-menu a { min-height: 50px; padding: 0 14px; font-size: .92rem; border: 0; border-left: 3px solid transparent; border-radius: var(--r); white-space: normal; }
+  .asca-side .asca-menu a i { width: 22px; font-size: .95rem; }
+  .asca-side .asca-menu a em { display: inline-block; }
+  .asca-side .asca-menu a.active { background: var(--brown-dim); border-left-color: var(--brown-400); color: var(--white); box-shadow: inset 0 0 0 1px rgba(201,132,26,.28); }
+  .asca-side .asca-logout { width: calc(100% - 20px); margin: 16px 10px 0; min-height: 50px; }
+  .asca-side .asca-fineprint { padding: 0 18px; }
+
+  /* ═══ Espace élève ═══ */
+  #eleve-nav { --pn-top: clamp(60px, 9vw, 72px); justify-content: flex-start; overflow: visible; backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(10,22,40,.96); padding: 8px clamp(12px, 3vw, 20px); }
+  #eleve-nav .en-menu { --pn-z: 899; display: flex; padding: 0 0 12px; }
+  #eleve-nav .en-menu .en-item, #eleve-nav .en-menu .en-logout { flex: 0 0 auto; white-space: normal; }
+  #eleve-nav .en-menu .en-item { min-height: 50px; margin: 2px 10px; padding: 0 16px; font-size: .92rem; border-radius: var(--r); background: transparent; border: 1px solid transparent; }
+  #eleve-nav .en-menu .en-item i { width: 22px; font-size: .95rem; }
+  #eleve-nav .en-menu .en-item.active { background: var(--brown-dim); border-color: rgba(201,132,26,.35); box-shadow: none; color: var(--white); }
+  #eleve-nav .en-menu .en-item.active i { color: var(--brown-300); }
+  #eleve-nav .en-menu .en-logout { margin: auto 0 0; min-height: 52px; padding: 0 18px; font-size: .92rem; border-radius: 0; border-top: 1px solid rgba(255,255,255,.06); }
+  #eleve-nav .pn-backdrop { z-index: 898; }
+}
+
+@media (max-width: 560px) {
+  #adm-dash .adm-hd-title { display: none; }
+  .pn-toggle { flex: 1 1 auto; justify-content: flex-start; }
+  #adm-dash .adm-role-chip { margin-left: 0; }
+}
+@media (max-width: 360px) { .pn-toggle .pn-cur { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pn-panel, .pn-backdrop, .pn-bars i, .pn-toggle { transition: none !important; }
+}

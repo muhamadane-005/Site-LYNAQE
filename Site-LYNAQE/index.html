@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="assets/css/auth.css">
   <link rel="stylesheet" href="assets/css/asca.css">
   <link rel="stylesheet" href="assets/css/asca-modules.css">
+  <link rel="stylesheet" href="assets/css/priv-nav.css">
 
   <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -531,6 +532,7 @@
     </div>
 
     <div id="eleve-nav">
+      <div class="en-menu" id="en-menu" aria-label="Navigation de l’espace élève">
       <div class="en-item active" onclick="showPage('eleve-accueil', this)"><i class="fas fa-house"></i> Mon espace</div>
       <div class="en-item" onclick="showPage('gtd', this)"><i class="fas fa-microscope"></i> GTD<span class="en-badge" id="en-badge-gtd"></span></div>
       <div class="en-item" onclick="showPage('gosco', this)"><i class="fas fa-university"></i> GOSCO</div>
@@ -539,6 +541,7 @@
       <div class="en-item" onclick="showPage('programme', this)"><i class="fas fa-list-check"></i> Mon programme</div>
       <div class="en-item" onclick="showPage('securite', this)"><i class="fas fa-user-shield"></i> Paramètres de sécurité</div>
       <div class="en-logout" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> Déconnexion</div>
+      </div>
     </div>
 
     <div id="eleve-content">
@@ -840,6 +843,7 @@
 <script src="assets/js/pages/contacts.js"></script>
 <script src="assets/js/pages/boite-idees.js"></script>
 <script src="assets/js/public-ui.js"></script>
+<script src="assets/js/priv-nav.js"></script>
 <script src="assets/js/slider-fx.js"></script>
 
 <!-- Administration -->

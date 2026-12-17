@@ -153,7 +153,7 @@
         (Perm.IMPLEMENTED[m.id] ? '' : '<em>bientôt</em>') + '</a>';
     }).join('');
 
-    return '<div class="asca-shell">' +
+    return '<div class="asca-shell"><div class="asca-mbar"></div>' +
       '<aside class="asca-side" aria-label="Navigation ASCA Privé">' +
       '<div class="asca-user"><div class="asca-avatar" aria-hidden="true">' + esc((p.nom || '?').trim().charAt(0).toUpperCase()) + '</div>' +
       '<div><div class="asca-user-n">' + esc(p.nom || '') + '</div><div class="asca-user-r">' + esc(Perm.ROLES[p.role].label) + '</div></div></div>' +
@@ -182,6 +182,7 @@
     render: function (moduleId) {
       var s = A.state, mine = ++seq;
       if (!root()) return;
+      if (window.PrivNav) PrivNav.unmount('asca');   // le menu latéral mobile est reconstruit avec la page
       if (!s.authReady) { paint('<div class="asca-gate"><div class="asca-loading"><i class="fas fa-spinner fa-spin"></i> Vérification de votre session…</div></div>'); return; }
       if (!s.user) { paint(viewLogin()); bindLogin(); return; }
       var p = s.profile;
@@ -189,6 +190,8 @@
       var ctx = A.ctx();
       paint(viewShell(p, moduleId, ctx));
       bindLogout();
+      var shell = root().querySelector('.asca-shell');
+      if (window.PrivNav && shell) PrivNav.mount({ key: 'asca', root: shell, bar: shell.querySelector('.asca-mbar'), panel: shell.querySelector('.asca-side'), item: '.asca-menu a', label: 'Navigation ASCA' });
       if (!moduleId || moduleId === 'dashboard') fillCounts(p, ctx, mine);
       else if (A.Modules && A.Modules[moduleId] && Perm.can(p.role, moduleId, 'read', ctx)) loadModule(moduleId, p, ctx, mine);
     }
