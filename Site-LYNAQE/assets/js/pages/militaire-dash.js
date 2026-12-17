@@ -1,9 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   PAGE MILITAIRE — Tableau de bord à six panneaux (partie publique)
-   1 Organigramme (collection militaire-corps, rendu par renderMilitaireCorps)
-   2 Commandement (collection militaire-corps)         3 Chants   (militaire-chants)
-   4 Traditions et valeurs (militaire-valeurs)         5 Cérémonies et événements (militaire-evenements)
-   6 Galerie militaire (militaire-photos)
+   PAGE MILITAIRE — Tableau de bord à cinq panneaux (partie publique)
+   1 Organisation et chaîne de commandement (collection militaire-corps, rendu par renderMilitaireCorps)
+   2 Chants   (militaire-chants)                       3 Traditions et valeurs (militaire-valeurs)
+   4 Cérémonies et événements (militaire-evenements)   5 Galerie militaire (militaire-photos)
    Seuls les contenus PUBLIÉS (publie == true) sont lus : la requête porte where('publie','==',true), exigé par les règles Firestore.
    Aucune donnée codée en dur : tout provient de Firestore ; états de chargement, vide et erreur sont gérés.
 ═══════════════════════════════════════════════════════════════════════════ */
@@ -13,12 +12,11 @@ var MIL = {
   data: { chants: [], valeurs: [], evenements: [], photos: [] },
   state: { chants: 'idle', valeurs: 'idle', evenements: 'idle', photos: 'idle' },   // idle | loading | ok | error
   COLL: { chants: 'militaire-chants', valeurs: 'militaire-valeurs', evenements: 'militaire-evenements', photos: 'militaire-photos' },
-  chantQ: '', chantCat: '', chantOpen: null, album: '', evTab: 'avenir', orgQ: '',
+  chantQ: '', chantCat: '', chantOpen: null, album: '', evTab: 'avenir', orgQ: '', fn: '',
   lightbox: { list: [], i: 0 }
 };
 var MIL_PANELS = [
-  { id: 'organigramme', ico: 'fa-sitemap',          t: 'Organigramme',            d: 'La chaîne de commandement, du Colonel aux chefs de classe.' },
-  { id: 'commandement', ico: 'fa-user-shield',      t: 'Commandement',            d: 'Les responsables du corps militaire et leur présentation.' },
+  { id: 'organigramme', ico: 'fa-sitemap',          t: 'Organisation et chaîne de commandement', d: 'La hiérarchie, du Colonel aux chefs de classe.' },
   { id: 'chants',       ico: 'fa-music',            t: 'Chants militaires',       d: 'Paroles et enregistrements des chants du lycée.' },
   { id: 'valeurs',      ico: 'fa-landmark-flag',    t: 'Traditions et valeurs',   d: 'Les principes qui fondent la vie militaire du LYNAQE.' },
   { id: 'ceremonies',   ico: 'fa-flag',             t: 'Cérémonies et événements', d: 'Les rendez-vous à venir et les moments marquants.' },
@@ -45,9 +43,23 @@ function milInitials(nom) {
     elle n'est affichée que pour le Colonel lui-même ; les autres membres sans photo propre reçoivent leurs initiales. */
 function milPhoto(p) {
   var u = milUrl(p.photo);
-  if (!u) return '';
-  if (/Colonel\.jpg$/i.test(u) && p.tier !== 'autorite-supreme') return '';
-  return u;
+  if (u && /Colonel\.jpg$/i.test(u) && p.tier !== 'autorite-supreme') u = '';
+  return u || milLocalPhoto(p);
+}
+/** Portraits déposés dans assets/commandement/ : utilisés tant qu'aucune photo propre n'est enregistrée dans la fiche (une photo
+    téléversée depuis l'Administration reste prioritaire). Reconnaissance par le nom (famille, ou prénom + famille quand un homonyme existe : Ndiaye, Dieye) ; les autres membres gardent leurs initiales. */
+var MIL_PORTRAITS = [
+  [/\bsakho\b/, 'Capitaine Sakho Lô.jpeg'], [/\bndao\b/, 'Commandant Mamadou Bassirou Ndao.jpeg'],
+  [/\b(camara|kamara)\b/, 'Adjudant Chef Oumar Kamara.jpeg'], [/\b(nguirane|ngirane)\b/, 'Adjudant Chef Moustapha Nguirane.jpeg'],
+  [/\bsarr\b/, 'Adjudant Major Pathé Sarr.jpeg'], [/\bndiour\b/, 'Adjudant Major Secka Ndiour.jpeg'], [/\bseck\b/, 'Adjudant Major Bassirou Seck.jpeg'],
+  [/\bgning(ue)?\b/, 'Gendarme Agnès Marème Gning.jpeg'],
+  [/\bel hadj\b/, 'Adjudant Chef El Hadj Dièye (Sécrétaire du commandant d\'établissement.jpeg'], [/\bbabacar\b.*\bndiaye\b/, 'Adjudant Major Babacar Ndiaye (Infirmier).jpeg']
+];
+function milLocalPhoto(p) {
+  if (!p || p.vacant || !p.nom) return '';
+  var n = String(p.nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  for (var i = 0; i < MIL_PORTRAITS.length; i++) if (MIL_PORTRAITS[i][0].test(n)) return 'assets/commandement/' + encodeURI(MIL_PORTRAITS[i][1]);
+  return '';
 }
 function milAvatar(p, cls) {
   var u = milPhoto(p);
@@ -127,7 +139,6 @@ async function milShowPanel(id, scroll) {
   var main = document.getElementById('mdash-main');
   if (scroll && main) milScrollToMain(main);
   if (id === 'organigramme') { renderMilitaireCorps(); return; }
-  if (id === 'commandement') { renderMilCommandement(); return; }
   var kind = MIL_COLL_OF[id], body = box && box.querySelector('.mp-body');
   if (!body) return;
   if (MIL.state[kind] !== 'ok') {
@@ -168,60 +179,113 @@ function milModalClose() {
   if (milModalReturn && milModalReturn.focus) try { milModalReturn.focus(); } catch (e) { /* élément disparu */ }
 }
 
-/* ═════════ 1. ORGANIGRAMME — recherche, accès rapide par niveau, fiche détaillée au clic ═════════ */
-function milProfileHtml(p) {
+/* ═════════ 1. ORGANISATION ET CHAÎNE DE COMMANDEMENT — fonctions cliquables, présentation dans la fenêtre modale commune ═════════
+   Les textes ci-dessous présentent chaque FONCTION en termes généraux (issus des indications de l'établissement) ; ils ne contiennent
+   aucun nom. Les titulaires viennent de Firestore (militaire-corps) ; leur biographie éventuelle s'affiche dans leur fiche. */
+var OC_CHEFS = {
+  lead: 'Les chefs de classe assurent la présence, la discipline et l’encadrement quotidien des élèves dans les classes et lors des déplacements. Ils exercent les mêmes responsabilités auprès des élèves, qu’ils soient militaires à la retraite ou gendarmes en activité.',
+  missions: ['Encadrer les élèves de leur classe', 'Accompagner les élèves dans leur quotidien', 'Assurer le suivi des élèves']
+};
+var OC_FN = {
+  'colonel':   { ico: 'fa-star', title: 'Le Colonel', sub: 'Chef de l’établissement', tiers: ['autorite-supreme'], up: [], down: ['adjoint'],
+    lead: 'Le Colonel est le chef de l’établissement. Il assure la direction générale du lycée et veille à son bon fonctionnement.',
+    missions: ['Assurer la direction générale de l’établissement', 'Veiller au bon fonctionnement de l’établissement'] },
+  'adjoint':   { ico: 'fa-user-shield', title: 'L’Adjoint du Colonel', sub: 'Seconde le Colonel', tiers: ['responsable-forces'], up: ['colonel'], down: ['intendant', 'surveillant'],
+    lead: 'L’Adjoint du Colonel seconde le Colonel dans ses responsabilités et participe à la coordination de l’établissement.',
+    missions: ['Seconder le Colonel dans ses responsabilités', 'Participer à la coordination et au suivi des activités de l’établissement'] },
+  'intendant': { ico: 'fa-boxes-stacked', title: 'L’Intendant', sub: 'Intendance et gestion logistique', tiers: ['intendance'], up: ['adjoint'], down: ['cmd1', 'cmd2'],
+    lead: 'L’Intendant est chargé de l’intendance et de la gestion logistique de l’établissement.',
+    missions: ['Assurer l’intendance de l’établissement', 'Gérer la logistique'] },
+  'surveillant': { ico: 'fa-bed', title: 'Le Surveillant des internats', sub: 'Vie en internat', tiers: ['surveillant-internats', 'supervision'], up: ['adjoint'], down: ['cmd1', 'cmd2'],
+    lead: 'Le Surveillant des internats est chargé de l’organisation et du suivi de la vie en internat.',
+    missions: ['Organiser la vie en internat', 'Assurer le suivi de la vie en internat'] },
+  'cmd1':      { ico: 'fa-medal', title: 'Commandant du 1er cycle', sub: 'Élèves du 1er cycle', tiers: ['brigade-1er-cycle'], up: ['intendant', 'surveillant'], down: ['chefs-garcons', 'chefs-filles'],
+    lead: 'Le Commandant du 1er cycle assure l’encadrement, la discipline et le suivi des élèves du 1er cycle.',
+    missions: ['Encadrer les élèves du 1er cycle', 'Veiller à la discipline', 'Assurer le suivi des élèves de son cycle'] },
+  'cmd2':      { ico: 'fa-medal', title: 'Commandant du 2e cycle', sub: 'Élèves du 2e cycle', tiers: ['brigade-2nd-cycle'], up: ['intendant', 'surveillant'], down: ['chefs-garcons', 'chefs-filles'],
+    lead: 'Le Commandant du 2e cycle assure l’encadrement, la discipline et le suivi des élèves du 2e cycle.',
+    missions: ['Encadrer les élèves du 2e cycle', 'Veiller à la discipline', 'Assurer le suivi des élèves de son cycle'] },
+  'chefs-garcons': { ico: 'fa-person', title: 'Chefs de classe des garçons', sub: 'Militaires à la retraite', tiers: ['chef-retraite'], category: true, up: ['cmd1', 'cmd2'], down: [], lead: OC_CHEFS.lead, missions: OC_CHEFS.missions, other: 'chefs-filles' },
+  'chefs-filles':  { ico: 'fa-person-dress', title: 'Chefs de classe des filles', sub: 'Gendarmes en activité', tiers: ['chef-gendarme'], category: true, up: ['cmd1', 'cmd2'], down: [], lead: OC_CHEFS.lead, missions: OC_CHEFS.missions, other: 'chefs-garcons' }
+};
+function milLevelOf(key) {
+  for (var i = 0; i < OC_LEVELS.length; i++) if (OC_LEVELS[i].indexOf(key) !== -1) return i + 1;
+  return 0;
+}
+function milHolderBtn(p, back) {
+  if (p.vacant) return '<div class="ocm-holder ocm-vacant"><span>Information non communiquée</span></div>';
+  return '<button type="button" class="ocm-holder" data-open-mid="' + escHtml(p._id) + '" data-back="' + escHtml(back) + '">' + milAvatar(p, 'ocm-av') +
+    '<span class="ocm-hn"><b>' + escHtml(p.nom) + '</b><small>' + escHtml([p.grade, p.role].filter(Boolean).join(' — ')) + '</small></span><i class="fas fa-chevron-right" aria-hidden="true"></i></button>';
+}
+function milFnLinks(keys) {
+  return keys.map(function(k) { return '<button type="button" class="ocm-go" data-fn-go="' + k + '">' + escHtml(OC_FN[k].title) + '</button>'; }).join('');
+}
+function milFnHtml(key) {
+  var f = OC_FN[key], lv = milLevelOf(key), hs = ocHolders(f);
+  var who;
+  if (f.category) {
+    who = '<h4>' + escHtml(f.sub) + ' <em>' + hs.length + '</em></h4>' + (hs.length
+      ? '<div class="ocm-grid">' + hs.map(function(p) { return milHolderBtn(p, key); }).join('') + '</div>'
+      : '<p class="mil-prof-none">Les noms seront renseignés prochainement par l’administration.</p>');
+  } else {
+    who = '<h4>' + (hs.length > 1 ? 'Titulaires' : 'Titulaire') + '</h4>' + (hs.length
+      ? '<div class="ocm-grid">' + hs.map(function(p) { return milHolderBtn(p, key); }).join('') + '</div>'
+      : '<p class="mil-prof-none">Titulaire à renseigner par l’administration.</p>');
+  }
+  var nav = '';
+  if (f.up.length) nav += '<div class="ocm-navrow"><span>Niveau précédent</span>' + milFnLinks(f.up) + '</div>';
+  if (f.other) nav += '<div class="ocm-navrow"><span>Même niveau</span>' + milFnLinks([f.other]) + '</div>';
+  else if (OC_LEVELS[lv - 1].length > 1) nav += '<div class="ocm-navrow"><span>Même niveau</span>' + milFnLinks(OC_LEVELS[lv - 1].filter(function(k) { return k !== key; })) + '</div>';
+  if (f.down.length) nav += '<div class="ocm-navrow"><span>Niveau suivant</span>' + milFnLinks(f.down) + '</div>';
+  return '<div class="ocm"><header class="ocm-head"><span class="ocm-ico" aria-hidden="true"><i class="fas ' + f.ico + '"></i></span><div>' +
+    '<span class="ocm-lv">Niveau ' + lv + ' sur 5</span><h3>' + escHtml(f.title) + '</h3><p class="ocm-sub">' + escHtml(f.sub) + '</p></div></header>' +
+    '<p class="ocm-lead">' + escHtml(f.lead) + '</p>' +
+    '<h4>Missions</h4><ul class="ocm-list">' + f.missions.map(function(m) { return '<li>' + escHtml(m) + '</li>'; }).join('') + '</ul>' +
+    who + '<h4>Place dans la hiérarchie</h4><div class="ocm-nav">' + nav + '</div>' +
+    '<p class="ocm-note"><i class="fas fa-circle-info" aria-hidden="true"></i> Présentation générale de la fonction ; le détail des attributions pourra être complété par l’administration.</p></div>';
+}
+function milFnMark() {
+  document.querySelectorAll('#corps-militaire-container .oc-card').forEach(function(c) {
+    var on = c.getAttribute('data-fn') === MIL.fn;
+    c.classList.toggle('is-selected', on); c.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function milFnOpen(key) {
+  if (!OC_FN[key]) return;
+  MIL.fn = key; milFnMark();
+  milModal(milFnHtml(key), OC_FN[key].title);
+}
+
+function milProfileHtml(p, back) {
   var bio = p.biographie || p.description || '';
-  return '<div class="mil-prof">' + milAvatar(p, 'mil-prof-av') +
+  return (back && OC_FN[back] ? '<button type="button" class="mp-btn ocm-back" data-fn-go="' + escHtml(back) + '"><i class="fas fa-arrow-left" aria-hidden="true"></i> ' + escHtml(OC_FN[back].title) + '</button>' : '') +
+    '<div class="mil-prof">' + milAvatar(p, 'mil-prof-av') +
     '<span class="mil-prof-grade">' + escHtml(p.grade || '') + '</span><h3>' + escHtml(p.nom) + '</h3>' +
     (p.role ? '<div class="mil-prof-role">' + escHtml(p.role) + '</div>' : '') +
     (p.vacant ? '<p class="mil-prof-none">Information non communiquée.</p>' : '') +
     (bio ? '<div class="mil-prof-bio">' + milParas(bio) + '</div>' : (p.vacant ? '' : '<p class="mil-prof-none">Aucune présentation renseignée.</p>')) + '</div>';
 }
-function milOpenProfile(id) {
+function milOpenProfile(id, back) {
   var p = DB.militaireCorps.filter(function(x) { return x._id === id; })[0];
-  if (p) milModal(milProfileHtml(p), p.nom);
+  if (p) milModal(milProfileHtml(p, back), p.nom);
 }
 function milOrgSearch(q) {
   MIL.orgQ = String(q || '').toLowerCase().trim();
   var n = 0;
-  document.querySelectorAll('#corps-militaire-container [data-mid]').forEach(function(el) {
+  document.querySelectorAll('#corps-militaire-container .oc-card').forEach(function(el) {
     var hit = !MIL.orgQ || (el.getAttribute('data-search') || '').indexOf(MIL.orgQ) !== -1;
-    el.classList.toggle('org-dim', !hit); if (hit && MIL.orgQ) n++;
+    el.classList.toggle('oc-dim', !hit); if (hit && MIL.orgQ) n++;
   });
   var s = document.getElementById('org-count');
-  if (s) s.textContent = MIL.orgQ ? (n ? n + ' membre(s) trouvé(s)' : 'Aucun membre trouvé') : '';
+  if (s) s.textContent = MIL.orgQ ? (n ? n + ' fonction(s) trouvée(s)' : 'Aucun résultat') : '';
 }
 document.addEventListener('click', function(e) {
-  var el = e.target.closest && e.target.closest('[data-mid]');
-  if (el && el.closest('#page-militaire')) milOpenProfile(el.getAttribute('data-mid'));
+  var t = e.target; if (!t || !t.closest) return;
+  var c = t.closest('.oc-card[data-fn]'); if (c) { milFnOpen(c.getAttribute('data-fn')); return; }
+  var g = t.closest('[data-fn-go]'); if (g) { milFnOpen(g.getAttribute('data-fn-go')); return; }
+  var h = t.closest('[data-open-mid]'); if (h) { milOpenProfile(h.getAttribute('data-open-mid'), h.getAttribute('data-back')); return; }
+  var b = t.closest('.mev-aff'); if (b) milOpenImage(b.getAttribute('data-aff'), b.getAttribute('data-titre'));
 });
-document.addEventListener('click', function(e) {
-  var b = e.target.closest && e.target.closest('.mev-aff');
-  if (b) milOpenImage(b.getAttribute('data-aff'), b.getAttribute('data-titre'));
-});
-document.addEventListener('keydown', function(e) {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-mid]')) { e.preventDefault(); milOpenProfile(e.target.getAttribute('data-mid')); }
-});
-
-/* ═════════ 2. COMMANDEMENT ═════════ */
-function renderMilCommandement() {
-  var body = document.querySelector('#mil-p-commandement .mp-body');
-  if (!body) return;
-  var order = ['autorite-supreme', 'responsable-forces', 'intendance', 'supervision', 'brigade-1er-cycle', 'brigade-2nd-cycle'];
-  var list = DB.militaireCorps.filter(function(p) { return order.indexOf(p.tier) !== -1; })
-    .sort(function(a, b) { return order.indexOf(a.tier) - order.indexOf(b.tier) || (a.ordre || 0) - (b.ordre || 0); });
-  if (!list.length) { body.innerHTML = milEmpty('fa-user-shield', 'Présentation du commandement à venir', 'Les responsables apparaîtront ici dès leur publication.'); return; }
-  body.innerHTML = '<div class="mcmd-grid">' + list.map(function(p) {
-    var bio = p.biographie || p.description || '';
-    return '<article class="mcmd-card' + (p.vacant ? ' vacant' : '') + (p.tier === 'autorite-supreme' ? ' top' : '') + '" tabindex="0" role="button" data-mid="' + escHtml(p._id) + '" aria-label="Présentation de ' + escHtml(p.nom) + '">' +
-      '<div class="mcmd-photo">' + milAvatar(p, 'mcmd-av') + '</div>' +
-      '<div class="mcmd-body"><span class="mcmd-grade">' + escHtml(p.grade || '—') + '</span><h3>' + escHtml(p.nom) + '</h3>' +
-      (p.role ? '<div class="mcmd-role">' + escHtml(p.role) + '</div>' : '') +
-      (p.vacant ? '<div class="mcmd-none">Information non communiquée</div>' :
-        (bio ? '<p>' + escHtml(bio.length > 170 ? bio.slice(0, 167).replace(/\s+\S*$/, '') + '…' : bio) + '</p>' : '')) +
-      '<span class="mcmd-more">Voir la présentation <i class="fas fa-arrow-right" aria-hidden="true"></i></span></div></article>';
-  }).join('') + '</div>';
-}
 
 /* ═════════ 3. CHANTS MILITAIRES ═════════ */
 function milChantDetail(c, preview) {

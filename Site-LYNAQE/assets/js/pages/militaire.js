@@ -32,82 +32,62 @@ function renderMilitaire() {
   setTimeout(initReveal, 50);
 }
 
-/* ── Corps militaire (organigramme) — 100% Firestore (collection militaire-corps) ──
-   Niveaux hiérarchiques reliés par des lignes ; recherche d'un membre ; accès rapide à chaque niveau ;
-   un clic (ou Entrée) sur une carte ouvre la fiche détaillée (voir militaire-dash.js). */
-function corpsNode(p, kind) {
-  var vacant = p.vacant ? ' card-vacant' : '';
-  var cls = kind === 'big' ? 'card-authority' : 'card-medium' + vacant;
-  var search = escHtml((p.nom + ' ' + (p.grade || '') + ' ' + (p.role || '')).toLowerCase());
-  return '<div class="org-node"><div class="' + cls + ' org-card" role="button" tabindex="0" data-mid="' + escHtml(p._id) + '" data-search="' + search + '" aria-label="Fiche de ' + escHtml(p.nom) + '">' +
-    '<span class="rank-badge ' + escHtml(p.badgeClass || 'badge-navy') + '">' + escHtml(p.badgeLabel || '') + '</span>' +
-    milAvatar(p, 'chef-avatar') +
-    '<div class="card-name"' + (p.vacant ? ' style="color:var(--muted)"' : '') + '>' + escHtml(p.nom) + '</div>' +
-    '<div class="card-rank"' + (p.vacant ? ' style="color:#5a7a9a"' : '') + '>' + escHtml(p.grade || '') + '</div>' +
-    '<div class="card-role">' + escHtml(p.role || '') + '</div>' +
-    (p.vacant ? '<div class="vacant-label">Information non communiquée</div>' : '') +
-    (kind === 'big' && p.description ? '<p class="card-desc">' + escHtml(p.description) + '</p>' : '') +
-    '<span class="org-more">Voir la fiche <i class="fas fa-arrow-right" aria-hidden="true"></i></span></div></div>';
+/* ── Organisation et chaîne de commandement — personnes 100 % Firestore (collection militaire-corps) ──
+   Cinq niveaux hiérarchiques institutionnels (définitions : OC_FN dans militaire-dash.js). Chaque fonction est une carte cliquable qui
+   ouvre sa présentation ; le ou les titulaires viennent de Firestore (groupe « tier » de chaque membre). Aucun nom n'est inventé :
+   une fonction sans titulaire affiche « Titulaire à renseigner ». */
+var OC_LEVELS = [['colonel'], ['adjoint'], ['intendant', 'surveillant'], ['cmd1', 'cmd2'], ['chefs-garcons', 'chefs-filles']];
+
+function ocHolders(f) {
+  return DB.militaireCorps.filter(function(p) { return f.tiers.indexOf(p.tier) !== -1; })
+    .sort(function(a, b) { return (a.ordre || 0) - (b.ordre || 0); });
 }
 
-function chefCard(p, gendarme) {
-  var search = escHtml((p.nom + ' ' + (gendarme ? 'gendarmerie' : 'retraite')).toLowerCase());
-  return '<div class="card-chef' + (gendarme ? ' gendarme' : '') + ' org-card" role="button" tabindex="0" data-mid="' + escHtml(p._id) + '" data-search="' + search + '" aria-label="Fiche de ' + escHtml(p.nom) + '">' +
-    milAvatar(p, 'chef-avatar') +
-    '<div><div class="chef-name">' + escHtml(p.nom) + '</div>' +
-    '<span class="chef-tag ' + (gendarme ? 'tag-gendarme' : 'tag-retraite') + '">' + (gendarme ? 'Gendarmerie' : 'Retraite') + '</span></div>' +
-    '</div>';
+function ocWho(f, hs) {
+  if (f.category) {
+    return '<span class="oc-who oc-count"><i class="fas fa-users" aria-hidden="true"></i> ' +
+      (hs.length ? hs.length + (hs.length > 1 ? ' chefs de classe' : ' chef de classe') : 'Effectif à renseigner') + '</span>';
+  }
+  if (!hs.length) return '<span class="oc-who oc-none">Titulaire à renseigner</span>';
+  var lone = hs.length === 1;
+  return '<span class="oc-who">' + hs.slice(0, 2).map(function(p) {
+    if (p.vacant) return '<span class="oc-holder oc-none">Information non communiquée</span>';
+    return '<span class="oc-holder">' + (lone ? milAvatar(p, 'oc-av') : '') +
+      '<span class="oc-name">' + escHtml(p.nom) + '</span>' + (lone && p.grade && p.nom.indexOf(p.grade) === -1 ? '<span class="oc-grade">' + escHtml(p.grade) + '</span>' : '') + '</span>';
+  }).join('') + (hs.length > 2 ? '<span class="oc-holder oc-none">+ ' + (hs.length - 2) + ' autre(s)</span>' : '') + '</span>';
+}
+
+function ocCard(key, level) {
+  var f = OC_FN[key], hs = ocHolders(f), on = MIL.fn === key;
+  var search = escHtml((f.title + ' ' + f.sub + ' ' + hs.map(function(p) { return p.nom + ' ' + (p.grade || ''); }).join(' ')).toLowerCase());
+  return '<div class="oc-node"><button type="button" class="oc-card oc-l' + level + (on ? ' is-selected' : '') + '" data-fn="' + key + '" data-search="' + search + '" ' +
+    'aria-haspopup="dialog" aria-pressed="' + on + '" aria-label="' + escHtml(f.title + ' — ' + f.sub + ' : afficher la présentation de la fonction') + '">' +
+    '<span class="oc-num" aria-hidden="true">Niveau ' + level + '</span>' +
+    '<span class="oc-ico" aria-hidden="true"><i class="fas ' + f.ico + '"></i></span>' +
+    '<strong class="oc-title">' + escHtml(f.title) + '</strong><span class="oc-sub">' + escHtml(f.sub) + '</span>' +
+    ocWho(f, hs) +
+    '<span class="oc-more">Voir la présentation <i class="fas fa-arrow-right" aria-hidden="true"></i></span>' +
+    '<span class="oc-sel" aria-hidden="true"><i class="fas fa-check"></i></span></button></div>';
 }
 
 function renderMilitaireCorps() {
   var cont = document.getElementById('corps-militaire-container');
   if (!cont) return;
-
-  var byTier = function(t) { return DB.militaireCorps.filter(function(p) { return p.tier === t; }); };
-  var autorite    = byTier('autorite-supreme')[0];
-  var respForces  = byTier('responsable-forces')[0];
-  var intendance  = byTier('intendance').concat(byTier('supervision'));
-  var brigades    = byTier('brigade-1er-cycle').concat(byTier('brigade-2nd-cycle'));
-  var retraites   = byTier('chef-retraite');
-  var gendarmes   = byTier('chef-gendarme');
-
-  if (!DB.militaireCorps.length) {
-    cont.innerHTML = '<div class="empty"><span>🛡️</span><strong>Organigramme non encore publié</strong><small>Les membres du corps militaire apparaîtront ici dès leur publication.</small></div>';
-    return;
-  }
-
-  var levels = [], link = '<div class="org-link" aria-hidden="true"></div>';
-  function row(list, kind) { return '<div class="org-row' + (list.length > 1 && list.length <= 4 ? ' tree' : '') + '">' + list.map(function(p) { return corpsNode(p, kind); }).join('') + '</div>'; }
-  if (autorite)   levels.push({ id: 'org-n1', lbl: 'Autorité suprême', html: row([autorite], 'big') });
-  if (respForces) levels.push({ id: 'org-n2', lbl: 'Responsable des forces', html: row([respForces], 'big') });
-  if (intendance.length) levels.push({ id: 'org-n3', lbl: 'Intendance et supervision', html: row(intendance, 'med') });
-  if (brigades.length)   levels.push({ id: 'org-n4', lbl: 'Brigades', html: row(brigades, 'med') });
-
-  var html = '<div class="org-tools"><label class="mp-search"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>' +
-    '<input type="search" id="org-q" placeholder="Rechercher un membre (nom, grade, fonction)…" aria-label="Rechercher un membre de l’organigramme" oninput="milOrgSearch(this.value)"></label>' +
-    '<span id="org-count" class="org-count" role="status" aria-live="polite"></span>' +
-    '<nav class="mp-chips" aria-label="Accès rapide aux niveaux">' +
-    levels.map(function(l) { return '<button type="button" class="mp-chip" onclick="document.getElementById(\'' + l.id + '\').scrollIntoView({behavior:\'smooth\',block:\'center\'})">' + l.lbl + '</button>'; }).join('') +
-    ((retraites.length || gendarmes.length) ? '<button type="button" class="mp-chip" onclick="document.getElementById(\'org-n5\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">Chefs de classe</button>' : '') +
-    '</nav></div><div class="org-tree">';
-  html += levels.map(function(l, i) { return (i ? link : '') + '<section class="org-level" id="' + l.id + '" aria-label="' + l.lbl + '">' + l.html + '</section>'; }).join('');
-
-  if (retraites.length || gendarmes.length) {
-    html += (levels.length ? link : '') + '<section class="org-level org-chefs" id="org-n5" aria-label="Chefs de classe">' +
-      '<div class="chapter"><h2>Chefs de Classe — Surveillants &amp; Encadrants</h2><div class="chapter-line"></div></div>' +
-      '<p class="org-intro">Les chefs de classe assurent la présence, la discipline et l\'encadrement quotidien des élèves dans les classes et lors des déplacements.</p>';
-    if (retraites.length) {
-      html += '<div class="group-label"><span class="group-icon">🎗️</span><h3>Militaires en Retraite</h3><div class="gline"></div></div>' +
-        '<div class="chefs-grid">' + retraites.map(function(p) { return chefCard(p, false); }).join('') + '</div>';
-    }
-    if (gendarmes.length) {
-      html += '<div class="group-label" style="margin-top:40px"><span class="group-icon">🛡️</span><h3>Gendarmes en Activité</h3><div class="gline"></div></div>' +
-        '<div class="chefs-grid">' + gendarmes.map(function(p) { return chefCard(p, true); }).join('') + '</div>';
-    }
-    html += '</section>';
-  }
-  html += '</div>';
-
+  var html = '<div class="oc-tools"><label class="mp-search"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>' +
+    '<input type="search" id="org-q" placeholder="Rechercher une fonction ou un membre…" aria-label="Rechercher une fonction ou un membre dans l’organigramme" oninput="milOrgSearch(this.value)" value="' + escHtml(MIL.orgQ || '') + '"></label>' +
+    '<span id="org-count" class="oc-count-msg" role="status" aria-live="polite"></span></div>' +
+    '<p class="oc-hint"><i class="fas fa-hand-pointer" aria-hidden="true"></i> Cliquez sur une fonction pour afficher sa présentation.</p>' +
+    '<ol class="oc-tree" aria-label="Chaîne de commandement, du niveau 1 au niveau 5">';
+  OC_LEVELS.forEach(function(keys, i) {
+    var n = keys.length, prev = i ? OC_LEVELS[i - 1].length : 0, conn = '';
+    if (prev === 2) conn += '<div class="oc-merge" aria-hidden="true"></div>';
+    if (i) conn += '<div class="oc-link" aria-hidden="true"></div>';
+    if (n === 2) conn += '<div class="oc-split" aria-hidden="true"></div>';
+    html += '<li class="oc-level" id="org-n' + (i + 1) + '" aria-label="Niveau ' + (i + 1) + (n === 2 ? ' : deux fonctions au même niveau hiérarchique' : '') + '">' + conn +
+      '<div class="oc-row' + (n === 2 ? ' pair' : '') + '">' + keys.map(function(k) { return ocCard(k, i + 1); }).join('') + '</div></li>';
+  });
+  html += '</ol>';
   cont.innerHTML = html;
+  if (MIL.orgQ) milOrgSearch(MIL.orgQ);
   setTimeout(initReveal, 50);
 }

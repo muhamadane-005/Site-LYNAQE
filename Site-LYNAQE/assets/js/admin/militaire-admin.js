@@ -13,9 +13,14 @@ var MILA_CFG = {
   'mil-photos':  { kind: 'photos',     coll: 'militaire-photos',     title: 'Galerie militaire',      ico: 'fa-images' }
 };
 var MILA = { data: {}, state: {}, editing: {}, busy: false, corpsEditing: null };
+/* Groupes = niveaux de la chaîne de commandement affichée sur la page Militaire (les clés enregistrées dans Firestore sont inchangées).
+   « supervision » : ancien groupe (Capitaine Sakho Lo, en réalité Surveillant des internats) : toujours reconnu et affiché au niveau 3 ; à passer en « Surveillant des internats » à l’occasion. */
 var MILA_TIER = {
-  'autorite-supreme': 'Autorité suprême', 'responsable-forces': 'Responsable des forces', 'intendance': 'Intendance', 'supervision': 'Supervision',
-  'brigade-1er-cycle': 'Brigade 1er cycle', 'brigade-2nd-cycle': 'Brigade 2nd cycle', 'chef-retraite': 'Chef de classe (retraite)', 'chef-gendarme': 'Chef de classe (gendarme)'
+  'autorite-supreme': 'Niveau 1 — Colonel', 'responsable-forces': 'Niveau 2 — Adjoint du Colonel',
+  'intendance': 'Niveau 3 — Intendant', 'surveillant-internats': 'Niveau 3 — Surveillant des internats',
+  'brigade-1er-cycle': 'Niveau 4 — Commandant du 1er cycle', 'brigade-2nd-cycle': 'Niveau 4 — Commandant du 2e cycle',
+  'chef-retraite': 'Niveau 5 — Chef de classe des garçons (militaire à la retraite)', 'chef-gendarme': 'Niveau 5 — Chef de classe des filles (gendarme en activité)',
+  'supervision': 'Ancien groupe « Supervision » (affiché comme Surveillant des internats)'
 };
 var MILA_VTYPE = { valeur: 'Valeur', principe: 'Principe', tradition: 'Tradition' };
 
@@ -353,14 +358,14 @@ function milaCorpsPanel() {
           '<button class="btn-d" onclick="delMilitaireCorps(\'' + escHtml(p._id) + '\')" aria-label="Supprimer"><i class="fas fa-trash"></i></button></div></td></tr>';
       }).join('') + '</tbody></table></div>'
     : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun membre publié.</div>' +
-      (window.__militaireCorpsSeedAvailable ? '<div class="btn-row"><button class="btn-s" onclick="seedMilitaireCorps()"><i class="fas fa-rotate"></i> Importer les 20 membres actuellement affichés sur le site (une seule fois)</button></div>' : '');
-  return '<div class="p-title">Corps militaire</div><div class="p-sub">' + DB.militaireCorps.length + ' membre(s) — alimente l’organigramme et la présentation du commandement</div>' + list +
+      (window.__militaireCorpsSeedAvailable ? '<div class="btn-row"><button class="btn-s" onclick="seedMilitaireCorps()"><i class="fas fa-rotate"></i> Importer les 22 membres actuellement affichés sur le site (une seule fois)</button></div>' : '');
+  return '<div class="p-title">Corps militaire</div><div class="p-sub">' + DB.militaireCorps.length + ' membre(s) — alimente l’organisation et la chaîne de commandement (page Militaire)</div>' + list +
     '<div class="p-sec">' + (ed ? 'Modifier un membre' : 'Ajouter un membre') + '</div>' +
     (ed ? '<div class="mila-edit-banner"><i class="fas fa-pen"></i> Modification de « ' + escHtml(x.nom || '') + ' ». <button class="btn-s" onclick="milaCorpsEdit(null)">Annuler</button></div>' : '') +
     '<div class="p-form"><div class="pf-row">' + milaFg('Nom complet *', milaIn('c-nom', x.nom, 'Ex : Colonel Cheikhna Dieng', 'text', ' maxlength="150"'), '', 'c-nom') + milaFg('Grade', milaIn('c-grade', x.grade, 'Ex : Colonel', 'text', ' maxlength="80"'), '', 'c-grade') + '</div>' +
     milaFg('Fonction', milaIn('c-role', x.role, 'Ex : Autorité suprême de l’encadrement militaire', 'text', ' maxlength="200"'), '', 'c-role') +
-    milaFg('Présentation / biographie', '<textarea id="mila-c-bio" style="height:150px" maxlength="4000" placeholder="Présentation institutionnelle (facultatif). Laissez vide si l’information n’est pas disponible.">' + escHtml(x.biographie || x.description || '') + '</textarea>', 'Texte affiché dans l’organigramme et dans la présentation du commandement.', 'c-bio') +
-    '<div class="pf-row">' + milaFg('Groupe (position dans l’organigramme)', '<select id="mila-c-tier">' + Object.keys(MILA_TIER).map(function(t) { return '<option value="' + t + '"' + (x.tier === t ? ' selected' : '') + '>' + MILA_TIER[t] + '</option>'; }).join('') + '</select>', '', 'c-tier') +
+    milaFg('Présentation / biographie', '<textarea id="mila-c-bio" style="height:150px" maxlength="4000" placeholder="Présentation institutionnelle (facultatif). Laissez vide si l’information n’est pas disponible.">' + escHtml(x.biographie || x.description || '') + '</textarea>', 'Texte affiché dans la fiche de ce membre (page Militaire).', 'c-bio') +
+    '<div class="pf-row">' + milaFg('Niveau dans la chaîne de commandement', '<select id="mila-c-tier">' + Object.keys(MILA_TIER).map(function(t) { return '<option value="' + t + '"' + (x.tier === t ? ' selected' : '') + '>' + MILA_TIER[t] + '</option>'; }).join('') + '</select>', '', 'c-tier') +
       milaFg('Badge affiché', milaIn('c-badge', x.badgeLabel, 'Ex : MILITAIRE, Intendance, 1er Cycle…', 'text', ' maxlength="40"'), '', 'c-badge') + '</div>' +
     '<div class="pf-row">' + milaFg('Couleur du badge', '<select id="mila-c-badgeclass">' + [['badge-gold', 'Or'], ['badge-silver', 'Argent'], ['badge-navy', 'Navy'], ['badge-teal', 'Teal']].map(function(b) { return '<option value="' + b[0] + '"' + ((x.badgeClass || 'badge-navy') === b[0] ? ' selected' : '') + '>' + b[1] + '</option>'; }).join('') + '</select>', '', 'c-badgeclass') +
       milaFg('Ordre d’affichage', milaIn('c-ordre', x.ordre != null ? x.ordre : DB.militaireCorps.length + 1, '', 'number'), '', 'c-ordre') + '</div>' +

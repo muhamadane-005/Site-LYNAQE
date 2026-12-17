@@ -160,9 +160,9 @@ async function seedMilitaireCorps() {
   if (DB.militaireCorps.length) { toast2('❌ Déjà des membres publiés — import annulé', 'var(--red)'); return; }
   var seed = [
     { nom:'Colonel Cheikhna Dieng', grade:'Colonel', role:"Autorité Suprême de l'Encadrement Militaire", description:"Il a autorité sur l'ensemble du personnel militaire. Il supervise toutes les opérations, la discipline générale et la stratégie d'encadrement du LYNAQE Kaffrine.", tier:'autorite-supreme', badgeLabel:'MILITAIRE', badgeClass:'badge-gold', ordre:1, photo:'assets/img/Colonel.jpg' },
-    { nom:'Commandant Bachir Ndao', grade:'Commandant', role:'Responsable des Forces', description:'Bras droit du Colonel et manager opérationnel de toutes les forces militaires du lycée. Il planifie et coordonne les actions sur le terrain.', tier:'responsable-forces', badgeLabel:'MILITAIRE', badgeClass:'badge-silver', ordre:1, photo:'assets/img/Colonel.jpg' },
+    { nom:'Commandant Mamadou Bassirou Ndao', grade:'Commandant', role:'Responsable des Forces', description:'Bras droit du Colonel et manager opérationnel de toutes les forces militaires du lycée. Il planifie et coordonne les actions sur le terrain.', tier:'responsable-forces', badgeLabel:'MILITAIRE', badgeClass:'badge-silver', ordre:1, photo:'assets/img/Colonel.jpg' },
     { nom:'Poste à pourvoir', grade:'Intendant', role:'Corps Militaire', description:'Ce responsable gère la logistique, les équipements et l\'administration interne du corps militaire.', tier:'intendance', badgeLabel:'Intendance', badgeClass:'badge-navy', vacant:true, ordre:1, photo:'assets/img/Colonel.jpg' },
-    { nom:'Capitaine Sakho Lo', grade:'Capitaine', role:'Responsable des Commandants de Brigade', description:'Supervise directement l\'ensemble des commandants de brigade et assure la liaison entre le Commandant des Forces et les brigades.', tier:'supervision', badgeLabel:'Supervision', badgeClass:'badge-teal', ordre:2, photo:'assets/img/Colonel.jpg' },
+    { nom:'Capitaine Sakho Lo', grade:'Capitaine', role:'Surveillant des internats', tier:'surveillant-internats', badgeLabel:'Internats', badgeClass:'badge-teal', ordre:2, photo:'assets/img/Colonel.jpg' },
     { nom:'Capitaine William Diatta', grade:'Capitaine', role:'Commandant de Brigade — 1er Cycle', description:'Gère les affaires militaires de tous les élèves du premier cycle.', tier:'brigade-1er-cycle', badgeLabel:'1er Cycle', badgeClass:'badge-navy', ordre:1, photo:'assets/img/Colonel.jpg' },
     { nom:'Capitaine Mansour Mbaye', grade:'Capitaine', role:'Commandant de Brigade — 2nd Cycle', description:'Gère les affaires militaires de tous les élèves du second cycle.', tier:'brigade-2nd-cycle', badgeLabel:'2nd Cycle', badgeClass:'badge-navy', ordre:2, photo:'assets/img/Colonel.jpg' },
     { nom:'Chef Oumar Camara',      tier:'chef-retraite', ordre:1, photo:'assets/img/Colonel.jpg' },
@@ -170,11 +170,13 @@ async function seedMilitaireCorps() {
     { nom:'Chef Moustapha Ngirane', tier:'chef-retraite', ordre:3, photo:'assets/img/Colonel.jpg' },
     { nom:'Major Secka Ndiour',     tier:'chef-retraite', ordre:4, photo:'assets/img/Colonel.jpg' },
     { nom:'Major Seck',             tier:'chef-retraite', ordre:5, photo:'assets/img/Colonel.jpg' },
+    { nom:'Adjudant Chef El Hadj Dièye', grade:'Adjudant Chef', role:"Secrétaire du commandant d'établissement", tier:'chef-retraite', ordre:6 },
+    { nom:'Adjudant Major Babacar Ndiaye', grade:'Adjudant Major', role:'Infirmier', tier:'chef-retraite', ordre:7 },
     { nom:'Yacine Mbodj',           tier:'chef-gendarme', ordre:1, photo:'assets/img/Colonel.jpg' },
     { nom:'Gnaling Takky',          tier:'chef-gendarme', ordre:2, photo:'assets/img/Colonel.jpg' },
     { nom:'Anna Codou Ndiaye',      tier:'chef-gendarme', ordre:3, photo:'assets/img/Colonel.jpg' },
     { nom:'Ramatoulaye Mané',       tier:'chef-gendarme', ordre:4, photo:'assets/img/Colonel.jpg' },
-    { nom:'Marième Gningue',        tier:'chef-gendarme', ordre:5, photo:'assets/img/Colonel.jpg' },
+    { nom:'Agnès Marième Gning',     tier:'chef-gendarme', ordre:5, photo:'assets/img/Colonel.jpg' },
     { nom:'Khady Mademba Dieye',    tier:'chef-gendarme', ordre:6, photo:'assets/img/Colonel.jpg' }
   ];
   var batch = db.batch();

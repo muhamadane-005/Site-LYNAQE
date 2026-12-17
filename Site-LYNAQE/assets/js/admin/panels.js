@@ -168,7 +168,7 @@ function buildPanel(id) {
         }).join('') + '</tbody></table></div>'
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun membre publié.</div>' +
         (window.__militaireCorpsSeedAvailable
-          ? '<div class="btn-row"><button class="btn-s" onclick="seedMilitaireCorps()"><i class="fas fa-rotate"></i> Importer les 20 membres actuellement affichés sur le site (une seule fois)</button></div>'
+          ? '<div class="btn-row"><button class="btn-s" onclick="seedMilitaireCorps()"><i class="fas fa-rotate"></i> Importer les 22 membres actuellement affichés sur le site (une seule fois)</button></div>'
           : '');
     return '<div class="p-title">Corps militaire</div><div class="p-sub">' + DB.militaireCorps.length + ' membre(s) — organigramme de la page Militaire</div>' + listH +
       '<div class="p-sec">Ajouter un membre</div><div class="p-form">' +

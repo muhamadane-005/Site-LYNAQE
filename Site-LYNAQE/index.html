@@ -322,35 +322,28 @@
       <div class="mdash-brand">
         <span class="mdash-eyebrow"><i class="fas fa-shield-halved" aria-hidden="true"></i> Espace institutionnel</span>
         <h2 id="mdash-title">Tableau de bord militaire</h2>
-        <p>Commandement, chants, traditions, cérémonies et galerie.</p>
+        <p>Chaîne de commandement, chants, traditions, cérémonies et galerie.</p>
       </div>
       <div class="mdash-tiles" id="mil-tiles" role="tablist" aria-orientation="vertical" aria-label="Rubriques de la page militaire"></div>
      </aside>
      <div class="mdash-main" id="mdash-main">
       <header class="mdash-bar">
-        <span class="mdash-crumb"><i class="fas fa-shield-halved" aria-hidden="true"></i> Tableau de bord <i class="fas fa-chevron-right sep" aria-hidden="true"></i> <strong id="mil-crumb">Organigramme</strong></span>
+        <span class="mdash-crumb"><i class="fas fa-shield-halved" aria-hidden="true"></i> Tableau de bord <i class="fas fa-chevron-right sep" aria-hidden="true"></i> <strong id="mil-crumb">Organisation et chaîne de commandement</strong></span>
       </header>
     <!-- Rubriques du tableau de bord (une seule visible à la fois) -->
     <div class="mdash-stage" id="mil-stage">
       <section class="mp mp-org" id="mil-p-organigramme" role="tabpanel" aria-labelledby="mil-tab-organigramme">
         <div class="corps-hero">
           <div class="hero-emblem">🛡️</div>
-          <h1>Corps Militaire du LYNAQE</h1>
+          <h1>Organisation et chaîne de commandement</h1>
           <p class="subtitle">
-            L'ensemble des membres du corps militaire assure l'encadrement, la discipline
-            et la sécurité au sein du Lycée d'Excellence de Kaffrine.
-            Honneur, rigueur et dévouement sont leurs valeurs fondatrices.
+            L'encadrement militaire du Lycée d'Excellence de Kaffrine est organisé en cinq niveaux
+            hiérarchiques, du Colonel aux chefs de classe. Cliquez sur une fonction pour découvrir son rôle.
           </p>
           <div class="gold-bar"></div>
         </div>
         <!-- Généré dynamiquement depuis Firestore (collection militaire-corps) par renderMilitaireCorps() -->
         <div class="corps-section" id="corps-militaire-container"></div>
-      </section>
-      <section class="mp" id="mil-p-commandement" role="tabpanel" aria-labelledby="mil-tab-commandement" hidden>
-        <div class="mp-wrap">
-          <div class="mp-head"><span class="mp-ico"><i class="fas fa-user-shield" aria-hidden="true"></i></span><div><h3>Présentation du commandement</h3><p>Les responsables du corps militaire du LYNAQE.</p></div></div>
-          <div class="mp-body" aria-live="polite"></div>
-        </div>
       </section>
       <section class="mp" id="mil-p-chants" role="tabpanel" aria-labelledby="mil-tab-chants" hidden>
         <div class="mp-wrap">

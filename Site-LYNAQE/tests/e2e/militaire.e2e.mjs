@@ -1,4 +1,4 @@
-// Page Militaire — tableau de bord à six rubriques (organigramme, commandement, chants, traditions et valeurs, cérémonies, galerie)
+// Page Militaire — tableau de bord à cinq rubriques (organisation et chaîne de commandement, chants, traditions et valeurs, cérémonies, galerie)
 // et leur gestion dans l'espace Administration : lecture publique des seuls contenus publiés, brouillons / publication, aperçu,
 // import des paroles, téléversements réels dans Storage (émulateur), suppression avec confirmation, droits par rôle et règles.
 // Émulateurs requis : auth, firestore, storage. Serveur du site sur le port 8099 (voir README).
@@ -26,7 +26,9 @@ const corps = [
   { nom: 'Poste à pourvoir', grade: 'Intendant', role: 'Corps militaire', tier: 'intendance', badgeLabel: 'Intendance', badgeClass: 'badge-navy', ordre: 1, photo: GEN, vacant: true },
   { nom: 'Capitaine SIM Gamma', grade: 'Capitaine', role: 'Commandant de brigade — 1er cycle', tier: 'brigade-1er-cycle', badgeLabel: '1er Cycle', badgeClass: 'badge-navy', ordre: 1, photo: GEN },
   { nom: 'Chef SIM Delta', tier: 'chef-retraite', ordre: 1, photo: GEN },
-  { nom: 'Gendarme SIM Epsilon', tier: 'chef-gendarme', ordre: 1, photo: GEN }
+  { nom: 'Gendarme SIM Epsilon', tier: 'chef-gendarme', ordre: 1, photo: GEN },
+  { nom: 'Surveillant SIM Zeta', grade: 'Adjudant', role: 'Surveillant des internats', tier: 'surveillant-internats', ordre: 1, photo: GEN },
+  { nom: 'Capitaine SIM Supervision', grade: 'Capitaine', tier: 'supervision', ordre: 2, photo: GEN }   // ancien groupe « supervision » : affiché comme Surveillant des internats (compatibilité avec les données existantes)
 ]
 for (const c of corps) await db.collection('militaire-corps').add(c)
 const DAY = 86400000, now = Date.now()
@@ -73,36 +75,85 @@ const fsGet = async (col, field, val) => { for (let i = 0; i < 40; i++) { const 
 const shot = async (page, name, sel = '#mil-tiles') => { await page.locator(sel).first().evaluate((e) => e.scrollIntoView({ block: 'start' })); await page.evaluate(() => window.scrollBy(0, -135)); await page.waitForTimeout(300); await page.screenshot({ path: fileURLToPath(new URL('./shots/mil-' + name + '.png', import.meta.url)) }).catch(() => {}) }
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 
-/* ═════════════ A. Visiteur : tableau de bord, organigramme, commandement ═════════════ */
-console.log('[A] Visiteur — tableau de bord et organigramme')
-const pub = await open(); await gotoMil(pub); await shot(pub, 'tuiles', '#mdash')
-ok(await pub.locator('#mil-tiles [role=tab]').count() === 6, 'six tuiles : organigramme, commandement, chants, traditions et valeurs, cérémonies, galerie')
+/* ═════════════ A. Visiteur : tableau de bord, organisation et chaîne de commandement ═════════════ */
+console.log('[A] Visiteur — tableau de bord et chaîne de commandement')
+const tc = async (page, sel) => (await page.locator(sel).first().textContent().catch(() => '')) || ''   // textContent : insensible aux majuscules imposées par le CSS
+const pub = await open(); await gotoMil(pub); await pub.waitForSelector('#org-n1 .oc-holder', { timeout: 20000 }); await shot(pub, 'tuiles', '#mdash')
+ok(await pub.locator('#mil-tiles [role=tab]').count() === 5, 'cinq tuiles : organisation et chaîne de commandement, chants, traditions et valeurs, cérémonies, galerie')
+ok(await pub.locator('#mil-tab-commandement, #mil-p-commandement').count() === 0, 'l’ancienne rubrique « Commandement » séparée a disparu (aucun doublon)')
 ok((await pub.locator('#mil-tiles .mdash-tile').allInnerTexts()).join('|').replace(/\n/g, ' ').includes('Cérémonies et événements'), 'titres et descriptions des tuiles présents')
 ok(await pub.evaluate(() => { const s = document.querySelector('.mdash-side').getBoundingClientRect(), m = document.getElementById('mdash-main').getBoundingClientRect(); return s.right <= m.left + 1 && Math.abs(s.top - m.top) < 4 && s.width >= 220 }), 'bureau : barre latérale verticale à gauche, contenu principal à droite')
 ok(await pub.locator('#mil-tiles').getAttribute('aria-orientation') === 'vertical' && (await pub.locator('.mdash-bar').count()) === 1, 'barre latérale (tablist verticale) et en-tête du contenu présents')
-ok(await pub.locator('#mil-tab-organigramme').getAttribute('aria-selected') === 'true' && !(await isHidden(pub, '#mil-p-organigramme')) && await isHidden(pub, '#mil-p-chants'), 'l’organigramme est la rubrique ouverte par défaut ; les autres sont masquées')
+ok(await pub.locator('#mil-tab-organigramme').getAttribute('aria-selected') === 'true' && !(await isHidden(pub, '#mil-p-organigramme')) && await isHidden(pub, '#mil-p-chants'), 'la rubrique « Organisation » est ouverte par défaut ; les autres sont masquées')
+ok((await tc(pub, '#mil-crumb')).includes('Organisation et chaîne de commandement') && (await tc(pub, '#mil-p-organigramme h1')).includes('Organisation et chaîne de commandement'), 'titre de la rubrique fusionnée')
 ok(await pub.locator('#mil-activites .mil-card').count() === 4 && await pub.locator('#mil-s1').count() === 1, 'activités, statistiques et agenda existants conservés')
-ok(await pub.locator('#corps-militaire-container [data-mid]').count() === 6, 'organigramme : les 6 membres de la base sont affichés (aucun inventé)')
-ok(await pub.locator('#corps-militaire-container .org-level').count() >= 4 && await pub.locator('.org-link').count() >= 3, 'niveaux hiérarchiques reliés par des lignes de connexion')
-ok(await pub.locator('#org-n1 img.chef-avatar').count() === 1, 'le Colonel garde sa photo')
+// hiérarchie : 5 niveaux, ordre strict
+const lv = await pub.evaluate(() => [...document.querySelectorAll('#corps-militaire-container .oc-level')].map((l) => [...l.querySelectorAll('.oc-card')].map((c) => c.dataset.fn)))
+ok(JSON.stringify(lv) === JSON.stringify([['colonel'], ['adjoint'], ['intendant', 'surveillant'], ['cmd1', 'cmd2'], ['chefs-garcons', 'chefs-filles']]), 'cinq niveaux dans l’ordre : Colonel / Adjoint / Intendant + Surveillant / Commandants de cycle / Chefs de classe', JSON.stringify(lv))
+ok(await pub.evaluate(() => { const tops = [...document.querySelectorAll('#corps-militaire-container .oc-level')].map((l) => l.getBoundingClientRect().top); return tops.every((t, i) => !i || t > tops[i - 1]) }), 'les niveaux sont empilés du haut vers le bas')
+ok(await pub.evaluate(() => [2, 3, 4].every((n) => { const c = [...document.querySelectorAll('#org-n' + (n + 1) + ' .oc-card')].map((e) => Math.round(e.getBoundingClientRect().top)); return c.length === 2 && Math.abs(c[0] - c[1]) <= 1 })), 'les fonctions d’un même niveau sont alignées sur la même ligne')
+ok(await pub.locator('.oc-link').count() === 4 && await pub.locator('.oc-split').count() === 3 && await pub.locator('.oc-merge').count() === 2, 'connecteurs hiérarchiques entre chaque niveau (tiges, accolades de séparation et de jonction)')
+ok(await pub.locator('#org-n1 img.oc-av').count() === 1, 'le Colonel garde sa photo')
 ok(await pub.locator('#org-n2 .mil-initials').count() === 1 && await pub.locator('#org-n2 img').count() === 0, 'un membre qui n’a que la photo générique reçoit ses initiales (pas la photo du Colonel)')
-ok((await text(pub, '#org-n3')).includes('Information non communiquée'), 'poste vacant : « Information non communiquée »')
-await shot(pub, 'organigramme', '#corps-militaire-container'); await pub.fill('#org-q', 'alpha'); await pub.waitForTimeout(200)
-ok(await pub.locator('#corps-militaire-container .org-dim').count() === 5 && (await text(pub, '#org-count')).includes('1 membre'), 'recherche d’un membre : les autres sont atténués, résultat annoncé')
-await pub.fill('#org-q', 'zzz'); await pub.waitForTimeout(150); ok((await text(pub, '#org-count')).includes('Aucun membre'), 'recherche sans résultat : message clair')
-await pub.fill('#org-q', ''); await pub.locator('[data-mid]', { hasText: 'Colonel SIM Alpha' }).first().click()
-ok(await until(pub, () => document.getElementById('mil-modal')?.classList.contains('open')), 'un clic sur une carte ouvre la fiche détaillée')
-ok((await text(pub, '#mil-modal')).includes('Colonel SIM Alpha') && await pub.locator('#mil-modal .mil-prof-bio p').count() === 2, 'la fiche affiche la biographie en deux paragraphes')
-await pub.keyboard.press('Escape'); ok(await until(pub, () => !document.getElementById('mil-modal').classList.contains('open')), 'Échap ferme la fiche')
-await pub.locator('#corps-militaire-container [data-mid]').nth(1).focus(); await pub.keyboard.press('Enter')
-ok(await until(pub, () => document.getElementById('mil-modal').classList.contains('open')), 'accessible au clavier : Entrée ouvre la fiche'); await pub.keyboard.press('Escape')
+ok((await tc(pub, '#org-n3')).includes('Information non communiquée') && (await tc(pub, '#org-n3')).includes('Surveillant des internats'), 'poste vacant : « Information non communiquée » ; le Surveillant des internats est au niveau 3')
+ok((await tc(pub, '#org-n4')).includes('Titulaire à renseigner'), 'fonction sans titulaire en base (Commandant du 2e cycle) : « Titulaire à renseigner », aucun nom inventé')
+ok((await tc(pub, '#org-n3 .oc-card[data-fn="surveillant"]')).includes('Capitaine SIM Supervision') && !(await tc(pub, '#org-n3 .oc-card[data-fn="intendant"]')).includes('Supervision'), 'ancien groupe « Supervision » (Capitaine Sakho Lo) : reconnu comme Surveillant des internats, sans migration des données')
+ok((await tc(pub, '#org-n5')).includes('1 chef de classe') && (await tc(pub, '#org-n5')).includes('Militaires à la retraite') && (await tc(pub, '#org-n5')).includes('Gendarmes en activité'), 'niveau 5 : deux catégories (garçons retraités / filles gendarmes) avec effectifs réels')
+await shot(pub, 'organigramme', '#corps-militaire-container')
+// recherche
+await pub.fill('#org-q', 'alpha'); await pub.waitForTimeout(200)
+ok(await pub.locator('#corps-militaire-container .oc-dim').count() === 7 && (await tc(pub, '#org-count')).includes('1 fonction'), 'recherche : les autres fonctions sont atténuées, résultat annoncé')
+await pub.fill('#org-q', 'zzz'); await pub.waitForTimeout(150); ok((await tc(pub, '#org-count')).includes('Aucun résultat'), 'recherche sans résultat : message clair')
+await pub.fill('#org-q', ''); await pub.waitForTimeout(100)
 
-console.log('\n[B] Visiteur — commandement')
-await tile(pub, 'commandement')
-ok(await pub.locator('#mil-p-commandement .mcmd-card').count() === 4, 'présentation du commandement : 4 responsables (les chefs de classe n’y figurent pas)')
-await shot(pub, 'commandement', '#mil-p-commandement'); const cmdTxt = await text(pub, '#mil-p-commandement')
-ok(cmdTxt.includes('Colonel SIM Alpha') && cmdTxt.includes('Information non communiquée') && cmdTxt.includes('Description du commandant'), 'noms, fonction, présentation et champ vide géré proprement')
-await pub.locator('#mil-p-commandement .mcmd-card', { hasText: 'Commandant SIM Beta' }).click(); ok(await until(pub, () => document.getElementById('mil-modal').classList.contains('open')), 'la fiche détaillée s’ouvre depuis le commandement'); await pub.keyboard.press('Escape')
+const por = await pub.evaluate(async () => {
+  const f = async (u) => (u ? (await fetch(u)).status : 0)
+  const a = milPhoto({ nom: 'Capitaine Sakho Lo', tier: 'supervision', photo: 'assets/img/Colonel.jpg' }), b = milPhoto({ nom: 'Chef Oumar Camara', tier: 'chef-retraite' })
+  return { a, b, sa: await f(a), sb: await f(b), own: milPhoto({ nom: 'Capitaine Sakho Lo', photo: 'https://example.test/p.jpg' }), vac: milPhoto({ nom: 'Poste à pourvoir', vacant: true }), none: milPhoto({ nom: 'Chef SIM Delta', tier: 'chef-retraite', photo: 'assets/img/Colonel.jpg' }),
+    el: milPhoto({ nom: 'Adjudant Chef El Hadj Dièye' }), ba: milPhoto({ nom: 'Adjudant Major Babacar Ndiaye' }), ag: milPhoto({ nom: 'Agnès Marième Gning' }), ndao: milPhoto({ nom: 'Commandant Mamadou Bassirou Ndao' }), anna: milPhoto({ nom: 'Anna Codou Ndiaye' }), khady: milPhoto({ nom: 'Khady Mademba Dieye' }) }
+})
+ok(por.sa === 200 && por.sb === 200 && /Sakho/.test(decodeURIComponent(por.a)) && /Kamara/.test(decodeURIComponent(por.b)), 'portraits d’assets/commandement : reconnus par le nom (même avec une orthographe différente) et réellement servis', JSON.stringify(por))
+ok(/El%20Hadj/.test(por.el) && /Babacar/.test(decodeURIComponent(por.ba)) && /Gning/.test(por.ag) && /Ndao/.test(por.ndao) && por.anna === '' && por.khady === '', 'portraits des deux chefs de classe ajoutés ; leurs homonymes (Anna Codou Ndiaye, Khady Mademba Dieye) ne reçoivent pas leur photo', JSON.stringify(por))
+ok(por.own === 'https://example.test/p.jpg' && por.vac === '' && por.none === '', 'une photo propre reste prioritaire ; poste vacant et membre sans portrait : pas de photo (initiales)', JSON.stringify(por))
+
+console.log('\n[B] Visiteur — chaque fonction est cliquable et présente son rôle')
+const modalOpen = (page) => until(page, () => document.getElementById('mil-modal')?.classList.contains('open'), null, 8000)
+const modalClosed = (page) => until(page, () => !document.getElementById('mil-modal').classList.contains('open'), null, 8000)
+const expect = {
+  colonel: ['Le Colonel', 'Chef de l’établissement', 'direction générale', 'Niveau 1 sur 5'],
+  adjoint: ['L’Adjoint du Colonel', 'seconde le Colonel', 'coordination', 'Niveau 2 sur 5'],
+  intendant: ['L’Intendant', 'intendance', 'logistique', 'Niveau 3 sur 5'],
+  surveillant: ['Le Surveillant des internats', 'internat', 'suivi', 'Niveau 3 sur 5'],
+  cmd1: ['Commandant du 1er cycle', 'discipline', 'suivi des élèves', 'Niveau 4 sur 5'],
+  cmd2: ['Commandant du 2e cycle', 'discipline', 'suivi des élèves', 'Niveau 4 sur 5'],
+  'chefs-garcons': ['Chefs de classe des garçons', 'Militaires à la retraite', 'encadrement', 'Niveau 5 sur 5'],
+  'chefs-filles': ['Chefs de classe des filles', 'Gendarmes en activité', 'encadrement', 'Niveau 5 sur 5']
+}
+for (const [k, words] of Object.entries(expect)) {
+  await pub.locator(`.oc-card[data-fn="${k}"]`).click()
+  const opened = await modalOpen(pub), t = await tc(pub, '#mil-modal')
+  ok(opened && words.every((w) => t.includes(w)), `clic « ${k} » : la présentation de la fonction s’affiche`, t.slice(0, 160))
+  ok(await pub.locator(`.oc-card[data-fn="${k}"]`).getAttribute('aria-pressed') === 'true' && await pub.locator('.oc-card.is-selected').count() === 1, `« ${k} » : état sélectionné distinct (un seul élément sélectionné)`)
+  await pub.keyboard.press('Escape'); await modalClosed(pub)
+}
+const cdesc = async (k) => { await pub.locator(`.oc-card[data-fn="${k}"]`).click(); await modalOpen(pub); const t = await pub.locator('#mil-modal .ocm-lead').innerText(); await pub.keyboard.press('Escape'); await modalClosed(pub); return t }
+ok(await cdesc('chefs-garcons') === await cdesc('chefs-filles'), 'chefs de classe : une seule description commune aux deux catégories')
+await pub.locator('.oc-card[data-fn="colonel"]').click(); await modalOpen(pub)
+ok((await tc(pub, '#mil-modal')).includes('Colonel SIM Alpha') && await pub.locator('#mil-modal .ocm-holder img.ocm-av').count() === 1, 'fiche du Colonel : titulaire réel (Firestore) avec sa photo')
+await pub.locator('#mil-modal .ocm-go', { hasText: 'Adjoint' }).click()
+ok(await until(pub, () => document.querySelector('#mil-modal .ocm-head h3')?.textContent.includes('Adjoint')) && await pub.locator('.oc-card[data-fn="adjoint"]').getAttribute('aria-pressed') === 'true', 'navigation « niveau suivant » depuis la fiche : ouvre l’Adjoint et le sélectionne dans l’organigramme')
+await pub.locator('#mil-modal .ocm-holder').first().click()
+ok(await until(pub, () => document.querySelector('#mil-modal .mil-prof h3')?.textContent.includes('Commandant SIM Beta')) && await pub.locator('#mil-modal .ocm-back').count() === 1, 'clic sur un titulaire : sa fiche personnelle s’ouvre, avec retour à la fonction')
+await pub.locator('#mil-modal .ocm-back').click(); ok(await until(pub, () => document.querySelector('#mil-modal .ocm-head h3')?.textContent.includes('Adjoint')), 'le bouton de retour revient à la présentation de la fonction')
+await pub.keyboard.press('Escape'); ok(await modalClosed(pub), 'Échap ferme la fenêtre')
+await pub.locator('.oc-card[data-fn="colonel"]').click(); await modalOpen(pub); await pub.locator('#mil-modal .ocm-holder').first().click()
+ok(await until(pub, () => document.querySelectorAll('#mil-modal .mil-prof-bio p').length === 2), 'la fiche du titulaire affiche sa biographie (deux paragraphes)')
+await pub.keyboard.press('Escape'); await modalClosed(pub)
+await pub.locator('.oc-card[data-fn="cmd2"]').focus(); await pub.keyboard.press('Enter')
+ok(await modalOpen(pub), 'accessible au clavier : Entrée ouvre la présentation'); await pub.keyboard.press('Escape'); await modalClosed(pub)
+await pub.locator('.oc-card[data-fn="chefs-garcons"]').click(); await modalOpen(pub)
+ok((await tc(pub, '#mil-modal')).includes('Chef SIM Delta') && !(await tc(pub, '#mil-modal')).includes('Gendarme SIM Epsilon'), 'catégorie « garçons » : liste des chefs de classe de cette catégorie uniquement')
+await shot(pub, 'fiche-fonction', '#mil-modal'); await pub.keyboard.press('Escape'); await modalClosed(pub)
 
 /* ═════════════ C. Visiteur : chants, valeurs, événements, galerie ═════════════ */
 console.log('\n[C] Visiteur — chants militaires')
@@ -160,8 +211,12 @@ ok(probe.write === 'permission-denied' && probe.writeCorps === 'permission-denie
 console.log('\n[F] Mobile')
 const mob = await open({ width: 390, height: 800 }); await gotoMil(mob)
 ok(await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'organigramme : aucun défilement horizontal à 390 px')
+ok(await mob.evaluate(() => [...document.querySelectorAll('.oc-card')].every((c) => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth && r.width >= 250 }) && getComputedStyle(document.querySelector('.oc-split')).display === 'none'), 'mobile : cartes pleine largeur, sans débordement ; fonctions du même niveau empilées')
+ok(await mob.evaluate(() => { const els = [...document.querySelectorAll('.oc-card *')].filter((e) => e.children.length === 0 && e.textContent.trim()); return els.every((e) => parseFloat(getComputedStyle(e).fontSize) >= 11.5) }), 'mobile : aucun texte inférieur à 11,5 px')
+await mob.locator('.oc-card[data-fn="intendant"]').click(); ok(await until(mob, () => document.getElementById('mil-modal').classList.contains('open') && document.querySelector('.mil-modal-box').getBoundingClientRect().right <= window.innerWidth), 'mobile : la fiche d’une fonction s’ouvre sans déborder'); await shot(mob, 'mobile-fiche', '#mil-modal'); await mob.keyboard.press('Escape')
+await mob.waitForTimeout(150)
 await shot(mob, 'mobile-organigramme')
-for (const id of ['commandement', 'chants', 'valeurs', 'ceremonies', 'galerie']) { await tile(mob, id); if (id !== 'commandement') await loadedPanel(mob, id); await mob.waitForTimeout(150); await shot(mob, 'mobile-' + id, '#mil-p-' + id)
+for (const id of ['chants', 'valeurs', 'ceremonies', 'galerie']) { await tile(mob, id); await loadedPanel(mob, id); await mob.waitForTimeout(150); await shot(mob, 'mobile-' + id, '#mil-p-' + id)
   ok(await mob.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `${id} : aucun défilement horizontal à 390 px`) }
 ok(await mob.evaluate(() => { const t = getComputedStyle(document.getElementById('mil-tiles')); return t.flexDirection === 'row' && t.overflowX === 'auto' }), 'sur mobile, la barre latérale devient une bande de rubriques défilante (une ligne)')
 ok(await mob.evaluate(() => getComputedStyle(document.getElementById('mdash')).gridTemplateColumns.trim().split(/\s+/).length === 1 && !!(document.querySelector('.mdash-side').compareDocumentPosition(document.getElementById('mdash-main')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'sur mobile, une seule colonne : la bande de rubriques précède le contenu')
@@ -242,7 +297,7 @@ ok(await until(adm, () => document.getElementById('mila-c-nom').value === 'Comma
 await adm.fill('#mila-c-bio', 'Biographie ajoutée par l’administration.'); await hit(adm, 'button.btn-kaki.mila-save')
 const cm = await fsGet('militaire-corps', 'nom', 'Commandant SIM Beta')
 for (let i = 0; i < 20 && cm && !cm.biographie; i++) await new Promise((r) => setTimeout(r, 400))
-const cm2 = await fsGet('militaire-corps', 'nom', 'Commandant SIM Beta'); ok(cm2?.biographie === 'Biographie ajoutée par l’administration.' && cm2.description === cm2.biographie, 'biographie enregistrée (organigramme et commandement cohérents)', JSON.stringify(cm2))
+const cm2 = await fsGet('militaire-corps', 'nom', 'Commandant SIM Beta'); ok(cm2?.biographie === 'Biographie ajoutée par l’administration.' && cm2.description === cm2.biographie, 'biographie enregistrée (fiche du titulaire dans la chaîne de commandement)', JSON.stringify(cm2))
 await until(adm, () => document.getElementById('mila-c-nom') && document.getElementById('mila-c-nom').value === '')
 await adm.fill('#mila-c-nom', 'Membre ADMIN SIM'); await adm.fill('#mila-c-grade', 'Lieutenant'); await adm.selectOption('#mila-c-tier', 'brigade-2nd-cycle')
 await adm.setInputFiles('#mila-c-photo-file', { name: 'p.png', mimeType: 'image/png', buffer: PNG }); await hit(adm, 'button.btn-kaki.mila-save')
