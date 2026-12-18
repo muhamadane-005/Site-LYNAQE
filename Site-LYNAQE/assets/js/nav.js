@@ -54,14 +54,16 @@ function showPage(id, el) {
   if (id === 'securite' && window.UAuth) UAuth.mountSecurity(document.getElementById('eleve-securite'));
   if (id === 'exercices' && typeof renderExercicesPage === 'function') renderExercicesPage();
   if (id === 'programme' && typeof renderProgramme === 'function') renderProgramme();
-  if (id === 'gosco') { if (typeof renderGoscoGate === 'function') renderGoscoGate(); }
+  /* Vie scolaire : modules de l'élève (président, vice-présidents, ministres, membres) et page publique */
+  if (window.VSHost) {
+    [].forEach.call(document.querySelectorAll('#mode-eleve .vs-page'), function (p) { if (p.id !== 'page-' + id) VSHost.leave(p.id.replace(/^page-/, '')); });
+    if (/^vs-/.test(id)) VSHost.onPage(id);
+    if (id === 'vie-scolaire') VSHost.renderPublic();
+  }
   if (id === 'galerie') {
     if (typeof renderAlbums === 'function') renderAlbums();
     if (typeof renderGallery === 'function') renderGallery('all');
   }
-
-  // Détacher l'écoute temps réel (chat GOSCO) quand on quitte la page, pour éviter les fuites
-  if (id !== 'gosco' && typeof goscoMessagesUnsub !== 'undefined' && goscoMessagesUnsub) { goscoMessagesUnsub(); goscoMessagesUnsub = null; }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(initReveal, 200);

@@ -1,5 +1,5 @@
 // Thème du site public (assets/css/public-theme.css) : feuille chargée et limitée à #mode-public, polices du modèle, héros décoratif,
-// contrastes mesurés (WCAG AA), absence de débordement horizontal sur 5 largeurs et 6 pages, menu mobile, zones tactiles,
+// contrastes mesurés (WCAG AA), absence de débordement horizontal sur 5 largeurs et 7 pages, menu mobile, zones tactiles,
 // « mouvement réduit », et NON-RÉGRESSION des espaces privés (la barre supérieure et les espaces élève/admin restent sombres).
 // Émulateurs requis : auth, firestore. Serveur du site sur le port 8099 (voir README).
 import './lib/sdk-fallback.mjs'
@@ -20,7 +20,7 @@ async function open(viewport = { width: 1360, height: 900 }, opts = {}) {
   await page.waitForTimeout(600)
   return page
 }
-const PAGES = ['accueil', 'palmares', 'lecon', 'journal', 'militaire', 'contacts']
+const PAGES = ['accueil', 'palmares', 'lecon', 'journal', 'vie-scolaire', 'militaire', 'contacts']
 const show = async (page, id) => { await page.evaluate((id) => showPage(id, document.querySelector(`#nav .ni[onclick*="'${id}'"]`)), id); await page.waitForTimeout(350) }
 
 /* Contraste WCAG entre deux couleurs « rgb(a) » (le fond est supposé opaque) */
@@ -74,7 +74,7 @@ ok(await contrastOf(d, '.fbtn.active') >= 4.5, 'bouton de filtre actif (texte ma
 await show(d, 'militaire')
 for (const n of [1, 2, 3]) { const r = await contrastOf(d, `.mil-stat:nth-child(${n}) .mil-stat-l`); ok(r >= 4.5, `statistique militaire ${n} : ${r.toFixed(2)}:1`, r.toFixed(2)) }
 
-/* ═════════════ C. Responsive : 6 pages × 5 largeurs ═════════════ */
+/* ═════════════ C. Responsive : 7 pages × 5 largeurs ═════════════ */
 console.log('\n[C] Responsive — aucun débordement horizontal (320, 390, 768, 1024, 1360 px)')
 for (const w of [320, 390, 768, 1024, 1360]) {
   const p = await open({ width: w, height: 800 })
@@ -85,7 +85,7 @@ for (const w of [320, 390, 768, 1024, 1360]) {
     const over = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (over > 1) bad.push(`${id} (+${over}px)`)
   }
-  ok(bad.length === 0, `${w} px : les six pages tiennent dans la largeur`, bad.join(', '))
+  ok(bad.length === 0, `${w} px : les sept pages tiennent dans la largeur`, bad.join(', '))
   if (w === 1024) ok(await p.evaluate(() => getComputedStyle(document.querySelector('#nav-toggle')).display === 'none'), '1024 px : navigation horizontale (pas de hamburger)')
   await p.context().close()
 }
@@ -97,7 +97,7 @@ ok(toggleBox && toggleBox.height >= 44, 'bouton hamburger ≥ 44 px de haut', JS
 await m.locator('#nav-toggle').click(); await m.waitForTimeout(450)
 ok((await m.locator('#nav-toggle').getAttribute('aria-expanded')) === 'true' && await m.locator('#nav-menu').isVisible(), 'le menu s’ouvre (aria-expanded=true)')
 const items = await m.locator('#nav-menu .ni').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
-ok(items.length === 6 && items.every((h) => h >= 48), 'six entrées de menu, chacune ≥ 48 px de haut', JSON.stringify(items))
+ok(items.length === 7 && items.every((h) => h >= 48), 'sept entrées de menu, chacune ≥ 48 px de haut', JSON.stringify(items))
 ok(await m.evaluate(() => getComputedStyle(document.getElementById('nav-menu')).backgroundColor === 'rgb(255, 255, 255)'), 'le tiroir de navigation est blanc (lisible, texte ardoise)')
 ok(await contrastOf(m, '#nav-menu .ni:not(.active)') >= 4.5, 'texte du menu mobile ≥ 4,5:1')
 await m.keyboard.press('Escape'); await m.waitForTimeout(400)

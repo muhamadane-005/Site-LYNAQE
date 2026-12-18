@@ -20,7 +20,8 @@
     PROFESSEUR:         { role: 'prof', label: 'Professeur' },
     SUPER_ADMIN_ASCA:   { role: 'asca', ascaRole: 'admin_asca', label: 'Administrateur ASCA' },
     SURVEILLANT:        { role: 'asca', ascaRole: 'surveillant', label: 'Surveillant ASCA' },
-    RESPONSABLE_CLASSE: { role: 'asca', ascaRole: 'admin_classe', label: 'Responsable de classe ASCA' }
+    RESPONSABLE_CLASSE: { role: 'asca', ascaRole: 'admin_classe', label: 'Responsable de classe ASCA' },
+    COORDONNATEUR_VS:   { role: 'vie_scolaire', label: 'Coordonnateur Vie scolaire' }   // GOSCO et/ou ASCO (Assemblée scolaire) : users.orgs
   };
   var A = window.Accounts = { TYPES: TYPES, EMAIL: EMAIL };
 
@@ -97,6 +98,10 @@
       var matieres = strList(p.matieres, 12, 60), classes = strList(p.classes, 30, 40);
       Object.assign(out.user, { matricule: str(p.matricule, 40), matieres: matieres, classes: classes, cibleAllowed: await allowedTargets(classes), emploiDuTemps: cleanTimetable(p.emploiDuTemps) });
       out.resume = matieres.join(', ');
+    } else if (type === 'COORDONNATEUR_VS') {
+      var orgs = (Array.isArray(p.orgs) ? p.orgs : []).filter(function (o, i, a) { return (o === 'gosco' || o === 'asco') && a.indexOf(o) === i; });
+      if (!orgs.length) throw err('lynaqe/invalid', 'Choisissez au moins une organisation à coordonner (GOSCO et/ou ASCO).');
+      out.user.orgs = orgs; out.resume = orgs.map(function (o) { return o.toUpperCase(); }).join(' + ');
     } else if (type === 'SURVEILLANT') {
       if (CYCLES.indexOf(p.cycle) < 0) throw err('lynaqe/invalid', 'Le cycle (collège ou lycée) est obligatoire pour un surveillant.');
       out.asca = { role: spec.ascaRole, cycle: p.cycle, classeId: null, classeNom: '' }; out.resume = p.cycle === 'lycee' ? 'Lycée' : 'Collège';
@@ -154,9 +159,9 @@
     if (roles.indexOf('asca') >= 0) (await db.collection('asca-users').get()).docs.forEach(function (d) { asc[d.id] = d.data(); });
     return users.map(function (u) {
       var s = stu[u.uid], a = asc[u.uid];
-      var type = u.role === 'eleve' ? 'ELEVE' : u.role === 'prof' ? 'PROFESSEUR' : u.role === 'administration' ? 'ADMINISTRATION' : (a && TYPE_OF_ASCA[a.role]) || 'ASCA';
+      var type = u.role === 'eleve' ? 'ELEVE' : u.role === 'prof' ? 'PROFESSEUR' : u.role === 'administration' ? 'ADMINISTRATION' : u.role === 'vie_scolaire' ? 'COORDONNATEUR_VS' : (a && TYPE_OF_ASCA[a.role]) || 'ASCA';
       var nom = u.nom || (s && ((s.prenom || '') + ' ' + (s.nom || '')).trim()) || (a && a.nom) || '';
-      var resume = s ? (s.classe || '') + (s.serie ? ' ' + s.serie : '') : a ? (a.classeNom || (a.cycle === 'lycee' ? 'Lycée' : a.cycle === 'college' ? 'Collège' : '')) : u.role === 'prof' ? (u.matieres || []).join(', ') : '';
+      var resume = u.role === 'vie_scolaire' ? (u.orgs || []).map(function (o) { return String(o).toUpperCase(); }).join(' + ') : s ? (s.classe || '') + (s.serie ? ' ' + s.serie : '') : a ? (a.classeNom || (a.cycle === 'lycee' ? 'Lycée' : a.cycle === 'college' ? 'Collège' : '')) : u.role === 'prof' ? (u.matieres || []).join(', ') : '';
       return { uid: u.uid, type: type, role: u.role, nom: nom, email: u.email || (s && s.email) || (a && a.email) || '', actif: u.actif !== false, resume: resume, user: u, student: s || null, asca: a || null, createdAt: u.creeLe || (s && s.createdAt) || (a && a.createdAt) || null };
     }).sort(function (x, y) { return String(x.nom).localeCompare(String(y.nom), 'fr'); });
   };

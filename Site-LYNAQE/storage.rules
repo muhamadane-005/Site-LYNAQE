@@ -109,6 +109,27 @@ service firebase.storage {
       allow delete: if milManager();
     }
 
+    // ── Vie scolaire (GOSCO / ASCO) : images illustrant les activités et informations ─────────────────────────────
+    // Chemin : vs/<org>/<id>/<fichier>. Lecture publique (affichée aux visiteurs si la publication Firestore est publiée).
+    // Écriture : coordonnateur de l'organisation (users.orgs) ou président actif de cette organisation ; jamais d'écrasement ;
+    // images jpeg/png/webp de 5 Mo au plus.
+    function vsWriter(org) {
+      return sessionOk() && (
+        (firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'vie_scolaire' &&
+         org in firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('orgs', [])) ||
+        (firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'eleve' &&
+         firestore.exists(/databases/(default)/documents/vs-membres/$(org + '__' + request.auth.uid)) &&
+         firestore.get(/databases/(default)/documents/vs-membres/$(org + '__' + request.auth.uid)).data.niveau == 'president' &&
+         firestore.get(/databases/(default)/documents/vs-membres/$(org + '__' + request.auth.uid)).data.statut == 'actif'));
+    }
+    match /vs/{org}/{docId}/{fileName} {
+      allow read: if true;
+      allow create: if resource == null && org in ['gosco', 'asco'] && vsWriter(org) &&
+                      request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow update: if false;
+      allow delete: if org in ['gosco', 'asco'] && vsWriter(org);
+    }
+
     // Galerie déplacée dans l'Espace Élève : lecture réservée aux admins et
     // aux élèves actifs, écriture réservée aux admins (superadmin/galerie).
     match /albums/{allPaths=**} {

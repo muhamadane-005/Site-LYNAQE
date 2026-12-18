@@ -28,7 +28,7 @@ async function open(viewport = { width: 1360, height: 900 }, opts = {}) {
 }
 const shot = (page, name) => page.screenshot({ path: fileURLToPath(new URL('./shots/ux-' + name + '.png', import.meta.url)) }).catch(() => {})
 const noOverflow = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
-const PAGES = ['accueil', 'palmares', 'lecon', 'journal', 'militaire', 'contacts']
+const PAGES = ['accueil', 'palmares', 'lecon', 'journal', 'vie-scolaire', 'militaire', 'contacts']
 const activePage = (page) => page.evaluate(() => [...document.querySelectorAll('#mode-public .page')].filter((p) => p.classList.contains('active')).map((p) => p.id))
 const openMenuIfMobile = async (page) => { if (await page.locator('#nav-toggle').isVisible() && (await page.locator('#nav-toggle').getAttribute('aria-expanded')) !== 'true') await page.locator('#nav-toggle').click() }
 const goto = async (page, id) => { await openMenuIfMobile(page); await page.locator(`#nav .ni[onclick*="'${id}'"]`).click(); await page.waitForTimeout(350) }
@@ -36,7 +36,7 @@ const goto = async (page, id) => { await openMenuIfMobile(page); await page.loca
 /* ═════════════ A. Bureau ═════════════ */
 console.log('\n[A] Bureau — navigation et pages publiques')
 const d = await open()
-ok(await d.locator('#nav .ni').count() === 6, 'six entrées de navigation publiques conservées')
+ok(await d.locator('#nav .ni').count() === 7, 'sept entrées de navigation publiques (six conservées + Vie scolaire)')
 ok(!(await d.locator('#nav-toggle').isVisible()), 'le bouton hamburger est masqué sur grand écran')
 ok(await d.locator('#nav-menu .ni').first().isVisible() && await d.evaluate(() => getComputedStyle(document.getElementById('nav-menu')).position !== 'fixed'), 'la barre de navigation horizontale est affichée')
 for (const id of PAGES) {
@@ -48,7 +48,7 @@ for (const id of PAGES) {
 await goto(d, 'accueil')
 await d.evaluate(() => document.getElementById('footer').querySelector('a[onclick*="journal"]').click()); await d.waitForTimeout(300)
 ok((await activePage(d))[0] === 'page-journal' && await d.locator('#nav .ni[onclick*="journal"]').evaluate((e) => e.classList.contains('active')), 'les liens du pied de page ouvrent la page et activent l’entrée correspondante')
-ok(await d.locator('#footer a[onclick]').count() === 6, 'le pied de page propose les six pages publiques')
+ok(await d.locator('#footer a[onclick]').count() === 7, 'le pied de page propose les sept pages publiques')
 await d.evaluate(() => document.querySelector('.logo-wrap').click()); await d.waitForTimeout(300)
 ok((await activePage(d))[0] === 'page-accueil' && await d.locator('#nav .ni[onclick*="accueil"]').evaluate((e) => e.classList.contains('active')), 'le logo ramène à l’accueil et active « Accueil »')
 

@@ -257,53 +257,6 @@ async function seedGaleriePhotos() {
   }
 }
 
-/* ── GOSCO — membres ── */
-window.__goscoMembresSeedAvailable = true; // À retirer une fois l'import effectué et vérifié
-async function addGoscoMembre() {
-  var nom = gv('f-gm-nom'), role = gv('f-gm-role'), classe = gv('f-gm-classe'), uid = gv('f-gm-uid');
-  if (!nom || !role) { toast2('❌ Nom et rôle obligatoires', 'var(--red)'); return; }
-  var membre = { nom: nom, role: role, classe: classe || '', img: '' };
-  if (uid) membre.uid = uid;
-  DB.gosco.membres.push(membre);
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.membres.pop(); return; }
-  if (uid) {
-    var okM = await fbSet('memberships', uid + '__gosco', {
-      uid: uid, type: 'gosco', nom: nom, role: role, addedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    if (!okM) { toast2('⚠️ Membre publié, mais le lien vers le compte élève a échoué.', 'var(--red)'); }
-    // Si une demande d'adhésion existait, la marquer comme traitée
-    try { await db.collection('join-requests').doc(uid + '__gosco').set({ status: 'approved' }, { merge: true }); } catch (e) {}
-  }
-  renderGOSCO(); toast2('🏛️ Membre ajouté !'); openPanel('gosco-admin', null);
-}
-async function delGoscoMembre(i) {
-  if (!confirmDel()) return;
-  var rem = DB.gosco.membres.splice(i, 1);
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.membres.splice(i, 0, rem[0]); return; }
-  if (rem[0] && rem[0].uid) {
-    try { await db.collection('memberships').doc(rem[0].uid + '__gosco').delete(); } catch (e) { console.error(e); }
-  }
-  renderGOSCO(); openPanel('gosco-admin', null);
-}
-async function seedGoscoMembres() {
-  if (DB.gosco.membres.length) { toast2('❌ Déjà des membres publiés — import annulé', 'var(--red)'); return; }
-  var seed = [
-    { nom:'Baye Alé WADE', role:'Président', classe:'5M1 A', img:'assets/img/Baye alé.jpg' },
-    { nom:'Sada Kane SAO', role:'Vice Président', classe:'Première S1C', img:'assets/img/nos élèves.jpeg' },
-    { nom:'Sacoura DIAKHITÉ', role:'Membre élu', classe:'Première S1A', img:'' },
-    { nom:'Samasso BA', role:'Membre élu', classe:'', img:'' },
-    { nom:'Abdoul Rahim Amadou Sall', role:'Membre élu', classe:'', img:'' },
-    { nom:'Marième Soumaré', role:'Membre élu', classe:'', img:'' },
-    { nom:'Aminata Sarr', role:'Ministre de la communication', classe:'', img:'' }
-  ];
-  DB.gosco.membres = seed;
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.membres = []; return; }
-  renderGOSCO(); toast2('✅ Import terminé — ' + seed.length + ' membres importés'); openPanel('gosco-admin', null);
-}
-
 /* ── Messages ── */
 async function saveMessages() {
   var pn = gv('f-pnom'), pm = gv('f-pmsg'), cn = gv('f-cnom'), cm = gv('f-cmsg');
@@ -521,36 +474,6 @@ async function addRapportGTD() {
   toast2('📋 Rapport soumis !'); openPanel('gtd-rapports-list', document.querySelector('.sb-link.active'));
 }
 
-/* ── GOSCO ── */
-async function addProjet() {
-  var t = gv('f-ptit'), d = gv('f-pdesc'); if (!t) return;
-  DB.gosco.projets.unshift({ titre: t, desc: d || t, icon: '🌿' });
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.projets.shift(); return; }
-  renderGOSCO(); toast2('🚀 Projet publié !'); openPanel('gosco-admin', null);
-}
-async function delProjet(i) {
-  if (!confirmDel()) return;
-  var rem = DB.gosco.projets.splice(i, 1);
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.projets.splice(i, 0, rem[0]); return; }
-  renderGOSCO(); openPanel('gosco-admin', null);
-}
-async function addActu() {
-  var d = gv('f-adt'), t = gv('f-atxt'); if (!d || !t) return;
-  DB.gosco.actus.unshift({ date: d, texte: t });
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.actus.shift(); return; }
-  renderGOSCO(); toast2('📣 Actualité publiée !'); openPanel('gosco-admin', null);
-}
-async function delActu(i) {
-  if (!confirmDel()) return;
-  var rem = DB.gosco.actus.splice(i, 1);
-  var ok = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-  if (!ok) { DB.gosco.actus.splice(i, 0, rem[0]); return; }
-  renderGOSCO(); openPanel('gosco-admin', null);
-}
-
 /* ── FAQ ── */
 async function addFaq() {
   var q = gv('f-fq'), r = gv('f-fr'); if (!q || !r) return;
@@ -620,49 +543,6 @@ async function toggleBoite() {
   var ok = await fbSet('config', 'boite', { ouverte: DB.boiteIdees.ouverte });
   if (!ok) { DB.boiteIdees.ouverte = !DB.boiteIdees.ouverte; return; }
   renderBanner(); toast2(DB.boiteIdees.ouverte ? '💡 Boîte ouverte !' : '🔒 Boîte fermée.'); openPanel('boite-admin', null);
-}
-
-/* ── Demandes d'adhésion (GOSCO) ── */
-async function loadJoinRequestsAdmin() {
-  try {
-    var snap = await db.collection('join-requests').orderBy('createdAt', 'desc').get();
-    DB.joinRequests = snap.docs.map(function(d) { return Object.assign({ _id: d.id }, d.data()); });
-  } catch (e) {
-    console.error('Erreur chargement demandes d\'adhésion :', e);
-  }
-}
-
-async function approveJoinRequest(reqId) {
-  var r = DB.joinRequests.find(function(x) { return x._id === reqId; });
-  if (!r) return;
-  var roleInput = document.getElementById('f-jr-role-' + reqId);
-  var role = (roleInput && roleInput.value.trim()) || 'Membre';
-
-  if (r.type === 'gosco') {
-    DB.gosco.membres.push({ nom: r.nom, role: role, classe: '', img: '', uid: r.uid });
-    var okG = await fbSet('config', 'gosco', { membres: DB.gosco.membres, projets: DB.gosco.projets, actus: DB.gosco.actus });
-    if (!okG) { DB.gosco.membres.pop(); return; }
-    await fbSet('memberships', r.uid + '__gosco', { uid: r.uid, type: 'gosco', nom: r.nom, role: role, addedAt: firebase.firestore.FieldValue.serverTimestamp() });
-    renderGOSCO();
-  } else {
-    toast2('❌ Demande invalide (type inconnu)', 'var(--red)'); return;
-  }
-
-  var data = Object.assign({}, r); delete data._id; data.status = 'approved';
-  var okR = await fbSet('join-requests', reqId, data);
-  if (okR) r.status = 'approved';
-  toast2('✅ Demande approuvée — ' + r.nom); openPanel('join-requests-admin', document.querySelector('.sb-link.active'));
-}
-
-async function rejectJoinRequest(reqId) {
-  var r = DB.joinRequests.find(function(x) { return x._id === reqId; });
-  if (!r) return;
-  if (!confirmDel('Refuser la demande de ' + r.nom + ' ?')) return;
-  var data = Object.assign({}, r); delete data._id; data.status = 'rejected';
-  var ok = await fbSet('join-requests', reqId, data);
-  if (!ok) return;
-  r.status = 'rejected';
-  toast2('Demande refusée.'); openPanel('join-requests-admin', document.querySelector('.sb-link.active'));
 }
 
 /* ── Élèves (students/{uid} + users/{uid}.role='eleve') ── */

@@ -27,22 +27,19 @@ function openPanel(id, el) {
       if (currentPanelId === 'contacts-list') document.getElementById('adm-main').innerHTML = buildPanel('contacts-list');
     });
   }
-  // Ces panneaux permettent de lier un membre à son compte élève : la liste doit être à jour.
-  if (['gtd-manage', 'gosco-admin', 'join-requests-admin'].indexOf(id) !== -1 && typeof loadElevesAdmin === 'function') {
+  // Ce panneau (GTD) permet de lier un membre à son compte élève : la liste doit être à jour.
+  if (id === 'gtd-manage' && typeof loadElevesAdmin === 'function') {
     loadElevesAdmin().then(function() {
       if (currentPanelId === id) document.getElementById('adm-main').innerHTML = buildPanel(id);
     });
   }
-  if (id === 'join-requests-admin' && typeof loadJoinRequestsAdmin === 'function') {
-    // Recharge aussi gosco (pas seulement les demandes) : une demande peut viser une
-    // configuration GOSCO mise à jour après la connexion de l'admin.
-    Promise.all([loadJoinRequestsAdmin(), typeof loadFromFirestore === 'function' ? loadFromFirestore() : null]).then(function() {
-      if (currentPanelId === 'join-requests-admin') document.getElementById('adm-main').innerHTML = buildPanel('join-requests-admin');
-    });
-  }
+  if (typeof afterOpenVsPanel === 'function') afterOpenVsPanel(id);   // Vie scolaire (GOSCO / ASCO) : montage du module
 }
 
 function buildPanel(id) {
+
+  /* ── Vie scolaire (GOSCO / ASCO) : coordonnateur et supervision du Super Admin ── */
+  if (typeof buildVsPanel === 'function') { var _vp = buildVsPanel(id); if (_vp !== null && _vp !== undefined) return _vp; }
 
   /* ── Gestion des Leçons de vie (Super Admin) — remplace les anciens panneaux lecons-list / lecons-new ── */
   if (typeof buildLeconsPanel === 'function') { var _lp = buildLeconsPanel(id); if (_lp !== null && _lp !== undefined) return _lp; }
@@ -381,37 +378,6 @@ function buildPanel(id) {
       '<div class="btn-row"><button class="btn-p" onclick="addRapportGTD()"><i class="fas fa-rocket"></i> Soumettre</button></div></div>';
   }
 
-  /* ── GOSCO ── */
-  if (id === 'gosco-admin') {
-    var projsH = (DB.gosco.projets.length || DB.gosco.actus.length)
-      ? '<div class="p-sec">Publiés</div>' +
-        DB.gosco.projets.map(function(p, i) { return '<div class="pub-row"><div><strong>' + p.titre + '</strong><br><small>' + p.desc.substring(0, 50) + '</small></div><button class="btn-d" onclick="delProjet(' + i + ')">Retirer</button></div>'; }).join('') +
-        DB.gosco.actus.map(function(a, i)   { return '<div class="pub-row"><strong>' + a.date + '</strong> — ' + a.texte + ' <button class="btn-d" onclick="delActu(' + i + ')" style="margin-left:8px">Retirer</button></div>'; }).join('')
-      : '';
-    var membresH = DB.gosco.membres.length
-      ? DB.gosco.membres.map(function(m, i) {
-          return '<div class="pub-row"><div><strong>' + escHtml(m.nom) + '</strong><br><small>' + escHtml(m.role) + (m.classe ? ' — ' + escHtml(m.classe) : '') +
-            (m.uid ? ' · <span style="color:var(--green)"><i class="fas fa-link"></i> compte lié</span>' : ' · <span style="color:var(--sll)">compte non lié</span>') + '</small></div>' +
-            '<button class="btn-d" onclick="delGoscoMembre(' + i + ')">Retirer</button></div>';
-        }).join('')
-      : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun membre publié.</div>' +
-        (window.__goscoMembresSeedAvailable
-          ? '<button class="btn-s" style="margin-top:8px" onclick="seedGoscoMembres()"><i class="fas fa-rotate"></i> Importer les 7 membres actuellement affichés sur le site (une seule fois)</button>'
-          : '');
-    return '<div class="p-title">Gestion GOSCO</div>' +
-      '<div class="p-sec" style="margin-top:0">Membres élus</div>' + membresH +
-      '<div class="p-form" style="margin:12px 0 20px">' +
-      '<div class="pf-row"><div class="pf-fg"><label>Nom</label><input id="f-gm-nom" placeholder="Ex: Baye Alé WADE"></div><div class="pf-fg"><label>Rôle</label><input id="f-gm-role" placeholder="Ex: Président"></div></div>' +
-      '<div class="pf-row"><div class="pf-fg"><label>Classe</label><input id="f-gm-classe" placeholder="Ex: 5M1 A (optionnel)"></div>' +
-      '<div class="pf-fg"><label>Compte élève lié (optionnel)</label><select id="f-gm-uid"><option value="">— Aucun (affichage seul, pas d\'accès Espace Élève) —</option>' + studentOptionsRaw() + '</select></div></div>' +
-      '<div class="p-alert pa-info" style="margin:0 0 10px"><i class="fas fa-circle-info"></i> Lier un compte élève donne accès à « Communication du GOSCO » dans son Espace Élève, avec ce nom et ce rôle exacts.</div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addGoscoMembre()"><i class="fas fa-plus"></i> Ajouter</button></div></div>' +
-      '<div class="p-sec">Ajouter un projet</div>' +
-      '<div class="p-form" style="margin-bottom:20px"><div class="pf-fg"><label>Titre</label><input id="f-ptit" placeholder="Ex: Journée citoyenne"></div><div class="pf-fg"><label>Description</label><textarea id="f-pdesc"></textarea></div><div class="btn-row"><button class="btn-p" onclick="addProjet()"><i class="fas fa-rocket"></i> Publier</button></div></div>' +
-      '<div class="p-sec">Ajouter une actualité</div>' +
-      '<div class="p-form" style="margin-bottom:20px"><div class="pf-row"><div class="pf-fg"><label>Date</label><input id="f-adt" placeholder="Ex: 10 mai"></div><div class="pf-fg"><label>Texte</label><input id="f-atxt" placeholder="Ex: Réunion mensuelle…"></div></div><div class="btn-row"><button class="btn-p" onclick="addActu()"><i class="fas fa-rocket"></i> Publier</button></div></div>' + projsH;
-  }
-
   /* ── FAQ ── */
   if (id === 'faq-admin') {
     return '<div class="p-title">FAQ</div>' +
@@ -476,35 +442,6 @@ function buildPanel(id) {
             '</div>';
           }).join('')
         : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun message reçu.</div>');
-  }
-
-  /* ── Demandes d'adhésion (GOSCO) ── */
-  if (id === 'join-requests-admin') {
-    var reqs = DB.joinRequests || [];
-    var pending = reqs.filter(function(r) { return r.status === 'pending'; });
-    var processed = reqs.filter(function(r) { return r.status !== 'pending'; });
-
-    var pendingH = pending.length
-      ? pending.map(function(r) {
-          var label = r.type === 'gosco' ? 'GOSCO' : 'Autre';
-          return '<div class="idea-card">' +
-            '<div class="idea-meta"><span><i class="fas fa-user" style="margin-right:5px"></i>' + escHtml(r.nom) + '</span><span><i class="fas fa-layer-group" style="margin-right:5px"></i>' + escHtml(label) + '</span></div>' +
-            '<div class="pf-row" style="margin-top:8px"><div class="pf-fg"><label>Rôle à attribuer si approuvé</label><input id="f-jr-role-' + r._id + '" value="Membre"></div></div>' +
-            '<div class="btn-row"><button class="btn-p" onclick="approveJoinRequest(\'' + r._id + '\')"><i class="fas fa-check"></i> Approuver</button> <button class="btn-d" onclick="rejectJoinRequest(\'' + r._id + '\')"><i class="fas fa-xmark"></i> Refuser</button></div>' +
-          '</div>';
-        }).join('')
-      : '<div class="p-alert pa-ok"><i class="fas fa-check-circle"></i> Aucune demande en attente.</div>';
-
-    var processedH = processed.length
-      ? '<div class="p-sec">Historique</div>' + processed.map(function(r) {
-          var label = r.type === 'gosco' ? 'GOSCO' : 'Autre';
-          var ok = r.status === 'approved';
-          return '<div class="pub-row"><div><strong>' + escHtml(r.nom) + '</strong> — ' + escHtml(label) +
-            '<br><small style="color:' + (ok ? 'var(--green)' : 'var(--red)') + '">' + (ok ? 'Approuvée' : 'Refusée') + '</small></div></div>';
-        }).join('')
-      : '';
-
-    return '<div class="p-title">Demandes d\'adhésion</div><div class="p-sub">' + pending.length + ' en attente · ' + reqs.length + ' au total</div>' + pendingH + processedH;
   }
 
   return '<div class="p-title">' + id + '</div>';

@@ -18,7 +18,7 @@ var BASE_ROLES = {
       { id: 'palmares-admin',      ico: 'fas fa-trophy',         lbl: 'Palmarès'           },
       { id: 'journal-admin',       ico: 'fas fa-newspaper',      lbl: 'Journal scolaire'   },
       { id: 'lecons-admin',        ico: 'fas fa-book-open',      lbl: 'Gestion des Leçons de vie' },
-      { id: 'gosco-admin',         ico: 'fas fa-university',     lbl: 'GOSCO'              },
+      { id: 'vs-super',            ico: 'fas fa-landmark',       lbl: 'Vie scolaire'       },
       { id: 'faq-admin',           ico: 'fas fa-circle-question',lbl: 'FAQ'                },
       { id: 'militaire-admin',     ico: 'fas fa-shield-halved',  lbl: 'Militaire'          },
       { id: 'militaire-corps-admin', ico: 'fas fa-users-gear',   lbl: 'Corps militaire'    },
@@ -29,7 +29,6 @@ var BASE_ROLES = {
       { id: 'boite-admin',         ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
       { id: 'idees-list',          ico: 'fas fa-list',           lbl: 'Idées reçues'       },
       { id: 'contacts-list',       ico: 'fas fa-envelope-open-text', lbl: 'Messages de contact' },
-      { id: 'join-requests-admin', ico: 'fas fa-user-plus',      lbl: 'Demandes d\'adhésion' },
       { id: 'prof-manage',         ico: 'fas fa-chalkboard-user', lbl: 'Professeurs'        },
       { id: 'resp-manage',         ico: 'fas fa-user-gear',      lbl: 'Administration et ASCA' },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
@@ -52,7 +51,6 @@ var BASE_ROLES = {
       { id: 'messages',            ico: 'fas fa-pen-to-square',  lbl: 'Messages accueil'   },
       { id: 'palmares-admin',      ico: 'fas fa-trophy',         lbl: 'Palmarès'           },
       { id: 'journal-admin',       ico: 'fas fa-newspaper',      lbl: 'Journal scolaire'   },
-      { id: 'gosco-admin',         ico: 'fas fa-university',     lbl: 'GOSCO'              },
       { id: 'faq-admin',           ico: 'fas fa-circle-question',lbl: 'FAQ'                },
       { id: 'militaire-admin',     ico: 'fas fa-shield-halved',  lbl: 'Militaire'          },
       { id: 'militaire-corps-admin', ico: 'fas fa-users-gear',   lbl: 'Corps militaire'    },
@@ -61,7 +59,6 @@ var BASE_ROLES = {
       { id: 'mil-events',          ico: 'fas fa-flag',           lbl: 'Cérémonies militaires' },
       { id: 'mil-photos',          ico: 'fas fa-images',         lbl: 'Galerie militaire'  },
       { id: 'boite-admin',         ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
-      { id: 'join-requests-admin', ico: 'fas fa-user-plus',      lbl: 'Demandes d\'adhésion' },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
       { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
     ]
@@ -97,6 +94,24 @@ var BASE_ROLES = {
     menu: [
       { id: 'gtd-rapports-list',  ico: 'fas fa-list',        lbl: 'Nos rapports'     },
       { id: 'gtd-rapport-new',    ico: 'fas fa-plus-circle', lbl: 'Déposer un rapport' },
+      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+    ]
+  },
+  // Coordonnateur Vie scolaire (GOSCO et/ou ASCO selon users.orgs) : espace privé de coordination
+  vie_scolaire: {
+    name: 'Coordonnateur', role: 'Vie scolaire — GOSCO et ASCO', badge: 'Vie scolaire',
+    avStyle: 'background:linear-gradient(135deg,#e8a020,#f5c050);color:#2a1a00',
+    badgeStyle: 'background:rgba(232,160,32,.18);color:#f5c050',
+    init: 'VS',
+    menu: [
+      { id: 'vs-dash',       ico: 'fas fa-gauge-high',     lbl: 'Tableau de bord'    },
+      { id: 'vs-membres',    ico: 'fas fa-users',          lbl: 'Membres'            },
+      { id: 'vs-messages',   ico: 'fas fa-envelope',       lbl: 'Messagerie'         },
+      { id: 'vs-programmes', ico: 'fas fa-list-check',     lbl: 'Programmes annuels' },
+      { id: 'vs-reunions',   ico: 'fas fa-file-signature', lbl: 'Procès-verbaux'     },
+      { id: 'vs-activites',  ico: 'fas fa-person-running', lbl: 'Activités'          },
+      { id: 'vs-infos',      ico: 'fas fa-bullhorn',       lbl: 'Informations'       },
+      { id: 'vs-idees',      ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
       { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
     ]
   },
@@ -200,7 +215,8 @@ function applyAdminMode(m) {
   var ic = document.querySelector('#adm-login .al-icon i');
   if (ic) ic.className = prof ? 'fas fa-chalkboard-user' : 'fas fa-lock';
   var hd = document.getElementById('adm-hd-title');
-  if (hd) hd.innerHTML = prof ? '<i class="fas fa-chalkboard-user"></i> Espace Professeur — LYNAQE Kaffrine'
+  var coordVs = ADM_SESSION && ADM_SESSION.role === 'vie_scolaire';
+  if (hd && !coordVs) hd.innerHTML = prof ? '<i class="fas fa-chalkboard-user"></i> Espace Professeur — LYNAQE Kaffrine'
                               : '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
   var demo = document.getElementById('al-demo');
   if (demo) demo.style.display = prof ? 'none' : '';
@@ -259,6 +275,9 @@ function setupAdminDashboard(roleId, gtdId) {
     return;
   }
 
+  if (cRole === 'vie_scolaire' && window.CURRENT_USER_DOC && CURRENT_USER_DOC.nom) {
+    r = Object.assign({}, r, { name: CURRENT_USER_DOC.nom, init: VS.initials(CURRENT_USER_DOC.nom) });
+  }
   if (cRole === 'prof' && window.CURRENT_USER_DOC && CURRENT_USER_DOC.nom) {
     r = Object.assign({}, r, { name: CURRENT_USER_DOC.nom, init: CURRENT_USER_DOC.nom.split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() });
   }
@@ -285,6 +304,11 @@ function setupAdminDashboard(roleId, gtdId) {
   nav.innerHTML = r.menu.map(function(m) {
     return '<div class="sb-link" onclick="openPanel(\'' + m.id + '\',this)"><i class="' + m.ico + '"></i>' + m.lbl + '</div>';
   }).join('');
+
+  var hd = document.getElementById('adm-hd-title');
+  if (hd && cRole === 'vie_scolaire') hd.innerHTML = '<i class="fas fa-landmark"></i> Vie scolaire — LYNAQE Kaffrine';
+  else if (hd && window.CURRENT_MODE === 'admin') hd.innerHTML = '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
+  if (window.VSHost && VSHost.onDashboard) VSHost.onDashboard();
 
   openPanel(r.menu[0].id, nav.querySelector('.sb-link'));
 }

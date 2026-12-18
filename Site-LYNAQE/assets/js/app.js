@@ -17,7 +17,6 @@ window.addEventListener('load', async function() {
   renderPartners();
   renderAccueil();
   renderFAQ();
-  renderGOSCO();
   renderLecons();
   renderAlbums();
   renderMilitaire();

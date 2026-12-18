@@ -14,6 +14,7 @@ firebase.auth().onAuthStateChanged(async function(user) {
 
   if (!user) {
     currentStudent = null;
+    if (window.VSHost && VSHost.reset) VSHost.reset();   // Vie scolaire : plus d'écoute ni d'entrée de menu après déconnexion
     eleveAuthChecked = true;
     renderEspaceEleveGate();
     return;
@@ -41,7 +42,7 @@ firebase.auth().onAuthStateChanged(async function(user) {
       currentStudent = Object.assign({ uid: user.uid }, studentDoc.data());
       // Recharge les données protégées (GTD, Albums, GOSCO) maintenant que l'accès est autorisé
       await loadFromFirestore();
-      // Charge les données personnelles de membership (GTD/GOSCO) de cet élève précis
+      // Charge les données personnelles de membership (GTD) de cet élève précis
       await loadMyMemberships();
     } else {
       console.warn(
@@ -89,7 +90,7 @@ function renderEspaceEleveGate() {
   showPage('eleve-accueil', document.querySelector('#eleve-nav .en-item'));
 }
 
-/* ── Charge les données personnelles de membership (GTD/GOSCO) de l'élève connecté ── */
+/* ── Charge les données personnelles de membership (GTD) de l'élève connecté ── */
 async function loadMyMemberships() {
   if (!currentStudent) return;
   var uid = currentStudent.uid;
@@ -103,21 +104,8 @@ async function loadMyMemberships() {
     DB.myGtdGroupes = [];
   }
 
-  // GOSCO — appartenance + demande éventuelle (docs à ID déterministe {uid}__gosco)
-  try {
-    var gm = await db.collection('memberships').doc(uid + '__gosco').get();
-    DB.myGoscoMembership = gm.exists ? Object.assign({ _id: gm.id }, gm.data()) : null;
-  } catch (e) {
-    console.error('Erreur chargement membership GOSCO :', e.code, e.message);
-    DB.myGoscoMembership = null;
-  }
-  try {
-    var gr = await db.collection('join-requests').doc(uid + '__gosco').get();
-    DB.myGoscoRequest = gr.exists ? Object.assign({ _id: gr.id }, gr.data()) : null;
-  } catch (e) {
-    console.error('Erreur chargement demande GOSCO :', e.code, e.message);
-    DB.myGoscoRequest = null;
-  }
+  // Vie scolaire (GOSCO / ASCO) : fonctions attribuées par le coordonnateur ; les entrées du menu en dépendent (voir vs/hosts.js)
+  if (window.VSHost && VSHost.initStudent) VSHost.initStudent().catch(function (e) { console.error('Vie scolaire :', e.code, e.message); });
 
   // Exercices, devoirs et GTD (module ajouté — voir pages/exercices.js) ; une erreur ici ne doit jamais gêner le reste
   // Chargé EN ARRIÈRE-PLAN : l'espace élève s'ouvre sans attendre ; les exercices s'affichent dès qu'ils sont prêts.

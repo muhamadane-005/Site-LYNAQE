@@ -12,6 +12,8 @@ Les règles Storage (`asca.storage.rules.test.js`) exigent l'émulateur `storage
 
 **Leçons de vie** : `tests/rules/lecons.rules.test.js` (lecture publique, écriture réservée au Super Admin ; à ajouter à la liste ci-dessus).
 
+**Vie scolaire (GOSCO / ASCO)** : `tests/rules/vie-scolaire.rules.test.js` (37 scénarios : affectation par le seul coordonnateur, étanchéité GOSCO/ASCO, aucune auto-attribution, programmes, PV et révisions, messagerie, publication publique, boîte à idées, fin de mandat, héritage en lecture seule ; à ajouter à la liste ci-dessus).
+
 ## Prérequis
 - Node 18+ et `firebase-tools` (`npm i -g firebase-tools`)
 - **Java 21** (l'émulateur Firestore l'exige)

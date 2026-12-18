@@ -189,7 +189,7 @@ console.log('\n[Espace élève]')
   const page = await open(PHONE); await page.evaluate(() => setMode('eleve')); await injectSession(page, uid.eleve)
   await until(page, () => document.getElementById('eleve-app').style.display === 'block', null, 90000); await page.waitForTimeout(800)
   const labels = await page.$$eval('#eleve-nav .en-item', (l) => l.map((x) => x.textContent.trim()))
-  ok(labels.length === 7 && /Mon espace/.test(labels[0]) && /Paramètres de sécurité/.test(labels[6]), 'les 7 entrées d’origine sont dans le menu, dans le même ordre', labels.join('|'))
+  ok(labels.length === 6 && /Mon espace/.test(labels[0]) && /Paramètres de sécurité/.test(labels[5]), 'les 6 entrées du menu (l’ancienne entrée GOSCO est retirée ; « GOSCO »/« ASCO » n’apparaissent que pour un élève affecté) sont dans le même ordre', labels.join('|'))
   ok(await page.evaluate(() => getComputedStyle(document.querySelector('#en-menu')).visibility === 'hidden') && await page.evaluate(() => getComputedStyle(document.querySelector('#eleve-nav .pn-toggle')).display !== 'none'), 'téléphone : liste masquée, bouton hamburger visible')
   await noMotion(page)
   await page.screenshot({ path: 'shots/privnav-eleve-ferme.png' })
@@ -200,18 +200,18 @@ console.log('\n[Espace élève]')
   await page.keyboard.press('Escape'); ok((await drawer(page, '#en-menu')).vis === 'hidden', 'Échap ferme le menu')
   await page.click('#eleve-nav .pn-toggle'); await page.mouse.click(375, 500); ok((await drawer(page, '#en-menu')).vis === 'hidden', 'clic à l’extérieur ferme le menu')
   let allOk = true, activeOk = true
-  const pages = ['eleve-accueil', 'gtd', 'gosco', 'galerie', 'exercices', 'programme', 'securite']
+  const pages = ['eleve-accueil', 'gtd', 'galerie', 'exercices', 'programme', 'securite']
   for (let i = 0; i < pages.length; i++) {
     await page.click('#eleve-nav .pn-toggle'); await page.waitForTimeout(60)
     await page.locator('#eleve-nav .en-item').nth(i).click(); await page.waitForTimeout(250)
     allOk = allOk && await page.evaluate((p) => document.getElementById('page-' + p).classList.contains('active') && document.getElementById('en-menu').closest('.pn-root') && !document.getElementById('eleve-nav').classList.contains('pn-open'), pages[i])
     activeOk = activeOk && await page.evaluate((n) => { const l = [...document.querySelectorAll('#eleve-nav .en-item')]; return l.filter((x) => x.classList.contains('active')).length === 1 && l[n].classList.contains('active') }, i)
   }
-  ok(allOk, 'les 7 pages de l’espace élève s’ouvrent depuis le menu, qui se referme ensuite')
+  ok(allOk, 'les 6 pages de l’espace élève s’ouvrent depuis le menu, qui se referme ensuite')
   ok(activeOk, 'l’entrée active reste unique et mise en évidence')
   ok(await noOverflow(page), 'aucun débordement horizontal')
   await page.setViewportSize(DESK); await page.waitForTimeout(250)
-  ok(await page.evaluate(() => { const m = [...document.querySelectorAll('#eleve-nav .en-item')]; return getComputedStyle(document.querySelector('#eleve-nav .pn-toggle')).display === 'none' && m.every((x) => x.getBoundingClientRect().width > 0) && Math.abs(m[0].getBoundingClientRect().top - m[6].getBoundingClientRect().top) < 4 }), 'ordinateur : pastilles d’origine alignées sur une ligne, bouton masqué')
+  ok(await page.evaluate(() => { const m = [...document.querySelectorAll('#eleve-nav .en-item')]; return getComputedStyle(document.querySelector('#eleve-nav .pn-toggle')).display === 'none' && m.every((x) => x.getBoundingClientRect().width > 0) && Math.abs(m[0].getBoundingClientRect().top - m[5].getBoundingClientRect().top) < 4 }), 'ordinateur : pastilles d’origine alignées sur une ligne, bouton masqué')
   await page.context().close()
 }
 

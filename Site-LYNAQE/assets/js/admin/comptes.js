@@ -10,10 +10,10 @@ var CPT = { id: null, list: [], loaded: false, error: '', q: '', result: null, e
 var CPT_PANELS = {
   'eleves-manage': { title: 'Élèves', icon: 'fa-user-graduate', roles: ['eleve'], types: [['ELEVE', 'Élève']], one: 'élève' },
   'prof-manage':   { title: 'Professeurs', icon: 'fa-chalkboard-user', roles: ['prof'], types: [['PROFESSEUR', 'Professeur']], one: 'professeur' },
-  'resp-manage':   { title: 'Administration et ASCA', icon: 'fa-user-gear', roles: ['administration', 'asca'],
-                    types: [['ADMINISTRATION', 'Administration'], ['SUPER_ADMIN_ASCA', 'Administrateur ASCA'], ['SURVEILLANT', 'Surveillant ASCA'], ['RESPONSABLE_CLASSE', 'Responsable de classe ASCA']], one: 'compte' }
+  'resp-manage':   { title: 'Administration et ASCA', icon: 'fa-user-gear', roles: ['administration', 'asca', 'vie_scolaire'],
+                    types: [['ADMINISTRATION', 'Administration'], ['SUPER_ADMIN_ASCA', 'Administrateur ASCA'], ['SURVEILLANT', 'Surveillant ASCA'], ['RESPONSABLE_CLASSE', 'Responsable de classe ASCA'], ['COORDONNATEUR_VS', 'Coordonnateur Vie scolaire (GOSCO / ASCO)']], one: 'compte' }
 };
-var CPT_ROLE = { ADMINISTRATION: 'Administration', ELEVE: 'Élève', PROFESSEUR: 'Professeur', SUPER_ADMIN_ASCA: 'Administrateur ASCA', SURVEILLANT: 'Surveillant ASCA', RESPONSABLE_CLASSE: 'Responsable de classe ASCA', ASCA: 'ASCA' };
+var CPT_ROLE = { ADMINISTRATION: 'Administration', ELEVE: 'Élève', PROFESSEUR: 'Professeur', SUPER_ADMIN_ASCA: 'Administrateur ASCA', SURVEILLANT: 'Surveillant ASCA', RESPONSABLE_CLASSE: 'Responsable de classe ASCA', COORDONNATEUR_VS: 'Coordonnateur Vie scolaire', ASCA: 'ASCA' };
 
 function cptFmt(ts) { try { var d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—'; } catch (e) { return '—'; } }
 /** Le Super Administrateur gère les comptes ; le rôle « administration » ne gère que les fiches élèves. */
@@ -137,14 +137,16 @@ function cptForm(id) {
       '<div class="btn-row"><button type="button" class="btn-s" onclick="cptEdtAdd()"><i class="fas fa-plus"></i> Ajouter un créneau</button></div></div>';
   } else {
     var cl = (CPT.classes || []).map(function (c) { return [c.id, c.nom + (c.cycle ? ' (' + (c.cycle === 'lycee' ? 'Lycée' : 'Collège') + ')' : '')]; });
-    h += '<div class="pf-row" id="c-cl-row" style="' + (type === 'RESPONSABLE_CLASSE' ? '' : 'display:none') + '">' + cptField('c-classeid', 'Classe ASCA', v.classeId, { options: [['', '—']].concat(cl) }) + cptField('c-resp', 'Responsabilité', v.responsabilite, { ph: 'Ex : Hygiène des locaux', max: 120 }) + '</div>' +
+    h += '<div class="pf-fg" id="c-vs-row" style="' + (type === 'COORDONNATEUR_VS' ? '' : 'display:none') + '"><label>Organisations coordonnées <span style="color:var(--red)">*</span></label><div class="cpt-classes">' + ['gosco', 'asco'].map(function (o) { return '<label><input type="checkbox" name="c-org" value="' + o + '"' + (((v.orgs || ['gosco', 'asco']).indexOf(o) >= 0) ? ' checked' : '') + '> ' + (o === 'gosco' ? 'GOSCO — Gouvernement scolaire' : 'ASCO — Assemblée scolaire') + '</label>'; }).join('') + '</div></div>' +
+      '<div class="pf-row" id="c-cl-row" style="' + (type === 'RESPONSABLE_CLASSE' ? '' : 'display:none') + '">' + cptField('c-classeid', 'Classe ASCA', v.classeId, { options: [['', '—']].concat(cl) }) + cptField('c-resp', 'Responsabilité', v.responsabilite, { ph: 'Ex : Hygiène des locaux', max: 120 }) + '</div>' +
       '<div class="pf-row" id="c-cy-row" style="' + (type === 'SURVEILLANT' ? '' : 'display:none') + '">' + cptField('c-cycle', 'Cycle (surveillant)', v.cycle, { options: [['', '—'], ['college', 'Collège'], ['lycee', 'Lycée']] }) + '<div class="pf-fg"></div></div>';
   }
   h += '<div class="btn-row"><button class="btn-p" id="cpt-go" onclick="cptSubmit()"><i class="fas fa-floppy-disk"></i> ' + (e ? 'Enregistrer les modifications' : 'Créer le compte') + '</button>' + (e ? ' <button class="btn-s" onclick="CPT.editing=null;cptRefresh()">Annuler</button>' : '') + '</div></div>';
   return h;
 }
 function cptTypeChange() {
-  var t = document.getElementById('c-type').value, a = document.getElementById('c-cl-row'), b = document.getElementById('c-cy-row');
+  var t = document.getElementById('c-type').value, a = document.getElementById('c-cl-row'), b = document.getElementById('c-cy-row'), vsr = document.getElementById('c-vs-row');
+  if (vsr) vsr.style.display = t === 'COORDONNATEUR_VS' ? '' : 'none';
   if (a) a.style.display = t === 'RESPONSABLE_CLASSE' ? '' : 'none';
   if (b) b.style.display = t === 'SURVEILLANT' ? '' : 'none';
 }
@@ -161,7 +163,7 @@ function cptProfilFromForm(id) {
     var typed = g(document.getElementById('c-classes-extra') ? 'c-classes-extra' : 'c-classes').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
     p.classes = checked.concat(typed.filter(function (c) { return checked.indexOf(c) < 0; }));
     p.emploiDuTemps = cptEdtSync();
-  } else { p.cycle = g('c-cycle'); p.classeId = g('c-classeid'); p.responsabilite = g('c-resp'); }
+  } else { p.cycle = g('c-cycle'); p.classeId = g('c-classeid'); p.responsabilite = g('c-resp'); p.orgs = [].slice.call(document.querySelectorAll('input[name="c-org"]:checked')).map(function (c) { return c.value; }); }
   return p;
 }
 async function cptSubmit() {
@@ -210,7 +212,7 @@ function cptEdit(c) {
   var u = c.user || {}, s = c.student || {}, a = c.asca || {}, profil;
   if (c.type === 'ELEVE') profil = Object.assign({}, s);
   else if (c.type === 'PROFESSEUR') profil = { prenom: u.prenom || '', nom: u.nomFamille || '', matricule: u.matricule, matieres: u.matieres, classes: u.classes, emploiDuTemps: u.emploiDuTemps };
-  else profil = { prenom: u.prenom || '', nom: u.nomFamille || '', cycle: a.cycle || '', classeId: a.classeId || '', responsabilite: a.responsabilite || '' };
+  else profil = { prenom: u.prenom || '', nom: u.nomFamille || '', cycle: a.cycle || '', classeId: a.classeId || '', responsabilite: a.responsabilite || '', orgs: u.orgs || [] };
   if (c.type === 'PROFESSEUR') CPT.edt = (profil.emploiDuTemps || []).map(function (x) { return Object.assign({}, x); });
   CPT.editing = Object.assign({}, c, { profil: profil }); cptRefresh();
   var t = document.getElementById('cpt-form-title'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'center' });

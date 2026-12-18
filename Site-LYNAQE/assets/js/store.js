@@ -19,8 +19,6 @@ var DB = {
 
   // ── Espace Élève : données personnelles de membership (chargées après connexion, voir eleve.js) ──
   myGtdGroupes:    [], // groupes GTD dont l'élève connecté est membre (requête where membreUids array-contains)
-  myGoscoMembership: null, // doc memberships/{uid}__gosco si membre, sinon null
-  myGoscoRequest:    null, // doc join-requests/{uid}__gosco si une demande existe, sinon null
   militaireCorps: [], // organigramme du corps militaire — 100% Firestore désormais (voir admin panel "Corps militaire")
   galeriePhotos:  [], // grille "galerie moderne" — 100% Firestore désormais (voir admin panel "Photos")
   siteConfig: {
@@ -56,11 +54,6 @@ var DB = {
       { name: 'CPGE',                                 logo: 'assets/img/logo CPGE.png',                  url: '', description: '', actif: true }
     ]
   },
-  gosco: {
-    membres: [],
-    projets: [],
-    actus:   []
-  },
   faq: [
     { q: 'Comment obtenir une permission week-end ?',                r: 'Dépôt au bureau du Commandant avant jeudi 12h. Confirmation téléphonique des parents obligatoire.' },
     { q: 'Quelle est la procédure en cas de problème disciplinaire ?', r: 'Incident consigné dans le carnet de liaison. Parents informés sous 24h.' },
@@ -79,7 +72,6 @@ var DB = {
   },
   boiteIdees:  { ouverte: false, idees: [] },
   contacts:    [], // messages du formulaire de contact public — lecture réservée au Super Admin
-  joinRequests: [], // demandes d'adhésion GOSCO — chargé à la demande par l'admin
   palmares:    [],
   journal:     { numeros: [], actus: [] },
   leconImgs: {
@@ -116,13 +108,6 @@ async function loadFromFirestore() {
     },
     { id: 'config/boite', target: (d) => {
         DB.boiteIdees.ouverte = d.data().ouverte || false;
-      }
-    },
-    { id: 'config/gosco', target: (d) => {
-        var g = d.data();
-        if (g.membres && g.membres.length) DB.gosco.membres = g.membres;
-        DB.gosco.projets = g.projets || [];
-        DB.gosco.actus = g.actus || [];
       }
     },
     { id: 'config/militaire', target: (d) => {

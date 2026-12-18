@@ -21,11 +21,11 @@
 
   var ROLE_LABEL = {
     superadmin: 'Super Administrateur', administration: 'Administration', prof: 'Professeur', eleve: 'Élève', asca: 'ASCA',
-    galerie: 'Responsable Galerie', lecon: 'Responsable Leçon de vie', gtd: 'Responsable de groupe GTD'
+    galerie: 'Responsable Galerie', lecon: 'Responsable Leçon de vie', gtd: 'Responsable de groupe GTD', vie_scolaire: 'Coordonnateur Vie scolaire'
   };
   var ESPACE_LABEL = { ADMINISTRATION: 'Administration', PROFESSEURS: 'Professeurs', ELEVES: 'Élèves', ASCA: 'ASCA' };
   /* Espace de chaque rôle (jamais choisi par l'utilisateur). Les rôles hérités (galerie, lecon, gtd) restent dans l'administration. */
-  var ROLE_SPACE = { superadmin: 'ADMINISTRATION', administration: 'ADMINISTRATION', galerie: 'ADMINISTRATION', lecon: 'ADMINISTRATION', gtd: 'ADMINISTRATION', prof: 'PROFESSEURS', eleve: 'ELEVES', asca: 'ASCA' };
+  var ROLE_SPACE = { superadmin: 'ADMINISTRATION', administration: 'ADMINISTRATION', galerie: 'ADMINISTRATION', lecon: 'ADMINISTRATION', gtd: 'ADMINISTRATION', vie_scolaire: 'ADMINISTRATION', prof: 'PROFESSEURS', eleve: 'ELEVES', asca: 'ASCA' };
 
   var U = window.UAuth = { PIN_PREFIX: PIN_PREFIX, ROLE_LABEL: ROLE_LABEL, ESPACE_LABEL: ESPACE_LABEL, ROLE_SPACE: ROLE_SPACE, user: null, session: null, account: null };
 
@@ -87,7 +87,7 @@
       if (U.accountState === 'error') out = { cause: 'profile-unreadable', message: 'Votre profil (users/' + user.uid + ') ne peut pas être lu : les règles de sécurité publiées sur Firebase sont probablement obsolètes ou absentes. Le propriétaire du projet doit les redéployer (firebase deploy --only firestore:rules).' };
       else if (!acc) out = { cause: 'no-profile', message: 'Votre compte est connecté mais n’a pas de profil users/' + user.uid + ' : sans profil, Firebase refuse toute écriture. Le profil (role, actif) doit être créé dans la collection users.' };
       else if (!U.isActif(acc.actif)) out = { cause: 'inactive', message: 'Votre profil est marqué inactif (actif = ' + JSON.stringify(acc.actif) + '). Seul `true` (ou l’absence du champ) est accepté : corrigez le champ actif de users/' + user.uid + '.' };
-      else if (!ROLE_SPACE[acc.role]) out = { cause: 'role', message: 'Le rôle de votre profil (' + JSON.stringify(acc.role) + ') n’est pas reconnu. Valeurs attendues : superadmin, administration, prof, eleve, asca.' };
+      else if (!ROLE_SPACE[acc.role]) out = { cause: 'role', message: 'Le rôle de votre profil (' + JSON.stringify(acc.role) + ') n’est pas reconnu. Valeurs attendues : superadmin, administration, prof, eleve, asca, vie_scolaire.' };
       else if (acc.role !== 'superadmin' && acc.role !== 'administration') out = { cause: 'role', message: 'Votre rôle (' + (ROLE_LABEL[acc.role] || acc.role) + ') ne donne pas le droit d’effectuer cette opération : elle est réservée à l’administration ou au Super Administrateur.' };
       else out = { cause: 'rules-mismatch', message: 'Votre profil est correct (rôle ' + acc.role + ', actif) mais Firebase a quand même refusé l’opération : les règles publiées sur Firebase ne correspondent pas à celles du projet. Redéployez-les : firebase deploy --only firestore:rules (puis storage:rules si besoin).' };
     }

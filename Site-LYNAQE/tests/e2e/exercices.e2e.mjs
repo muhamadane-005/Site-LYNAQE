@@ -80,7 +80,8 @@ async function loginStudent(email, vp) {
   await page.waitForFunction(() => document.getElementById('eleve-app').style.display === 'block' && window.DB && Array.isArray(DB.myExercices) && window.ExoUI && ExoUI.loadedAt > 0, null, { timeout: 150000 }); await page.waitForTimeout(600)
   return page
 }
-const panel = async (page, label) => { await page.click(`.sb-link:has-text("${label}")`); await page.waitForTimeout(700) }
+// Sur petit écran le menu latéral est un tiroir (hamburger, voir priv-nav.js) : on l'ouvre d'abord, comme un utilisateur.
+const panel = async (page, label) => { const t = page.locator('#adm-dash .pn-toggle'); if (await t.count() && await t.isVisible()) { await t.click(); await page.waitForTimeout(150) } await page.click(`.sb-link:has-text("${label}")`); await page.waitForTimeout(700) }
 const main = (page) => page.locator('#adm-main').innerText()
 const sgo = async (page, id) => { await page.evaluate((i) => { const nav = [...document.querySelectorAll('#eleve-nav .en-item')]; showPage(i, nav.find((n) => (n.getAttribute('onclick') || '').includes("'" + i + "'"))) }, id); await page.waitForTimeout(500) }
 const seen = (page, sel, text, ms = 20000) => until(page, ([s, t]) => [...document.querySelectorAll(s)].some((e) => e.innerText.includes(t)), [sel, text], ms)
@@ -148,7 +149,7 @@ ok((await main(pa)).includes('2 document(s)'), 'les 2 documents sont enregistré
 /* ═════════════ C. ÉLÈVES : qui reçoit quoi ═════════════ */
 console.log('\n[C] Élèves — exercice de classe : seuls les élèves de la classe y ont accès')
 const ts1 = await loginStudent('sts1@sim.test')
-ok((await ts1.$$eval('#eleve-nav .en-item', (n) => n.map((x) => x.textContent.trim()))).join('|').match(/Mon espace.*GTD.*GOSCO.*Galerie.*Exercices.*Mon programme/), 'navigation élève : entrées d’origine dans le même ordre, puis Exercices et Mon programme')
+ok((await ts1.$$eval('#eleve-nav .en-item', (n) => n.map((x) => x.textContent.trim()))).join('|').match(/Mon espace.*GTD.*Galerie.*Exercices.*Mon programme/), 'navigation élève : entrées d’origine dans le même ordre, puis Exercices et Mon programme')
 await ts1.waitForTimeout(6000); await ts1.evaluate(() => { ExoUI.loadedAt = 0 }); await sgo(ts1, 'programme'); await sgo(ts1, 'exercices')   // la publication immédiate est visible ~3 s après son heure (marge d'horloge)
 ok(await seen(ts1, '.exo-card', 'SIM Étude des limites'), 'Terminale S1 : l’exercice apparaît dans « Exercices »', errors.slice(-3).join(' ; '))
 await ts1.click('.exo-card:has-text("SIM Étude des limites") > summary')
@@ -256,7 +257,7 @@ await ts1.click('.exo-prog-i:has-text("SIM Étude des limites")')
 ok(await until(ts1, () => document.querySelector('#page-exercices').classList.contains('active') && [...document.querySelectorAll('.exo-card[open]')].some((c) => c.innerText.includes('SIM Étude des limites')), null, 15000), 'un élément du programme ouvre directement l’exercice concerné')
 await ts1.click('.exo-card:has-text("SIM Étude des limites") button:has-text("favoris")')
 ok(await until(ts1, () => document.querySelector('.exo-card .exo-favi'), null, 10000), 'favori ajouté')
-await ts1.reload({ waitUntil: 'domcontentloaded' }); await ts1.waitForFunction(() => window.Exo && window.DB, null, { timeout: 90000 }); await ts1.evaluate(() => setMode('eleve')); await ts1.waitForFunction(() => window.Exo && document.getElementById('eleve-app').style.display === 'block' && Array.isArray(DB.myExoFavoris) && DB.myExoFavoris.length === 1, null, { timeout: 90000 }).catch(() => {})
+await ts1.reload({ waitUntil: 'domcontentloaded' }); await ts1.waitForSelector('#loader.out', { state: 'attached', timeout: 150000 }); await ts1.waitForFunction(() => window.Exo && window.DB, null, { timeout: 90000 }); await ts1.evaluate(() => setMode('eleve')); await ts1.waitForFunction(() => window.Exo && document.getElementById('eleve-app').style.display === 'block' && Array.isArray(DB.myExoFavoris) && DB.myExoFavoris.length === 1, null, { timeout: 90000 }).catch(() => {})
 ok(await ts1.evaluate(() => DB.myExoFavoris.length === 1), 'le favori est conservé (persistant, propre à l’élève)')
 await sgo(ts1, 'exercices'); await ts1.fill('#exf-q', 'LIMITES')
 ok(await until(ts1, () => document.querySelectorAll('#exo-page .exo-card').length === 1, null, 8000), 'recherche libre insensible à la casse')
@@ -326,7 +327,7 @@ ok(await atx(pa, `await db.collection('exercices').doc('${exoId}').delete()`) ==
 console.log('\n[I] Fonctionnalités existantes et affichage mobile')
 await ts1.evaluate(() => { showPage('eleve-accueil', document.querySelector('#eleve-nav .en-item')) }); await ts1.waitForTimeout(500)
 ok((await ts1.locator('#el-p-classe').innerText()) === 'Terminale S1' && (await ts1.locator('#el-p-serie').innerText()) === 'S1', 'accueil élève : profil (classe, série) inchangé')
-ok(await ts1.locator('#eleve-nav .en-item').count() === 7, 'menu élève : 7 entrées (4 d’origine + 2 exercices + paramètres de sécurité)')
+ok(await ts1.locator('#eleve-nav .en-item').count() === 6, 'menu élève : 6 entrées (3 d’origine + 2 exercices + paramètres de sécurité ; l’ancienne entrée GOSCO est retirée)')
 await su.evaluate(() => openPanel('eleves-manage', document.querySelector('.sb-link:nth-child(4)'))); await su.waitForTimeout(1000)
 await until(su, () => document.querySelectorAll('#adm-main tbody tr').length >= 5, null, 40000)
 ok((await su.locator('#adm-main').innerText()).includes('SIM Diop') && await su.locator('#c-niveau').count() === 1, 'panneau « Élèves » : liste et formulaire fonctionnels (comptes gérés par le Super Administrateur)')

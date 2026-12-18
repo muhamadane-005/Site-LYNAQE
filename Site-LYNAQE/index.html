@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="assets/css/asca.css">
   <link rel="stylesheet" href="assets/css/asca-modules.css">
   <link rel="stylesheet" href="assets/css/priv-nav.css">
+  <link rel="stylesheet" href="assets/css/vs.css">
 
   <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -134,6 +135,7 @@
       <div class="ni"        onclick="showPage('palmares',this)"><i class="fas fa-trophy"></i> Palmarès</div>
       <div class="ni"        onclick="showPage('lecon',this)"><i class="fas fa-book-open"></i> Leçon de vie</div>
       <div class="ni"        onclick="showPage('journal',this)"><i class="fas fa-newspaper"></i> Journal</div>
+      <div class="ni"        onclick="showPage('vie-scolaire',this)"><i class="fas fa-landmark"></i> Vie scolaire</div>
       <div class="ni"        onclick="showPage('militaire',this)"><i class="fas fa-shield-halved"></i> Militaire</div>
       <div class="ni"        onclick="showPage('contacts',this)"><i class="fas fa-envelope"></i> Contacts</div>
     </div>
@@ -276,6 +278,20 @@
       </div>
       <div id="lecon-pub"></div>
     </div>
+  </div>
+
+  <!-- ═══ PAGE VIE SCOLAIRE (publique) — contenus publiés par le GOSCO et l'ASCO, chargés depuis Firestore ═══ -->
+  <div id="page-vie-scolaire" class="page">
+    <div class="ph">
+      <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
+      <div class="ph-ov"></div><div class="ph-orb"></div>
+      <div class="ph-c">
+        <div class="ph-badge"><i class="fas fa-landmark"></i> GOSCO · ASCO</div>
+        <h2>Vie scolaire</h2>
+        <p>Activités et informations du Gouvernement scolaire et de l’Assemblée scolaire</p>
+      </div>
+    </div>
+    <div class="sec"><div id="vs-public"></div></div>
   </div>
 
   <!-- ═══ PAGE JOURNAL ═══ -->
@@ -451,6 +467,7 @@
       <a onclick="showPage('palmares',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Palmarès</p></a>
       <a onclick="showPage('lecon',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Leçon de vie</p></a>
       <a onclick="showPage('journal',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Journal</p></a>
+      <a onclick="showPage('vie-scolaire',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Vie scolaire</p></a>
       <a onclick="showPage('militaire',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Activités militaires</p></a>
       <a onclick="showPage('contacts',null)"><p><i class="fas fa-chevron-right" style="font-size:9px;color:var(--bll)"></i> Contacts</p></a>
     </div>
@@ -535,7 +552,6 @@
       <div class="en-menu" id="en-menu" aria-label="Navigation de l’espace élève">
       <div class="en-item active" onclick="showPage('eleve-accueil', this)"><i class="fas fa-house"></i> Mon espace</div>
       <div class="en-item" onclick="showPage('gtd', this)"><i class="fas fa-microscope"></i> GTD<span class="en-badge" id="en-badge-gtd"></span></div>
-      <div class="en-item" onclick="showPage('gosco', this)"><i class="fas fa-university"></i> GOSCO</div>
       <div class="en-item" onclick="showPage('galerie', this)"><i class="fas fa-images"></i> Galerie</div>
       <div class="en-item" onclick="showPage('exercices', this)"><i class="fas fa-book-open"></i> Exercices<span class="en-badge" id="en-badge-exo"></span></div>
       <div class="en-item" onclick="showPage('programme', this)"><i class="fas fa-list-check"></i> Mon programme</div>
@@ -559,8 +575,7 @@
           <div class="stitle"><div class="ic"><i class="fas fa-compass"></i></div> Accès rapides</div>
           <div class="cgridct reveal">
             <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('gtd', document.querySelectorAll('#eleve-nav .en-item')[1])"><i class="fas fa-microscope" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> Mon GTD</div>
-            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('gosco', document.querySelectorAll('#eleve-nav .en-item')[2])"><i class="fas fa-university" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> GOSCO</div>
-            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('galerie', document.querySelectorAll('#eleve-nav .en-item')[3])"><i class="fas fa-images" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> Galerie</div>
+            <div class="cbox" style="cursor:pointer;text-align:center" onclick="showPage('galerie', document.querySelectorAll('#eleve-nav .en-item')[2])"><i class="fas fa-images" style="font-size:20px;color:var(--blue-300);margin-bottom:8px;display:block"></i> Galerie</div>
           </div>
         </div>
       </div>
@@ -668,51 +683,6 @@
       </div>
 
       <!-- ═══ PAGE GOSCO (élève) ═══ -->
-      <div id="page-gosco" class="page">
-        <div class="ph">
-          <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
-          <div class="ph-ov"></div><div class="ph-orb"></div>
-          <div class="ph-c">
-            <div class="ph-badge"><i class="fas fa-university"></i> Gouvernement élu</div>
-            <h2>GOSCO</h2>
-          </div>
-        </div>
-        <div class="sec">
-
-          <!-- État non-membre -->
-          <div id="gosco-nonmember" style="display:none">
-            <div class="empty-state">
-              <div class="empty-icon">🏛️</div>
-              <div class="empty-title" id="gosco-nm-title">Vous ne faites pas partie du GOSCO</div>
-              <div class="empty-txt" id="gosco-nm-txt">Le GOSCO est le gouvernement scolaire élu du LYNAQE.</div>
-            </div>
-            <div class="btn-row" style="justify-content:center;margin-top:14px" id="gosco-nm-actions"></div>
-          </div>
-
-          <!-- État membre -->
-          <div id="gosco-member" style="display:none">
-            <div class="stitle"><div class="ic"><i class="fas fa-house"></i></div> Bienvenue, <span id="gosco-my-nom">…</span></div>
-            <div class="cgridct reveal">
-              <div class="cbox"><div class="clabel"><i class="fas fa-id-badge"></i> Votre rôle au GOSCO</div><div class="cval" id="gosco-my-role">—</div></div>
-            </div>
-
-            <div class="stitle"><div class="ic"><i class="fas fa-users"></i></div> Membres élus 2025–2026</div>
-            <div class="mgridc"    id="gosco-membres"></div>
-            <div class="stitle"><div class="ic"><i class="fas fa-rocket"></i></div> Projets en cours</div>
-            <div id="gosco-projets"></div>
-            <div class="stitle"><div class="ic"><i class="fas fa-bell"></i></div> Actualités GOSCO</div>
-            <div class="actu-feed" id="gosco-actus"></div>
-
-            <div class="stitle"><div class="ic"><i class="fas fa-comments"></i></div> Communication du GOSCO</div>
-            <div id="gosco-chat-list" class="chat-list"></div>
-            <div class="cform" style="margin-top:12px">
-              <textarea id="gosco-chat-input" placeholder="Votre message aux membres du GOSCO…"></textarea>
-              <button class="bsubmit" id="gosco-chat-btn" onclick="sendGoscoMessage()"><i class="fas fa-paper-plane"></i> Envoyer</button>
-            </div>
-          </div>
-
-        </div>
-      </div>
 
     </div><!-- /eleve-content -->
   </div><!-- /eleve-app -->
@@ -834,7 +804,6 @@
 <script src="assets/js/pages/journal.js"></script>
 <script src="assets/js/pages/gtd.js"></script>
 <script src="assets/js/pages/exercices.js"></script>
-<script src="assets/js/pages/gosco.js"></script>
 <script src="assets/js/data/organigrammes.js"></script>
 <script src="assets/js/marquee.js"></script>
 <script src="assets/js/pages/organigrammes.js"></script>
@@ -844,6 +813,11 @@
 <script src="assets/js/pages/boite-idees.js"></script>
 <script src="assets/js/public-ui.js"></script>
 <script src="assets/js/priv-nav.js"></script>
+<script src="assets/js/vs/core.js"></script>
+<script src="assets/js/vs/modules-membres.js"></script>
+<script src="assets/js/vs/modules-travail.js"></script>
+<script src="assets/js/vs/modules-publier.js"></script>
+<script src="assets/js/vs/hosts.js"></script>
 <script src="assets/js/slider-fx.js"></script>
 
 <!-- Administration -->

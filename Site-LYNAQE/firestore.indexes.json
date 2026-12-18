@@ -41,6 +41,34 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "vs-activites",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "publication",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vs-infos",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "publication",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "publishAt",
+          "order": "DESCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [
