@@ -1,0 +1,39 @@
+# Fichiers exclus du DÉPLOIEMENT Vercel : ils restent dans le dépôt GitHub mais ne sont plus servis publiquement.
+# Le site public n'a besoin que de : index.html, 404.html, robots.txt, sitemap.xml, vercel.json (configuration lue par Vercel) et assets/.
+# ⚠ Ne jamais ajouter ici : vercel.json, robots.txt, sitemap.xml, 404.html, index.html, assets/.
+# Vérification automatique : node tests/seo/check-seo.mjs (section « Déploiement »).
+
+# Documentation, tests et scripts d'exploitation
+/docs/
+/tests/
+/scripts/
+/CAHIER_DES_CHARGES.md
+
+# Application de présentation distincte (non publique pour le moment) — réactivable en retirant la ligne
+/presentation/
+
+# Configuration et règles Firebase (déployées avec la CLI Firebase, pas avec Vercel)
+/firebase.json
+/.firebaserc
+/.firebase/
+/firestore.rules
+/firestore.indexes.json
+/storage.rules
+/functions/
+
+# Outils, sauvegardes, secrets locaux et divers
+/package.json
+/package-lock.json
+/node_modules/
+/backups/
+/Nouveau dossier/
+/create-admin.cjs
+/serviceAccountKey.json.json
+/serviceAccount*.json*
+/.claude/
+/.idea/
+/.vscode/
+/.gitignore
+*.log
+*.docx
+/.vercelignore

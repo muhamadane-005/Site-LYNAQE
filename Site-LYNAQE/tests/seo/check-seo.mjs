@@ -2,7 +2,7 @@
 //   node tests/seo/check-seo.mjs            → vérifie les fichiers du dépôt
 //   node tests/seo/check-seo.mjs --live     → vérifie aussi https://www.lynaqekaffrine.com (après déploiement)
 // Aucun accès à Firebase, aucune donnée personnelle envoyée : seulement des GET sur les adresses publiques du site.
-import { readFile } from 'node:fs/promises'
+import { readFile, readdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
@@ -103,8 +103,39 @@ ok(!/#\/espace|\/espace\/|admin|dashboard|serviceAccount|apiKey|AIza/i.test(sm +
 ok(!/Disallow:.*(espace|admin)/i.test(rb), 'robots.txt ne révèle pas les adresses des espaces privés')
 ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(JSON.stringify(ld)), 'aucune adresse e-mail dans les données structurées')
 
+console.log('\n[7] Déploiement — .vercelignore (fichiers réellement envoyés à Vercel)')
+const vi = (await read('.vercelignore')).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))
+const toRe = (pat) => {
+  const anchored = pat.startsWith('/'), body = pat.replace(/^\//, '').replace(/\/$/, '')
+  const re = body.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[^/]*')
+  return new RegExp((anchored ? '^' : '(^|.*/)') + re + '(/.*)?$')
+}
+const rules = vi.map(toRe)
+const ignored = (rel) => rules.some((r) => r.test(rel))
+const files = []
+async function walk(dir, rel = '') {
+  for (const e of await readdir(new URL('../../' + dir, import.meta.url), { withFileTypes: true })) {
+    if (e.name === '.git' || e.name === 'node_modules') continue
+    const r = rel + e.name
+    if (e.isDirectory()) await walk(dir + e.name + '/', r + '/'); else files.push(r)
+  }
+}
+await walk('')
+const served = files.filter((f) => !ignored(f))
+const top = [...new Set(served.map((f) => f.split('/')[0]))].sort()
+const NEEDED = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'vercel.json', 'assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']
+ok(NEEDED.every((f) => !ignored(f)), 'index.html, 404.html, robots.txt, sitemap.xml, vercel.json et assets/ restent déployés', NEEDED.filter(ignored).join(','))
+ok(files.filter((f) => f.startsWith('assets/')).every((f) => !ignored(f)), 'aucun fichier de assets/ n’est exclu', files.filter((f) => f.startsWith('assets/') && ignored(f)).slice(0, 3).join(','))
+ok(JSON.stringify(top) === JSON.stringify(['404.html', 'assets', 'index.html', 'robots.txt', 'sitemap.xml', 'vercel.json']), 'seuls ces éléments sont servis à la racine : 404.html, assets, index.html, robots.txt, sitemap.xml, vercel.json', top.join(', '))
+const INTERNES = ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'firestore.indexes.json', '.firebaserc', 'presentation/index.html', 'presentation/package.json', 'create-admin.cjs', 'serviceAccountKey.json.json', 'package.json', '.vercelignore']
+ok(INTERNES.filter((f) => files.includes(f)).every(ignored) && INTERNES.every((f) => ignored(f)), 'documentation, tests, scripts, règles/config Firebase, presentation/, clés et .vercelignore sont exclus', INTERNES.filter((f) => !ignored(f)).join(','))
+// Aucune ressource locale référencée par la page ne doit être exclue
+const refs = [...html.matchAll(/(?:src|href)="(?!https?:|#|\/\/|data:|mailto:|tel:)([^"?#]+)"/g)].map((m) => decodeURIComponent(m[1]).replace(/^\//, ''))
+ok(refs.length > 5 && refs.every((r) => !ignored(r)), `les ${refs.length} ressources locales de index.html ne sont pas exclues`, refs.filter(ignored).join(','))
+ok(!/^\/?vercel\.json|^\/?robots|^\/?sitemap|^\/?404|^\/?index\.html|^\/?assets/.test(vi.join('\n')), '.vercelignore ne mentionne pas les fichiers indispensables')
+
 if (LIVE) {
-  console.log('\n[7] Production — ' + ORIGIN)
+  console.log('\n[8] Production — ' + ORIGIN)
   const get = (u, o = {}) => fetch(u, { redirect: 'manual', headers: { 'user-agent': 'lynaqe-seo-check/1.0' }, ...o })
   const r1 = await get(ORIGIN + '/sitemap.xml'); const t1 = await r1.text()
   ok(r1.status === 200 && /xml/.test(r1.headers.get('content-type') || ''), '/sitemap.xml : 200 et type XML', `${r1.status} ${r1.headers.get('content-type')}`)
@@ -124,6 +155,7 @@ if (LIVE) {
   ok([301, 307, 308].includes(ht.status) && (ht.headers.get('location') || '').startsWith('https://'), 'HTTP → HTTPS', `${ht.status} ${ht.headers.get('location')}`)
   const nf = await get(ORIGIN + '/page-qui-nexiste-pas-xyz')
   ok(nf.status === 404, 'une adresse inconnue renvoie toujours 404 (pas de règle fourre-tout)', String(nf.status))
+  for (const f of ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'presentation/index.html', 'package.json', '.vercelignore']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 404, '/' + f + ' : non servi (404)', String(a.status)) }
   for (const f of ['assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 200, '/' + f + ' : 200', String(a.status)) }
 }
 

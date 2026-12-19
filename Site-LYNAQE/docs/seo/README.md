@@ -36,6 +36,14 @@ Modifications hors `seo.js` : `nav.js` (appel à `SEO.onPage` / `SEO.refresh`), 
 | `tests/seo/check-seo.mjs` | contrôles statiques ; avec `--live`, contrôle la production. |
 | `tests/e2e/seo.e2e.mjs` | parcours navigateur (émulateurs auth + firestore). |
 
+## Fichiers internes exclus du déploiement (`.vercelignore`)
+
+Le fichier `.vercelignore` (à la racine du site, c'est-à-dire du dossier déployé) retire du déploiement Vercel : `docs/`, `tests/`, `scripts/`, `presentation/`, `CAHIER_DES_CHARGES.md`, les règles et la configuration Firebase, `package*.json`, les sauvegardes, clés et journaux. Ils **restent dans le dépôt GitHub**. Seuls `index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `vercel.json` et `assets/` sont publiés.
+
+- Ne jamais y ajouter `vercel.json` (lu par Vercel), `robots.txt`, `sitemap.xml`, `404.html`, `index.html` ni `assets/`.
+- Pour republier la présentation : retirer la ligne `/presentation/`.
+- `node tests/seo/check-seo.mjs` (section « Déploiement ») simule le filtre et échoue si un fichier interne devient servi ou si un fichier indispensable est exclu ; avec `--live`, il vérifie que les chemins internes renvoient 404 en production.
+
 ## Ajouter une rubrique publique
 
 1. `index.html` : bloc `#page-<id>` avec **un** `<h1>` et entrée de menu.
