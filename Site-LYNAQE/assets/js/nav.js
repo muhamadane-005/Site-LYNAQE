@@ -33,6 +33,7 @@ function setMode(m) {
   if (m === 'public') { window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(initReveal, 200); }
   if (m === 'eleve' && typeof renderEspaceEleveGate === 'function') renderEspaceEleveGate();
   if (window.ASCA && ASCA.onMode) ASCA.onMode(m);
+  if (m === 'public' && window.SEO) SEO.refresh();   // ASCA a remis le titre d'origine : on réaffiche celui de la rubrique (seo.js)
 }
 
 /* ── Afficher une page (site public ou espace élève — même mécanisme) ──
@@ -67,6 +68,7 @@ function showPage(id, el) {
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
   setTimeout(initReveal, 200);
+  if (window.SEO && scope && scope.id === 'mode-public') SEO.onPage(id);   // adresse propre + balises SEO de la rubrique publique (seo.js)
   if (window.ASCA && ASCA.onPage) ASCA.onPage(id, scope && scope.id);
 }
 

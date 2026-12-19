@@ -32,4 +32,7 @@ window.addEventListener('load', async function() {
 
   /* Routage par hash (#/espace/asca/…) : ouvre directement la rubrique demandée par l'URL */
   if (window.ASCA && ASCA.boot) ASCA.boot();
+
+  /* Adresse propre d'une rubrique publique (/palmares, /journal…) : ouvre la rubrique demandée (seo.js) */
+  if (window.SEO) SEO.init();
 });

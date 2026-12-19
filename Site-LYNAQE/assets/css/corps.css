@@ -27,7 +27,8 @@
   display: block;
 }
 
-.corps-hero h1 {
+.corps-hero h1,
+.corps-hero h2 {
   font-family: var(--font-serif);
   font-size: clamp(1.6rem, 5vw, 2.8rem);
   background: var(--grad-brown);

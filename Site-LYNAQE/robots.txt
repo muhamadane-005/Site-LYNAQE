@@ -1,0 +1,10 @@
+# robots.txt du LYNAQE Kaffrine — https://www.lynaqekaffrine.com/
+# Ce fichier guide l'exploration ; il ne protège rien. Les espaces privés sont protégés par l'authentification Firebase et les règles Firestore/Storage.
+# Les feuilles de style, scripts et images (/assets/) restent explorables : Google en a besoin pour afficher le site.
+User-agent: *
+Allow: /
+Disallow: /docs/
+Disallow: /tests/
+Disallow: /scripts/
+
+Sitemap: https://www.lynaqekaffrine.com/sitemap.xml

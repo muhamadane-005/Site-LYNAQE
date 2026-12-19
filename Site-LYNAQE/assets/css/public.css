@@ -76,7 +76,7 @@
   content: ''; position: absolute; left: 0; bottom: 0; width: 56px; height: 3px; border-radius: 3px; background: var(--grad-brown);
 }
 #mode-public .sec > .stitle:first-child { margin-top: 0; }
-#mode-public .ph h2 { letter-spacing: -.02em; }
+#mode-public .ph h1, #mode-public .ph h2 { letter-spacing: -.02em; }
 #mode-public .ph-c::after { content: ''; display: block; width: 64px; height: 3px; border-radius: 3px; background: var(--grad-brown); margin-top: 14px; }
 
 /* Pied de page : liens complets, lisibles et accessibles */

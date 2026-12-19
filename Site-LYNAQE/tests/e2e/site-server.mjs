@@ -4,11 +4,17 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.mp4': 'video/mp4', '.svg': 'image/svg+xml' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.mp4': 'video/mp4', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8' }
+
+// Réécritures de vercel.json (même comportement que la production : l'adresse reste /palmares, le contenu est index.html)
+let REWRITES = {}
+try { for (const r of JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8')).rewrites || []) REWRITES[r.source] = r.destination } catch { /* aucune réécriture */ }
 
 http.createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    if (REWRITES[p]) p = REWRITES[p]
+    if (process.env.NOSEO && p === '/assets/js/seo.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }).end('/* seo.js désactivé (NOSEO=1) : comparaison de non-régression */'); return }
     if (p.endsWith('/')) p += 'index.html'
     const file = path.join(ROOT, p)
     if (!path.resolve(file).startsWith(path.resolve(ROOT))) { res.writeHead(403).end(); return }

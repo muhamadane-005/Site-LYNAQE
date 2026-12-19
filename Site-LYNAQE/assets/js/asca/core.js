@@ -175,7 +175,7 @@
       else if (route.mode === 'eleve') { setMode('eleve'); }
       else if (route.mode === 'prof') { setMode('prof'); }
       else if (route.mode === 'asca') { setMode('asca'); showZone(route); }
-      if (route.mode !== 'asca') document.title = baseTitle;
+      if (route.mode !== 'asca') { document.title = baseTitle; if (route.mode === 'public' && window.SEO) SEO.refresh(); }
     } finally { A.state.applying = false; }
   }
 

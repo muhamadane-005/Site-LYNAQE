@@ -183,7 +183,7 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-drop { border-radius: 
   background: var(--kt-gold) !important; border: 0 !important; color: var(--kt-ink); backdrop-filter: none; font-family: var(--kt-font-text); font-weight: 700;
   letter-spacing: .08em; padding: 7px 18px; border-radius: var(--kt-r-btn);
 }
-#mode-public .ph h2 { font-family: var(--kt-font-title); font-weight: 800; font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.1; letter-spacing: -.01em; text-shadow: none; color: #fff; }
+#mode-public .ph h1, #mode-public .ph h2 { font-family: var(--kt-font-title); font-weight: 800; font-size: clamp(2rem, 5.4vw, 3.4rem); line-height: 1.1; letter-spacing: -.01em; text-shadow: none; color: #fff; }
 #mode-public .ph p { color: rgba(255,255,255,.96); font-size: clamp(1rem, 1.9vw, 1.15rem); line-height: 1.65; max-width: 600px; }
 #mode-public .ph-c::after { width: 64px; height: 8px; border-radius: 0; background: var(--kt-sep-w) no-repeat left center / contain; margin-top: 18px; }
 
@@ -354,7 +354,7 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-drop { border-radius: 
 /* Corps militaire (organigramme existant) */
 #mode-public .corps-hero { background: none; padding: clamp(28px, 4vw, 44px) clamp(16px, 3vw, 32px) 8px; }
 #mode-public .corps-hero::before { display: none; }
-#mode-public .corps-hero h1 { letter-spacing: .04em; color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; background: none; -webkit-text-fill-color: var(--kt-title); text-shadow: none; }
+#mode-public .corps-hero h1, #mode-public .corps-hero h2 { letter-spacing: .04em; color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; background: none; -webkit-text-fill-color: var(--kt-title); text-shadow: none; }
 #mode-public .corps-hero .subtitle { color: var(--kt-text); }
 #mode-public .hero-emblem { display: grid; place-items: center; width: clamp(78px, 11vw, 100px); height: clamp(78px, 11vw, 100px); margin: 0 auto 18px; border-radius: 50%; background: var(--kt-brand-xl); border: 4px solid #fff; box-shadow: 0 0 0 3px var(--kt-brand-l), 0 10px 26px rgba(26,86,219,.28); font-size: clamp(2.2rem, 5vw, 3rem); filter: none; animation: none; }
 #mode-public .gold-bar { height: 8px; width: 64px; background: var(--kt-sep) no-repeat center / contain; border-radius: 0; }
@@ -418,7 +418,7 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-drop { border-radius: 
   #mode-public .faq-q { padding: 16px; }
 }
 @media (max-width: 380px) {
-  #mode-public .ph h2 { font-size: 1.9rem; }
+  #mode-public .ph h1, #mode-public .ph h2 { font-size: 1.9rem; }
 }
 
 /* Zones tactiles confortables (≥ 44 px) : commutateur de mode de la barre supérieure et points du diaporama (zone de toucher agrandie) */

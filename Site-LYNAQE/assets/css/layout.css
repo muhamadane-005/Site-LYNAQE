@@ -187,6 +187,7 @@
   text-transform: uppercase;
   backdrop-filter: blur(8px);
 }
+.ph h1,
 .ph h2 {
   font-size: var(--text-4xl);
   font-weight: 800;

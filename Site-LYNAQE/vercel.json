@@ -1,0 +1,93 @@
+{
+  "rewrites": [
+    {
+      "source": "/palmares",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lecon-de-vie",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/journal",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/vie-scolaire",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/militaire",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/contacts",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/palmares",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/palmares>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/lecon-de-vie",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/lecon-de-vie>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/journal",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/journal>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/vie-scolaire",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/vie-scolaire>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/militaire",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/militaire>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
+      "source": "/contacts",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://www.lynaqekaffrine.com/contacts>; rel=\"canonical\""
+        }
+      ]
+    }
+  ]
+}

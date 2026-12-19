@@ -1,0 +1,131 @@
+// Contrôles SEO — fichiers statiques (sans navigateur ni émulateur) et, avec « --live », site réellement publié.
+//   node tests/seo/check-seo.mjs            → vérifie les fichiers du dépôt
+//   node tests/seo/check-seo.mjs --live     → vérifie aussi https://www.lynaqekaffrine.com (après déploiement)
+// Aucun accès à Firebase, aucune donnée personnelle envoyée : seulement des GET sur les adresses publiques du site.
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const ORIGIN = 'https://www.lynaqekaffrine.com'
+const LIVE = process.argv.includes('--live')
+let pass = 0, fail = 0
+const ok = (c, label, extra = '') => { c ? pass++ : fail++; console.log((c ? '  ✔ ' : '  ✖ ') + label + (c ? '' : '   → ' + extra)) }
+const read = (f) => readFile(new URL('../../' + f, import.meta.url), 'utf8')
+
+/* ── Routes déclarées dans seo.js (source de vérité) ── */
+const seoSrc = await read('assets/js/seo.js')
+const routes = [...seoSrc.matchAll(/'([a-z-]+)':\s*\{\s*path:\s*'([^']+)',\s*title:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*desc:\s*'((?:[^'\\]|\\.)*)'/g)]
+  .map((m) => ({ id: m[1], path: m[2], title: m[3], desc: m[4] }))
+const ids = ['accueil', 'palmares', 'lecon', 'journal', 'vie-scolaire', 'militaire', 'contacts']
+
+console.log('\n[1] Table des routes (seo.js)')
+ok(routes.length === 7 && ids.every((i) => routes.some((r) => r.id === i)), 'sept rubriques publiques déclarées', JSON.stringify(routes.map((r) => r.id)))
+ok(new Set(routes.map((r) => r.path)).size === routes.length, 'adresses toutes distinctes')
+ok(new Set(routes.map((r) => r.title)).size === routes.length, 'titres tous uniques')
+ok(new Set(routes.map((r) => r.desc)).size === routes.length, 'descriptions toutes uniques')
+ok(routes.every((r) => r.title.length > 10 && r.title.length <= 75), 'titres de 10 à 75 caractères', routes.map((r) => r.title.length).join(','))
+ok(routes.every((r) => r.desc.length >= 70 && r.desc.length <= 175), 'descriptions de 70 à 175 caractères', routes.map((r) => r.desc.length).join(','))
+ok(routes.every((r) => r.path === '/' || /^\/[a-z0-9-]+$/.test(r.path)), 'adresses à un seul segment (les ressources relatives restent valides)')
+
+console.log('\n[2] sitemap.xml')
+const sm = await read('sitemap.xml')
+ok(sm.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), 'déclaration XML UTF-8 en première ligne')
+ok(/<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(sm) && sm.trimEnd().endsWith('</urlset>'), 'élément racine urlset avec l’espace de noms sitemaps.org')
+// Bien-formé : chaque balise ouverte est refermée dans l’ordre (le sitemap n’utilise que <urlset>, <url>, <loc>)
+const stack = []; let wellFormed = true
+for (const t of sm.replace(/<\?xml[^>]*\?>/, '').matchAll(/<(\/?)([a-zA-Z]+)([^>]*)>/g)) {
+  if (t[1]) { if (stack.pop() !== t[2]) wellFormed = false } else if (!t[3].endsWith('/')) stack.push(t[2])
+}
+ok(wellFormed && stack.length === 0, 'balises correctement imbriquées et fermées')
+ok(!/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(sm), 'aucune esperluette non échappée')
+const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
+ok(locs.length === 7 && new Set(locs).size === 7, 'sept adresses distinctes', String(locs.length))
+ok(locs.every((l) => l.startsWith(ORIGIN + '/')), 'toutes les adresses sont sur https://www.lynaqekaffrine.com')
+ok(JSON.stringify([...locs].sort()) === JSON.stringify(routes.map((r) => ORIGIN + (r.path === '/' ? '/' : r.path)).sort()), 'les adresses du sitemap = les routes de seo.js')
+ok(!locs.some((l) => /#|\?|index\.html|admin|login|espace|dashboard|mon-|eleve|prof|asca|firebase/i.test(l)), 'aucune adresse privée, de connexion, avec « # » ou « ? »')
+ok(!/<lastmod>/.test(sm), 'aucune date de modification inventée')
+
+console.log('\n[3] robots.txt')
+const rb = await read('robots.txt')
+const rl = rb.split(/\r?\n/).filter((l) => l.trim() && !l.trim().startsWith('#'))
+ok(rl.includes('User-agent: *'), 'User-agent: *')
+ok(rl.includes('Allow: /'), 'les pages publiques sont autorisées (Allow: /)')
+ok(!rl.includes('Disallow: /'), 'le site n’est pas bloqué en entier')
+ok(['/docs/', '/tests/', '/scripts/'].every((d) => rl.includes('Disallow: ' + d)), 'dossiers techniques exclus de l’exploration')
+ok(!rl.some((l) => /^Disallow:\s*\/(assets|index\.html|palmares|lecon-de-vie|journal|vie-scolaire|militaire|contacts)/.test(l)), 'ni les ressources (/assets/) ni les pages publiques ne sont bloquées')
+ok(rl.filter((l) => l.startsWith('Sitemap:')).join() === 'Sitemap: ' + ORIGIN + '/sitemap.xml', 'ligne Sitemap avec l’adresse complète')
+ok(!/<html|<!doctype/i.test(rb), 'texte brut, pas de HTML')
+
+console.log('\n[4] vercel.json')
+const vj = JSON.parse(await read('vercel.json'))
+const rew = vj.rewrites || []
+ok(rew.length === 6 && rew.every((r) => r.destination === '/index.html'), 'six réécritures vers /index.html')
+ok(JSON.stringify(rew.map((r) => r.source).sort()) === JSON.stringify(routes.filter((r) => r.path !== '/').map((r) => r.path).sort()), 'réécritures = routes de seo.js (hors accueil)')
+ok(!rew.some((r) => /robots|sitemap|\*|\(|:/.test(r.source)), 'aucune règle générique : robots.txt, sitemap.xml et ressources ne sont jamais interceptés')
+ok(!vj.redirects && !vj.cleanUrls && !vj.trailingSlash, 'aucune redirection ni option qui changerait les adresses www/apex')
+const hdr = vj.headers || []
+ok(routes.every((r) => hdr.some((h) => h.source === r.path && h.headers.some((x) => x.key === 'Link' && x.value === `<${ORIGIN}${r.path === '/' ? '/' : r.path}>; rel="canonical"`))), 'en-tête HTTP « Link: rel=canonical » identique à la canonique de chaque route')
+
+console.log('\n[5] index.html')
+const html = await read('index.html')
+const head = html.slice(0, html.indexOf('</head>'))
+ok(/<html[^>]*lang="fr"/.test(html), 'langue fr déclarée')
+ok(/<title>[^<]*Lycée de la Nation Armée pour la Qualité et l’Équité[^<]*<\/title>/.test(head), 'titre d’accueil avec le nom complet de l’établissement')
+ok(head.includes(`content="${routes[0].desc}"`), 'description d’accueil = seo.js')
+ok(head.includes(`<title>${routes[0].title}</title>`), 'titre d’accueil = seo.js')
+ok(!/noindex|nofollow/i.test(head), 'aucune directive noindex/nofollow')
+ok(/<meta name="robots" content="index, follow/.test(head), 'robots meta : index, follow')
+ok(!/rel="canonical"/.test(head), 'pas de canonique statique (elle est donnée par l’en-tête HTTP et seo.js, toujours identiques)')
+ok(/property="og:title"/.test(head) && /property="og:description"/.test(head) && /name="twitter:card"/.test(head), 'balises Open Graph et Twitter présentes')
+ok(/<script src="assets\/js\/seo\.js"><\/script>/.test(html), 'seo.js chargé')
+const ld = [...head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => { try { return JSON.parse(m[1]) } catch { return null } })
+ok(ld.length >= 1 && ld.every(Boolean), 'JSON-LD présent et valide')
+const g = ld[0] && ld[0]['@graph'] || []
+const school = g.find((n) => /School/.test(n['@type']))
+ok(!!school && school.name === 'Lycée de la Nation Armée pour la Qualité et l’Équité' && school.address && school.address.addressCountry === 'SN' && school.address.addressLocality === 'Kaffrine', 'schema.org : établissement scolaire à Kaffrine (SN)')
+ok(school && !('telephone' in school) && !('email' in school), 'schema.org : ni téléphone ni e-mail (modifiables depuis l’administration, rien d’inventé)')
+ok(school && (school.sameAs || []).every((u) => /^https:\/\/(www\.)?(facebook|instagram|tiktok|youtube)\.com\//.test(u)), 'schema.org : sameAs = réseaux sociaux du pied de page')
+// Titres : un seul <h1> par rubrique publique
+const pageBlocks = ids.map((i) => { const a = html.indexOf(`id="page-${i}"`); return [i, a] })
+const sorted = pageBlocks.map((p) => p[1]).sort((a, b) => a - b)
+for (const [i, a] of pageBlocks) {
+  const next = sorted.find((x) => x > a) ?? html.indexOf('id="footer"')
+  const seg = html.slice(a, next)
+  ok((seg.match(/<h1[\s>]/g) || []).length === 1, `rubrique « ${i} » : exactement un <h1>`)
+}
+ok(!/<img(?![^>]*\balt=)[^>]*>/i.test(html), 'toute image du HTML statique a un attribut alt')
+const footer = html.slice(html.indexOf('id="footer"'))
+ok(routes.every((r) => footer.includes(`href="${r.path}"`)), 'liens du pied de page explorables (href réel vers chaque rubrique)')
+
+console.log('\n[6] Espaces privés non référencés')
+const pub = [sm, rb, JSON.stringify(vj), JSON.stringify(ld), head].join('\n')
+ok(!/#\/espace|\/espace\/|admin|dashboard|serviceAccount|apiKey|AIza/i.test(sm + JSON.stringify(vj) + JSON.stringify(ld)), 'sitemap, vercel.json et JSON-LD ne mentionnent aucun espace privé ni clé')
+ok(!/Disallow:.*(espace|admin)/i.test(rb), 'robots.txt ne révèle pas les adresses des espaces privés')
+ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(JSON.stringify(ld)), 'aucune adresse e-mail dans les données structurées')
+
+if (LIVE) {
+  console.log('\n[7] Production — ' + ORIGIN)
+  const get = (u, o = {}) => fetch(u, { redirect: 'manual', headers: { 'user-agent': 'lynaqe-seo-check/1.0' }, ...o })
+  const r1 = await get(ORIGIN + '/sitemap.xml'); const t1 = await r1.text()
+  ok(r1.status === 200 && /xml/.test(r1.headers.get('content-type') || ''), '/sitemap.xml : 200 et type XML', `${r1.status} ${r1.headers.get('content-type')}`)
+  ok(t1.replace(/\r\n/g, '\n') === sm.replace(/\r\n/g, '\n'), '/sitemap.xml publié = fichier du dépôt')
+  const r2 = await get(ORIGIN + '/robots.txt'); const t2 = await r2.text()
+  ok(r2.status === 200 && /text\/plain/.test(r2.headers.get('content-type') || ''), '/robots.txt : 200 et type texte', `${r2.status} ${r2.headers.get('content-type')}`)
+  ok(t2.replace(/\r\n/g, '\n') === rb.replace(/\r\n/g, '\n'), '/robots.txt publié = fichier du dépôt')
+  for (const r of routes) {
+    const u = ORIGIN + (r.path === '/' ? '/' : r.path)
+    const x = await get(u); const body = await x.text()
+    ok(x.status === 200 && /text\/html/.test(x.headers.get('content-type') || '') && /id="page-accueil"/.test(body), `${r.path} : 200, HTML de l’application`, String(x.status))
+    ok((x.headers.get('link') || '').includes(`<${u}>; rel="canonical"`), `${r.path} : en-tête Link canonique correct`, x.headers.get('link') || '(absent)')
+  }
+  const ap = await get('https://lynaqekaffrine.com/palmares')
+  ok([301, 307, 308].includes(ap.status) && (ap.headers.get('location') || '').startsWith(ORIGIN + '/'), 'apex → www (redirection conservée)', `${ap.status} ${ap.headers.get('location')}`)
+  const ht = await get('http://www.lynaqekaffrine.com/robots.txt')
+  ok([301, 307, 308].includes(ht.status) && (ht.headers.get('location') || '').startsWith('https://'), 'HTTP → HTTPS', `${ht.status} ${ht.headers.get('location')}`)
+  const nf = await get(ORIGIN + '/page-qui-nexiste-pas-xyz')
+  ok(nf.status === 404, 'une adresse inconnue renvoie toujours 404 (pas de règle fourre-tout)', String(nf.status))
+  for (const f of ['assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 200, '/' + f + ' : 200', String(a.status)) }
+}
+
+console.log(`\n${fail ? '✖' : '✔'} ${pass} réussis, ${fail} échoués`)
+process.exit(fail ? 1 : 0)

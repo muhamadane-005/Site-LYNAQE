@@ -85,7 +85,7 @@ ok((await pub.locator('#mil-tiles .mdash-tile').allInnerTexts()).join('|').repla
 ok(await pub.evaluate(() => { const s = document.querySelector('.mdash-side').getBoundingClientRect(), m = document.getElementById('mdash-main').getBoundingClientRect(); return s.right <= m.left + 1 && Math.abs(s.top - m.top) < 4 && s.width >= 220 }), 'bureau : barre latérale verticale à gauche, contenu principal à droite')
 ok(await pub.locator('#mil-tiles').getAttribute('aria-orientation') === 'vertical' && (await pub.locator('.mdash-bar').count()) === 1, 'barre latérale (tablist verticale) et en-tête du contenu présents')
 ok(await pub.locator('#mil-tab-organigramme').getAttribute('aria-selected') === 'true' && !(await isHidden(pub, '#mil-p-organigramme')) && await isHidden(pub, '#mil-p-chants'), 'la rubrique « Organisation » est ouverte par défaut ; les autres sont masquées')
-ok((await tc(pub, '#mil-crumb')).includes('Organisation et chaîne de commandement') && (await tc(pub, '#mil-p-organigramme h1')).includes('Organisation et chaîne de commandement'), 'titre de la rubrique fusionnée')
+ok((await tc(pub, '#mil-crumb')).includes('Organisation et chaîne de commandement') && (await tc(pub, '#mil-p-organigramme h2')).includes('Organisation et chaîne de commandement'), 'titre de la rubrique fusionnée')
 ok(await pub.locator('#mil-activites .mil-card').count() === 4 && await pub.locator('#mil-s1').count() === 1, 'activités, statistiques et agenda existants conservés')
 // hiérarchie : 5 niveaux, ordre strict
 const lv = await pub.evaluate(() => [...document.querySelectorAll('#corps-militaire-container .oc-level')].map((l) => [...l.querySelectorAll('.oc-card')].map((c) => c.dataset.fn)))
