@@ -11,11 +11,14 @@
   <meta name="description" content="Site officiel du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine (Sénégal) : palmarès, leçons de vie, journal, vie scolaire, activités militaires.">
   <meta name="robots" content="index, follow, max-image-preview:large">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="LYNAQE Kaffrine">
+  <meta property="og:site_name" content="LYNAQE">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="LYNAQE Kaffrine — Lycée de la Nation Armée pour la Qualité et l’Équité">
   <meta property="og:description" content="Site officiel du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine (Sénégal) : palmarès, leçons de vie, journal, vie scolaire, activités militaires.">
   <meta property="og:image" content="https://www.lynaqekaffrine.com/assets/img/LOGO%20LYNAQE%20(1).png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1371">
+  <meta property="og:image:height" content="768">
   <meta property="og:image:alt" content="Logo du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="LYNAQE Kaffrine — Lycée de la Nation Armée pour la Qualité et l’Équité">
@@ -32,7 +35,8 @@
         "@type": "WebSite",
         "@id": "https://www.lynaqekaffrine.com/#website",
         "url": "https://www.lynaqekaffrine.com/",
-        "name": "LYNAQE Kaffrine",
+        "name": "LYNAQE",
+        "alternateName": "LYNAQE Kaffrine",
         "inLanguage": "fr",
         "publisher": { "@id": "https://www.lynaqekaffrine.com/#ecole" }
       },
@@ -41,6 +45,7 @@
         "@id": "https://www.lynaqekaffrine.com/#ecole",
         "name": "Lycée de la Nation Armée pour la Qualité et l’Équité",
         "alternateName": ["LYNAQE", "LYNAQE Kaffrine"],
+        "description": "Lycée à encadrement militaire situé à Kaffrine, au Sénégal, issu d’un partenariat entre le Ministère de l’Éducation nationale et le Ministère des Forces armées.",
         "url": "https://www.lynaqekaffrine.com/",
         "logo": "https://www.lynaqekaffrine.com/assets/img/cropped_circle_image%20(2).png",
         "image": "https://www.lynaqekaffrine.com/assets/img/LOGO%20LYNAQE%20(1).png",
@@ -155,7 +160,7 @@
     <div class="logo-img"><img src="assets/img/LOGO_LYNAQE__3_-removebg-preview.png" alt="Logo du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine"></div>
     <div>
       <div class="site-t" id="site-title-txt">LYNAQE — Kaffrine</div>
-      <div class="site-s" id="site-subtitle-txt">Lycée Nation Armée pour la Qualité et l'Équité</div>
+      <div class="site-s" id="site-subtitle-txt">Lycée de la Nation Armée pour la Qualité et l'Équité</div>
     </div>
   </div>
   <div class="mode-switch">
@@ -213,13 +218,45 @@
     </div>
 
     <div class="sec">
+      <!-- Présentation institutionnelle (texte statique : indexable, issu des informations confirmées du site — message du Directeur des études, pied de page, organigramme) -->
+      <section class="inst" id="presentation" aria-labelledby="inst-t">
+        <div class="stitle" id="inst-t" role="heading" aria-level="2"><div class="ic"><i class="fas fa-school"></i></div> Le LYNAQE, lycée de Kaffrine (Sénégal)</div>
+        <p class="inst-lead">Le Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) est un lycée à encadrement militaire situé à Kaffrine, Sénégal. Issu d’un partenariat entre le Ministère de l’Éducation nationale et le Ministère des Forces armées, il accueille les élèves de la Sixième à la Terminale.</p>
+        <div class="inst-grid reveal">
+          <article class="inst-card">
+            <div class="inst-ic" aria-hidden="true"><i class="fas fa-bullseye"></i></div>
+            <h3>Notre mission</h3>
+            <p>Révéler les talents de la jeunesse, sans distinction d’origine sociale ou géographique, dans un cadre d’apprentissage dédié à la réussite scientifique et à l’épanouissement humain.</p>
+            <a class="inst-link" href="/#organigrammes" onclick="var t=document.getElementById('organigrammes');if(t)t.scrollIntoView({behavior:'smooth',block:'start'});return false">Découvrir l’équipe <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+          <article class="inst-card">
+            <div class="inst-ic" aria-hidden="true"><i class="fas fa-graduation-cap"></i></div>
+            <h3>Organisation pédagogique</h3>
+            <p>De la Sixième à la Terminale, en 1er et 2e cycle : méthodes actives, travail en groupes disciplinaires, remédiation ciblée et préparation aux examens nationaux et aux concours.</p>
+            <a class="inst-link" href="/palmares" onclick="showPage('palmares',null);return false">Voir le palmarès <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+          <article class="inst-card">
+            <div class="inst-ic" aria-hidden="true"><i class="fas fa-shield-halved"></i></div>
+            <h3>Encadrement militaire</h3>
+            <p>Un encadrement militaire organisé en cinq niveaux, du Colonel aux chefs de classe, qui accompagne aussi la vie à l’internat aux côtés des personnels éducatifs.</p>
+            <a class="inst-link" href="/militaire" onclick="showPage('militaire',null);return false">Activités militaires <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+          <article class="inst-card">
+            <div class="inst-ic" aria-hidden="true"><i class="fas fa-handshake-angle"></i></div>
+            <h3>Valeurs et vie d’internat</h3>
+            <p>Discipline, sens des responsabilités, solidarité, dépassement de soi et amour de la Patrie, vécus au quotidien et à travers le gouvernement scolaire (GOSCO) et l’assemblée scolaire (ASCO).</p>
+            <a class="inst-link" href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">La vie scolaire <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+          </article>
+        </div>
+      </section>
+
       <!-- Photos vie au LYNAQE -->
       <div class="stitle" role="heading" aria-level="2"><div class="ic"><i class="fas fa-camera"></i></div> La vie au LYNAQE</div>
       <div class="pgrid reveal">
         <div class="pg tall"><img src="assets/img/visite des mamans.jpeg" alt="Élèves du LYNAQE lors de la visite des mamans"><div class="pg-ov"><span class="pg-lbl">Nos élèves</span></div></div>
         <div class="pg"><img src="assets/img/campus.jpg" alt="Campus du LYNAQE à Kaffrine"><div class="pg-ov"><span class="pg-lbl">Campus social</span></div></div>
         <div class="pg"><img src="assets/img/S1A+S1B.jpeg" alt="Élèves du LYNAQE pendant une séance de sport"><div class="pg-ov"><span class="pg-lbl">Sport</span></div></div>
-        <div class="pg"><img src="assets/img/science.jpg" alt="Laboratoire du LYNAQE"><div class="pg-ov"><span class="pg-lbl">Laboratoire moderne</span></div></div>
+        <div class="pg"><img src="assets/img/science.jpg" alt="Laboratoire du LYNAQE"><div class="pg-ov"><span class="pg-lbl">Laboratoire</span></div></div>
         <div class="pg"><img src="assets/img/bubliothèque.jpg" alt="Bibliothèque numérique du LYNAQE"><div class="pg-ov"><span class="pg-lbl">Bibliothèque Numérique</span></div></div>
       </div>
 
@@ -234,7 +271,7 @@
               <span class="dirx-eyebrow"><i class="fas fa-shield-halved" aria-hidden="true"></i> Commandement</span>
               <h3 class="dirx-name" id="pub-cnom">Chargement…</h3>
               <p class="dirx-role"><i class="fas fa-star" aria-hidden="true"></i> Commandant</p>
-              <p class="dirx-org">Lycée Nation-Armée pour la Qualité et l’Équité de Kaffrine</p>
+              <p class="dirx-org">Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) — Kaffrine, Sénégal</p>
             </div>
           </article>
           <div class="dirx-msg">
@@ -254,7 +291,7 @@
               <span class="dirx-eyebrow"><i class="fas fa-user-tie" aria-hidden="true"></i> Direction des études</span>
               <h3 class="dirx-name" id="pub-pnom">Chargement…</h3>
               <p class="dirx-role"><i class="fas fa-star" aria-hidden="true"></i> Directeur des études</p>
-              <p class="dirx-org">Lycée Nation-Armée pour la Qualité et l’Équité de Kaffrine</p>
+              <p class="dirx-org">Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) — Kaffrine, Sénégal</p>
             </div>
           </article>
           <div class="dirx-msg">
@@ -266,22 +303,22 @@
       </div>
 
       <!-- Stats -->
-      <div class="stitle" role="heading" aria-level="2"><div class="ic"><i class="fas fa-chart-bar"></i></div> Chiffres clés — 2025–2026</div>
-      <div class="sgrid reveal">
-        <div class="scard">
+      <div class="stitle" id="stats-title" role="heading" aria-level="2" style="display:none"><div class="ic"><i class="fas fa-chart-bar"></i></div> Chiffres clés — 2025–2026</div>
+      <div class="sgrid reveal" id="stats-grid" style="display:none">
+        <div class="scard" style="display:none">
           <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
           <div class="scard-ov"></div>
-          <div class="scard-c"><div class="snum" id="st-bac">À définir</div><div class="slb">Taux de réussite au baccalauréat</div></div>
+          <div class="scard-c"><div class="snum" id="st-bac"></div><div class="slb">Taux de réussite au baccalauréat</div></div>
         </div>
-        <div class="scard">
+        <div class="scard" style="display:none">
           <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
           <div class="scard-ov"></div>
-          <div class="scard-c"><div class="snum" id="st-elv">7 distinctions</div><div class="slb">Prix au Concours général</div></div>
+          <div class="scard-c"><div class="snum" id="st-elv"></div><div class="slb">Prix au Concours général</div></div>
         </div>
-        <div class="scard">
+        <div class="scard" style="display:none">
           <div class="scard-bg" style="background-image:url('assets/img/LOGO LYNAQE (1).png')"></div>
           <div class="scard-ov"></div>
-          <div class="scard-c"><div class="snum" id="st-brs">À définir</div><div class="slb">Taux de réussite au BFEM</div></div>
+          <div class="scard-c"><div class="snum" id="st-brs"></div><div class="slb">Taux de réussite au BFEM</div></div>
         </div>
       </div>
 
@@ -300,14 +337,16 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge" style="background:rgba(232,160,32,.3);border-color:rgba(232,160,32,.4)"><i class="fas fa-trophy"></i> Excellence &amp; Distinctions</div>
-        <h1>Palmarès du LYNAQE</h1>
+        <h1>Palmarès du LYNAQE de Kaffrine</h1>
         <p>Les élèves primés lors des grands concours nationaux et internationaux</p>
       </div>
     </div>
     <div class="sec">
+      <p class="pg-intro">Le palmarès rassemble les distinctions obtenues par les élèves du Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) de Kaffrine, Sénégal, aux concours nationaux et internationaux, notamment le Concours général et les olympiades. Filtrez par concours pour retrouver chaque distinction.</p>
       <div class="palm-filters" id="palm-filters"></div>
       <div class="palm-grid"    id="palmares-pub"></div>
     </div>
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/lecon-de-vie" onclick="showPage('lecon',null);return false">Leçon de vie</a><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/militaire" onclick="showPage('militaire',null);return false">Activités militaires</a></nav>
   </div>
 
   <!-- ═══ PAGE LEÇON DE VIE ═══ -->
@@ -317,7 +356,7 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge"><i class="fas fa-book-open"></i> Publication hebdomadaire</div>
-        <h1>Leçon de vie</h1>
+        <h1>Leçon de vie au LYNAQE</h1>
         <p>Chaque lundi, un élève partage une leçon de vie devant toute la communauté scolaire</p>
       </div>
     </div>
@@ -332,6 +371,7 @@
       </div>
       <div id="lecon-pub"></div>
     </div>
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/palmares" onclick="showPage('palmares',null);return false">Palmarès</a><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/journal" onclick="showPage('journal',null);return false">Journal scolaire</a></nav>
   </div>
 
   <!-- ═══ PAGE VIE SCOLAIRE (publique) — contenus publiés par le GOSCO et l'ASCO, chargés depuis Firestore ═══ -->
@@ -341,11 +381,12 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge"><i class="fas fa-landmark"></i> GOSCO · ASCO</div>
-        <h1>Vie scolaire</h1>
+        <h1>Vie scolaire au LYNAQE</h1>
         <p>Activités et informations du Gouvernement scolaire et de l’Assemblée scolaire</p>
       </div>
     </div>
     <div class="sec"><div id="vs-public"></div></div>
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/lecon-de-vie" onclick="showPage('lecon',null);return false">Leçon de vie</a><a href="/journal" onclick="showPage('journal',null);return false">Journal scolaire</a><a href="/contacts" onclick="showPage('contacts',null);return false">Contacts et FAQ</a></nav>
   </div>
 
   <!-- ═══ PAGE JOURNAL ═══ -->
@@ -355,16 +396,18 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge"><i class="fas fa-newspaper"></i> Presse scolaire</div>
-        <h1>Journal scolaire</h1>
+        <h1>Journal scolaire du LYNAQE</h1>
         <p>Les élèves reporters du LYNAQE vous informent</p>
       </div>
     </div>
     <div class="sec">
+      <p class="pg-intro">Le journal scolaire est réalisé par les élèves reporters du Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) de Kaffrine, Sénégal. Les numéros publiés et les actualités du journal sont présentés ci-dessous dès leur publication.</p>
       <div class="stitle" role="heading" aria-level="2"><div class="ic"><i class="fas fa-book-open"></i></div> Numéros publiés</div>
       <div class="journal-grid" id="journal-pub"></div>
       <div class="stitle" role="heading" aria-level="2"><div class="ic"><i class="fas fa-bell"></i></div> Actualités du journal</div>
       <div class="jactu-feed" id="journal-actus"></div>
     </div>
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/palmares" onclick="showPage('palmares',null);return false">Palmarès</a><a href="/contacts" onclick="showPage('contacts',null);return false">Contacts et FAQ</a></nav>
   </div>
 
   <!-- ═══ PAGE MILITAIRE ═══ -->
@@ -374,10 +417,11 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge" style="background:rgba(107,122,42,.3);border-color:rgba(107,122,42,.4)"><i class="fas fa-shield-halved"></i> Composante militaire</div>
-        <h1>Activités militaires</h1>
+        <h1>Activités militaires du LYNAQE</h1>
       </div>
     </div>
     <div class="sec">
+      <p class="pg-intro">Le LYNAQE est un lycée à encadrement militaire. Cette rubrique présente l’organisation et la chaîne de commandement de l’établissement, ainsi que les chants, les traditions et valeurs, les cérémonies et la galerie de la composante militaire du Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) à Kaffrine, Sénégal.</p>
       <!-- Statistiques -->
       <div class="mil-stats reveal">
         <div class="mil-stat"><div class="mil-stat-n" id="mil-s1">0</div><div class="mil-stat-l">Chefs de classe</div></div>
@@ -452,6 +496,7 @@
       <div id="mil-agenda"></div>
     </div>
 
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/palmares" onclick="showPage('palmares',null);return false">Palmarès</a><a href="/contacts" onclick="showPage('contacts',null);return false">Contacts et FAQ</a></nav>
   </div><!-- /page-militaire -->
 
   <!-- ═══ PAGE CONTACTS ═══ -->
@@ -461,10 +506,11 @@
       <div class="ph-ov"></div><div class="ph-orb"></div>
       <div class="ph-c">
         <div class="ph-badge"><i class="fas fa-envelope"></i> Nous joindre</div>
-        <h1>Contacts &amp; FAQ</h1>
+        <h1>Contacts et FAQ du LYNAQE</h1>
       </div>
     </div>
     <div class="sec">
+      <p class="pg-intro">Pour joindre le Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE), situé à Kaffrine, Sénégal, utilisez les coordonnées ci-dessous, le plan d’accès ou le formulaire de contact. Les réponses aux questions les plus fréquentes figurent en bas de page.</p>
       <div class="cgridct reveal">
         <div class="cbox"><div class="clabel"><i class="fas fa-phone"></i> Téléphone</div><div class="cval" id="contact-tel">78 923 08 78</div></div>
         <div class="cbox"><div class="clabel"><i class="fas fa-envelope"></i> Email</div><div class="cval" id="contact-email" style="font-size:13px">lynaqekaffrine@gmail.com</div></div>
@@ -494,6 +540,7 @@
       <div class="stitle" role="heading" aria-level="2"><div class="ic"><i class="fas fa-circle-question"></i></div> Questions fréquentes</div>
       <div id="faq-pub"></div>
     </div>
+    <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/" onclick="showPage('accueil',null);return false">Présentation du LYNAQE</a><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/militaire" onclick="showPage('militaire',null);return false">Activités militaires</a></nav>
   </div>
 
   <!-- ═══ PARTENAIRES — commun à toutes les pages publiques, juste au-dessus du footer ═══ -->

@@ -5,6 +5,7 @@
 import './lib/sdk-fallback.mjs'
 import { chromium } from 'playwright-core'
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 
 const HOST = 'http://localhost:8099'
 const ORIGIN = 'https://www.lynaqekaffrine.com'
@@ -117,6 +118,60 @@ ok(same.length === 0, 'chaque titre de rubrique a exactement le style qu’avait
 ok(await m.evaluate(() => [...document.querySelectorAll('#mode-public img')].every((i) => i.hasAttribute('alt'))), 'toutes les images du site public ont un attribut alt')
 ok(await m.evaluate(() => [...document.querySelectorAll('#footer a')].every((a) => a.getAttribute('href'))), 'tous les liens du pied de page ont un href')
 await m.context().close()
+
+console.log('\n[D2] Présentation institutionnelle, chiffres clés, introductions et liens internes')
+const h = await open('/?emulator=1')
+ok(await h.evaluate(() => { const i = document.getElementById('presentation'), sl = document.getElementById('slider'), v = [...document.querySelectorAll('#page-accueil .stitle')].find((e) => /La vie au LYNAQE/.test(e.textContent)); return !!i && getComputedStyle(i).display !== 'none' && !!(sl.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(i.compareDocumentPosition(v) & Node.DOCUMENT_POSITION_FOLLOWING) }), 'la présentation est visible, après le diaporama et avant « La vie au LYNAQE »')
+ok(await h.locator('#presentation .inst-card').count() === 4 && /Lycée de la Nation Armée pour la Qualité et l’Équité \(LYNAQE\)/.test(await h.locator('#presentation .inst-lead').innerText()) && /Kaffrine, Sénégal/.test(await h.locator('#presentation .inst-lead').innerText()), 'quatre cartes ; texte avec le nom officiel (LYNAQE) et « Kaffrine, Sénégal »')
+ok(await h.evaluate(() => [...document.querySelectorAll('#presentation h3')].map((e) => e.textContent).join('|')) === 'Notre mission|Organisation pédagogique|Encadrement militaire|Valeurs et vie d’internat', 'titres des cartes (H3 sous le H2 de la section)')
+ok(await h.evaluate(() => { const s = document.getElementById('presentation'); return [...s.querySelectorAll('.inst-card')].every((c) => c.getBoundingClientRect().height > 100 && c.scrollWidth <= c.clientWidth + 1) }), 'cartes lisibles, sans débordement interne')
+for (const [w, cols] of [[1360, 4], [1024, 4], [768, 2], [390, 1], [320, 1]]) {
+  const r = await open('/?emulator=1', { width: w, height: 800 })
+  const xs = await r.evaluate(() => [...new Set([...document.querySelectorAll('#presentation .inst-card')].map((c) => Math.round(c.getBoundingClientRect().left)))].length)
+  ok(await r.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1) && xs >= 1 && xs <= cols, `${w} px : aucun débordement horizontal, ${xs} colonne(s) de cartes (≤ ${cols})`)
+  if (w === 1360 || w === 390) await r.locator('#presentation').screenshot({ path: fileURLToPath(new URL(`./shots/seo-presentation-${w}.png`, import.meta.url)) }).catch(() => {})
+  await r.context().close()
+}
+// liens des cartes : explorables et fonctionnels
+ok(await h.evaluate(() => [...document.querySelectorAll('#presentation .inst-link')].every((a) => a.tagName === 'A' && a.getAttribute('href'))), 'les liens des cartes sont de vraies balises <a href>')
+await h.locator('#presentation a[href="/militaire"]').click(); await h.waitForTimeout(400)
+s = await q(h)
+ok(s.path === '/militaire' && s.active[0] === 'page-militaire', 'carte « Encadrement militaire » → /militaire', JSON.stringify(s))
+await h.evaluate(() => showPage('accueil', null)); await h.waitForTimeout(300)
+await h.locator('#presentation a[href="/palmares"]').click(); await h.waitForTimeout(400); s = await q(h)
+ok(s.path === '/palmares' && s.active[0] === 'page-palmares', 'carte « Organisation pédagogique » → /palmares')
+await h.evaluate(() => showPage('accueil', null)); await h.waitForTimeout(300)
+await h.locator('#presentation a[href="/vie-scolaire"]').click(); await h.waitForTimeout(400); s = await q(h)
+ok(s.path === '/vie-scolaire' && s.active[0] === 'page-vie-scolaire', 'carte « Valeurs » → /vie-scolaire')
+await h.evaluate(() => showPage('accueil', null)); await h.waitForTimeout(300)
+await h.locator('#presentation a[href="/#organigrammes"]').click(); await h.waitForTimeout(900)
+ok((await q(h)).path === '/' && await h.evaluate(() => document.getElementById('organigrammes').getBoundingClientRect().top < window.innerHeight), 'carte « Notre mission » → défilement vers l’équipe, adresse inchangée')
+// « Voir aussi » : chaque lien ouvre bien la rubrique visée
+for (const [id] of RUBRIQUES.filter((r) => r[0] !== 'accueil')) {
+  await h.evaluate((id) => showPage(id, null), id); await h.waitForTimeout(250)
+  const targets = await h.evaluate((id) => [...document.querySelectorAll(`#page-${id} .seealso a`)].map((a) => a.getAttribute('href')), id)
+  ok(targets.length >= 3, `« ${id} » : ${targets.length} liens « Voir aussi »`)
+  const first = await h.locator(`#page-${id} .seealso a`).first().getAttribute('href')
+  await h.locator(`#page-${id} .seealso a`).first().click(); await h.waitForTimeout(350)
+  const s2 = await q(h); ok(s2.path === first && s2.active.length === 1, `« ${id} » → premier lien « Voir aussi » (${first}) ouvre la bonne rubrique`, JSON.stringify(s2))
+}
+// introductions et H1
+await h.evaluate(() => showPage('palmares', null)); await h.waitForTimeout(250)
+ok(await h.evaluate(() => Object.entries({ palmares: 'Palmarès du LYNAQE de Kaffrine', lecon: 'Leçon de vie au LYNAQE', 'vie-scolaire': 'Vie scolaire au LYNAQE', journal: 'Journal scolaire du LYNAQE', militaire: 'Activités militaires du LYNAQE', contacts: 'Contacts et FAQ du LYNAQE' }).every(([id, t]) => document.querySelector(`#page-${id} h1`).textContent.trim() === t)), 'H1 descriptifs, avec le sigle LYNAQE, sur les six rubriques')
+ok(await h.evaluate(() => ['palmares', 'journal', 'militaire', 'contacts'].every((id) => { const p = document.querySelector(`#page-${id} .pg-intro`); return p && p.textContent.length > 150 && getComputedStyle(p).display !== 'none' })), 'introductions visibles sur Palmarès, Journal, Militaire et Contacts')
+// Chiffres clés : masqués sans valeur réelle, visibles avec une valeur, jamais de valeur de remplacement
+await h.evaluate(() => showPage('accueil', null)); await h.waitForTimeout(250)
+const vis = () => h.evaluate(() => ({ title: getComputedStyle(document.getElementById('stats-title')).display, grid: getComputedStyle(document.getElementById('stats-grid')).display, cards: [...document.querySelectorAll('#stats-grid .scard')].map((c) => getComputedStyle(c).display !== 'none') }))
+await h.evaluate(() => { DB.stats = { bac: '', elv: '', brs: '' }; renderAccueil() })
+let sv = await vis()
+ok(sv.title === 'none' && sv.grid === 'none' && sv.cards.every((x) => !x), 'sans aucune valeur : rubrique « Chiffres clés » entièrement masquée', JSON.stringify(sv))
+await h.evaluate(() => { DB.stats = { bac: 'à définir', elv: '7 distinctions', brs: '  À définir. ' }; renderAccueil() })
+sv = await vis()
+ok(sv.title !== 'none' && sv.grid !== 'none' && JSON.stringify(sv.cards) === '[false,true,false]', '« à définir » (toute casse) masqué ; la carte renseignée reste visible', JSON.stringify(sv))
+ok(await h.evaluate(() => document.getElementById('st-elv').textContent === '7 distinctions' && document.getElementById('st-bac').textContent === '' && document.getElementById('st-brs').textContent === ''), 'aucune valeur de remplacement affichée')
+await h.evaluate(() => { DB.stats = { bac: '88 %', elv: '7 distinctions', brs: '91 %' }; renderAccueil() })
+sv = await vis(); ok(JSON.stringify(sv.cards) === '[true,true,true]', 'valeurs saisies depuis l’administration : les trois cartes réapparaissent', JSON.stringify(sv))
+await h.context().close()
 
 console.log('\n[E] Données structurées (JSON-LD)')
 const j = await open('/?emulator=1')

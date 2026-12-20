@@ -10,9 +10,20 @@ function renderAccueil() {
   if (cs) cs.textContent = DB.commandant.nom || '';
   if (ps) ps.textContent = DB.proviseur.nom  || '';
   /* Chiffres clés — texte libre, modifiable par le Super Admin (config/stats) */
-  document.getElementById('st-bac').textContent = DB.stats.bac || 'À définir';
-  document.getElementById('st-elv').textContent = DB.stats.elv || 'À définir';
-  document.getElementById('st-brs').textContent = DB.stats.brs || 'À définir';
+  /* Une carte n'est affichée que si une valeur réelle est saisie : champ vide ou « à définir » = carte masquée (aucune valeur de remplacement).
+     Les valeurs restent modifiables depuis l'admin (config/stats) ; la rubrique entière disparaît tant qu'aucune carte n'a de valeur. */
+  var shown = 0;
+  ['bac', 'elv', 'brs'].forEach(function(k) {
+    var el = document.getElementById('st-' + k); if (!el) return;
+    var v = String(DB.stats[k] == null ? '' : DB.stats[k]).trim();
+    var vide = !v || /^(à|a)\s+d[ée]finir\.?$/i.test(v) || /^[-—–]+$/.test(v);
+    el.textContent = vide ? '' : v;
+    var card = el.closest('.scard'); if (card) card.style.display = vide ? 'none' : '';
+    if (!vide) shown++;
+  });
+  var st = document.getElementById('stats-title'), sg = document.getElementById('stats-grid');
+  if (st) st.style.display = shown ? '' : 'none';
+  if (sg) sg.style.display = shown ? '' : 'none';
 }
 
 /* ── Slider d'accueil — 100% Firestore (config/site.slides), modifiable depuis l'admin ── */

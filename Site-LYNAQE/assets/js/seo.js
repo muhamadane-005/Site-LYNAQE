@@ -13,7 +13,7 @@
   var ROUTES = {
     'accueil': { path: '/', title: 'LYNAQE Kaffrine — Lycée de la Nation Armée pour la Qualité et l’Équité',
       desc: 'Site officiel du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine (Sénégal) : palmarès, leçons de vie, journal, vie scolaire, activités militaires.' },
-    'palmares': { path: '/palmares', title: 'Palmarès — élèves primés du LYNAQE Kaffrine',
+    'palmares': { path: '/palmares', title: 'Palmarès — élèves primés du LYNAQE de Kaffrine',
       desc: 'Le palmarès du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine : les élèves primés lors des grands concours nationaux et internationaux.' },
     'lecon': { path: '/lecon-de-vie', title: 'Leçon de vie — LYNAQE Kaffrine',
       desc: 'Chaque lundi, un élève du LYNAQE de Kaffrine partage une leçon de vie devant la communauté scolaire : citoyenneté, respect, résilience, solidarité, discipline.' },
@@ -21,8 +21,8 @@
       desc: 'Le journal scolaire du LYNAQE, lycée de Kaffrine : les numéros publiés et les actualités rédigées par les élèves reporters.' },
     'vie-scolaire': { path: '/vie-scolaire', title: 'Vie scolaire — GOSCO et ASCO au LYNAQE Kaffrine',
       desc: 'Activités et informations du Gouvernement scolaire (GOSCO) et de l’Assemblée scolaire (ASCO) du LYNAQE, lycée de la Nation Armée de Kaffrine.' },
-    'militaire': { path: '/militaire', title: 'Activités militaires — LYNAQE, lycée militaire de Kaffrine',
-      desc: 'La composante militaire du LYNAQE de Kaffrine : organisation et chaîne de commandement, chants, traditions et valeurs, cérémonies et galerie.' },
+    'militaire': { path: '/militaire', title: 'Activités militaires — LYNAQE, lycée à encadrement militaire de Kaffrine',
+      desc: 'Le LYNAQE de Kaffrine, lycée à encadrement militaire : organisation et chaîne de commandement, chants, traditions et valeurs, cérémonies et galerie.' },
     'contacts': { path: '/contacts', title: 'Contacts et FAQ — LYNAQE Kaffrine',
       desc: 'Contacter le LYNAQE à Kaffrine (Sénégal) : téléphone, e-mail, adresse, plan d’accès, formulaire de contact et questions fréquentes.' }
   };

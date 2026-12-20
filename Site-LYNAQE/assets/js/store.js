@@ -7,9 +7,9 @@ var DB = {
   commandant:  { nom: '', msg: '' },
   stats: {
     // Texte libre (pas des nombres) — modifiable depuis l'admin (panneau "Chiffres clés")
-    bac: 'À définir',
+    bac: '',   // vide = carte masquée sur le site public (aucune valeur de remplacement)
     elv: '7 distinctions',
-    brs: 'À définir'
+    brs: ''
   },
   lecons:      [],
   asca:        { current: null, archives: [] },
@@ -25,7 +25,7 @@ var DB = {
     // Valeurs de secours affichées avant le premier chargement Firestore (config/site).
     // Source de vérité réelle = Firestore ; modifiable depuis l'admin (panneau "Paramètres du site").
     nom: 'LYNAQE — Kaffrine',
-    signification: "Lycée Nation Armée pour la Qualité et l'Équité",
+    signification: "Lycée de la Nation Armée pour la Qualité et l'Équité",
     adresse: 'Km 15, Kaffrine, Sénégal',
     telephone: '78 923 08 78',
     email: 'lynaqekaffrine@gmail.com',
@@ -40,7 +40,7 @@ var DB = {
     },
     // Diapositives du slider d'accueil — modifiable depuis l'admin (panneau "Paramètres du site")
     slides: [
-      { img: 'assets/img/equipe robotique.png',        icon: 'fas fa-flask',           label: 'Excellence Scientifique',  title: 'Laboratoires de pointe', sub: 'Des équipements modernes au service de la science' },
+      { img: 'assets/img/equipe robotique.png',        icon: 'fas fa-flask',           label: 'Sciences',                 title: 'Équipe de robotique',    sub: 'Les élèves du LYNAQE à l’œuvre' },
       { img: 'assets/img/levée des couleur.webp',       icon: 'fas fa-flag',            label: 'Civisme & Patrie',         title: 'Levée des couleurs',     sub: 'Chaque Lundi, un acte de citoyenneté' },
       { img: 'assets/img/interclasse 2025.jpg',         icon: 'fas fa-person-running',  label: 'Sport & Dépassement',      title: 'Cross interclasse',      sub: "Esprit d'équipe et dépassement de soi" }
     ],

@@ -264,3 +264,40 @@
   #mode-public .team-card:hover article, #mode-public .team-card:hover .team-photo img, #mode-public .dirx-card:hover .dirx-photo img { transform: none; }
   #mode-public #slider::before, #mode-public #slider::after, #mode-public .kt-orb, #mode-public .s-bg { translate: none; transition: none; }
 }
+
+/* ═════════════════ Présentation institutionnelle (accueil), introductions de rubriques et « Voir aussi » (SEO éditorial) ═════════════════
+   Mêmes variables --kt-* que le reste du site public : aucune nouvelle couleur, aucune nouvelle animation (l'apparition utilise la classe .reveal existante). */
+#mode-public .inst .stitle { margin-top: 0; }
+#mode-public .inst-lead { color: var(--kt-text); font-size: 1.05rem; max-width: 820px; line-height: 1.75; margin: 0 0 clamp(22px, 3.4vw, 34px); }
+#mode-public .inst-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: clamp(14px, 2vw, 22px); }
+#mode-public .inst-card {
+  display: flex; flex-direction: column; gap: 10px; min-width: 0; background: #fff; border: 1px solid var(--kt-line); border-radius: var(--kt-r-card);
+  padding: clamp(20px, 2.4vw, 28px); box-shadow: var(--kt-shadow); transition: box-shadow .25s var(--kt-ease), transform .25s var(--kt-ease);
+}
+#mode-public .inst-card:hover { box-shadow: var(--kt-shadow-h); transform: translateY(-3px); }
+#mode-public .inst-ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--kt-brand-xl); color: var(--kt-brand-d); font-size: 1.1rem; }
+#mode-public .inst-card:nth-child(even) .inst-ic { background: var(--kt-gold-xl); color: var(--kt-gold-d); }
+#mode-public .inst-card h3 { font-family: var(--kt-font-title); font-weight: 800; color: var(--kt-title); font-size: 1.2rem; line-height: 1.25; margin: 4px 0 0; }
+#mode-public .inst-card p { color: var(--kt-text); font-size: .98rem; line-height: 1.65; margin: 0; }
+#mode-public .inst-link { margin-top: auto; padding-top: 6px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 700; color: var(--kt-brand); text-decoration: none; }
+#mode-public .inst-link:hover { color: var(--kt-brand-d); text-decoration: underline; }
+#mode-public .inst-link i { font-size: .8rem; transition: transform .2s var(--kt-ease); }
+#mode-public .inst-link:hover i { transform: translateX(3px); }
+#mode-public .inst-link:focus-visible, #mode-public .seealso a:focus-visible { outline: 3px solid var(--kt-brand-l); outline-offset: 3px; border-radius: 8px; }
+
+#mode-public .pg-intro { color: var(--kt-text); font-size: 1.05rem; max-width: 820px; line-height: 1.75; margin: 0 0 clamp(20px, 3vw, 30px); }
+#mode-public .pg-intro + .stitle { margin-top: clamp(28px, 4vw, 44px); }
+
+#mode-public .seealso { max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 5vw, 44px) clamp(28px, 5vw, 48px); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+#mode-public .seealso-t { color: var(--kt-muted); font-weight: 700; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; margin-right: 4px; }
+#mode-public .seealso a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; background: #fff; color: var(--kt-title); border: 2px solid var(--kt-line);
+  border-radius: var(--kt-r-btn); font-family: var(--kt-font-text); font-weight: 500; font-size: .95rem; text-decoration: none;
+  transition: background .2s ease-in, color .2s ease-in, border-color .2s ease-in, transform .2s ease-in;
+}
+#mode-public .seealso a:hover { border-color: var(--kt-brand-l); color: var(--kt-brand-d); background: var(--kt-brand-xl); transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  #mode-public .inst-card, #mode-public .inst-link i, #mode-public .seealso a { transition: none; }
+  #mode-public .inst-card:hover, #mode-public .inst-link:hover i, #mode-public .seealso a:hover { transform: none; }
+}

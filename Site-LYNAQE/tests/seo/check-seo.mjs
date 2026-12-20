@@ -16,6 +16,8 @@ const read = (f) => readFile(new URL('../../' + f, import.meta.url), 'utf8')
 const seoSrc = await read('assets/js/seo.js')
 const routes = [...seoSrc.matchAll(/'([a-z-]+)':\s*\{\s*path:\s*'([^']+)',\s*title:\s*'((?:[^'\\]|\\.)*)',\s*\n\s*desc:\s*'((?:[^'\\]|\\.)*)'/g)]
   .map((m) => ({ id: m[1], path: m[2], title: m[3], desc: m[4] }))
+/* Rubriques en ligne mais volontairement absentes du sitemap (contenu encore insuffisant) */
+const JOURNAL_EN_ATTENTE = ['/journal']
 const ids = ['accueil', 'palmares', 'lecon', 'journal', 'vie-scolaire', 'militaire', 'contacts']
 
 console.log('\n[1] Table des routes (seo.js)')
@@ -29,6 +31,7 @@ ok(routes.every((r) => r.path === '/' || /^\/[a-z0-9-]+$/.test(r.path)), 'adress
 
 console.log('\n[2] sitemap.xml')
 const sm = await read('sitemap.xml')
+const vjson0 = JSON.parse(await read('vercel.json'))
 ok(sm.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), 'déclaration XML UTF-8 en première ligne')
 ok(/<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/.test(sm) && sm.trimEnd().endsWith('</urlset>'), 'élément racine urlset avec l’espace de noms sitemaps.org')
 // Bien-formé : chaque balise ouverte est refermée dans l’ordre (le sitemap n’utilise que <urlset>, <url>, <loc>)
@@ -39,9 +42,11 @@ for (const t of sm.replace(/<\?xml[^>]*\?>/, '').matchAll(/<(\/?)([a-zA-Z]+)([^>
 ok(wellFormed && stack.length === 0, 'balises correctement imbriquées et fermées')
 ok(!/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(sm), 'aucune esperluette non échappée')
 const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-ok(locs.length === 7 && new Set(locs).size === 7, 'sept adresses distinctes', String(locs.length))
+const attendues = routes.filter((r) => !JOURNAL_EN_ATTENTE.includes(r.path))
+ok(locs.length === attendues.length && new Set(locs).size === locs.length, `${attendues.length} adresses distinctes (les 7 rubriques sauf celles en attente : ${JOURNAL_EN_ATTENTE.join(', ')})`, String(locs.length))
 ok(locs.every((l) => l.startsWith(ORIGIN + '/')), 'toutes les adresses sont sur https://www.lynaqekaffrine.com')
-ok(JSON.stringify([...locs].sort()) === JSON.stringify(routes.map((r) => ORIGIN + (r.path === '/' ? '/' : r.path)).sort()), 'les adresses du sitemap = les routes de seo.js')
+ok(JSON.stringify([...locs].sort()) === JSON.stringify(attendues.map((r) => ORIGIN + (r.path === '/' ? '/' : r.path)).sort()), 'les adresses du sitemap = les routes de seo.js (hors rubriques en attente)')
+ok(JOURNAL_EN_ATTENTE.every((p) => !sm.includes('<loc>' + ORIGIN + p + '</loc>') && routes.some((r) => r.path === p) && (vjson0.rewrites || []).some((w) => w.source === p)), 'rubrique en attente : absente du sitemap mais toujours routée (seo.js, vercel.json)')
 ok(!locs.some((l) => /#|\?|index\.html|admin|login|espace|dashboard|mon-|eleve|prof|asca|firebase/i.test(l)), 'aucune adresse privée, de connexion, avec « # » ou « ? »')
 ok(!/<lastmod>/.test(sm), 'aucune date de modification inventée')
 
@@ -102,6 +107,32 @@ const pub = [sm, rb, JSON.stringify(vj), JSON.stringify(ld), head].join('\n')
 ok(!/#\/espace|\/espace\/|admin|dashboard|serviceAccount|apiKey|AIza/i.test(sm + JSON.stringify(vj) + JSON.stringify(ld)), 'sitemap, vercel.json et JSON-LD ne mentionnent aucun espace privé ni clé')
 ok(!/Disallow:.*(espace|admin)/i.test(rb), 'robots.txt ne révèle pas les adresses des espaces privés')
 ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(JSON.stringify(ld)), 'aucune adresse e-mail dans les données structurées')
+
+console.log('\n[6b] Contenu éditorial, noms et liens internes')
+const body = html.slice(html.indexOf('<body'))
+const storeSrc = await read('assets/js/store.js'), orgSrc = await read('assets/js/data/organigrammes.js')
+const NOM = 'Lycée de la Nation Armée pour la Qualité et l’Équité'
+ok(!/Lycée Nation[ -]Arm/i.test(html + orgSrc + seoSrc) && !/Lycée Nation[ -]Arm/i.test(storeSrc), 'aucune ancienne graphie « Lycée Nation(-)Armée » dans index.html, seo.js, store.js, organigrammes.js')
+ok(/id="inst-t"/.test(html) && (html.match(/class="inst-card"/g) || []).length === 4 && html.includes(NOM + ' (LYNAQE) est un lycée à encadrement militaire situé à Kaffrine, Sénégal'), 'accueil : section de présentation avec 4 cartes et le nom officiel (LYNAQE), Kaffrine, Sénégal')
+ok(html.indexOf('id="inst-t"') > html.indexOf('id="slider"') && html.indexOf('id="inst-t"') < html.indexOf('La vie au LYNAQE'), 'la section de présentation est placée après le diaporama, avant « La vie au LYNAQE »')
+const instLinks = [...html.matchAll(/class="inst-link" href="([^"]+)" onclick="([^"]+)"/g)]
+ok(instLinks.length === 4 && instLinks.every((m) => m[1] === '/#organigrammes' || routes.some((r) => r.path === m[1] && m[2].includes(`showPage('${r.id}',null)`))), 'les 4 liens des cartes sont de vrais <a href> vers une rubrique réelle', JSON.stringify(instLinks.map((m) => m[1])))
+ok(!/lycée militaire/i.test(body) && !/lycée militaire/i.test(seoSrc), '« lycée militaire » absent des contenus visibles et des titres (« lycée à encadrement militaire » employé)')
+ok(!/Laboratoires? de pointe|Laboratoire moderne|équipements modernes/i.test(html + storeSrc), 'affirmations non vérifiées sur les laboratoires retirées (page et valeurs de secours)')
+ok(!/À définir/i.test(html) && /id="stats-grid"[^>]*display:none/.test(html) && (html.match(/class="scard" style="display:none"/g) || []).length === 3, 'chiffres clés : aucun « À définir » dans le HTML, cartes masquées par défaut')
+ok(/property="og:image:width" content="1371"/.test(head) && /property="og:image:height" content="768"/.test(head) && /property="og:image:type" content="image\/png"/.test(head), 'Open Graph : dimensions et type de l’image')
+ok(g.find((n) => n['@type'] === 'WebSite')?.name === 'LYNAQE' && school?.description && /Kaffrine/.test(school.description) && !('foundingDate' in school), 'schema.org : WebSite « LYNAQE », description sans date de fondation inventée')
+const h1s = Object.fromEntries(pageBlocks.map(([i, a]) => [i, (html.slice(a).match(/<h1[^>]*>([^<]*)<\/h1>/) || [])[1]]))
+ok(Object.entries(h1s).every(([i, t]) => i === 'accueil' || /LYNAQE/.test(t)), 'chaque H1 de rubrique contient le sigle LYNAQE', JSON.stringify(h1s))
+for (const [i, a] of pageBlocks.filter((p) => p[0] !== 'accueil')) {
+  const next = sorted.find((x) => x > a) ?? html.indexOf('id="footer"'), seg = html.slice(a, next)
+  const see = [...seg.matchAll(/<nav class="seealso"[^>]*>(.*?)<\/nav>/gs)]
+  const links = see.length ? [...see[0][1].matchAll(/<a href="([^"]+)" onclick="showPage\('([^']+)',null\);return false">/g)] : []
+  ok(see.length === 1 && links.length >= 3 && links.every((m) => routes.some((r) => r.path === m[1] && r.id === m[2]) && m[2] !== i), `rubrique « ${i} » : bloc « Voir aussi » avec ≥ 3 liens <a href> valides, sans lien vers elle-même`, JSON.stringify(links.map((m) => m[1])))
+}
+for (const i of ['palmares', 'journal', 'militaire', 'contacts']) { const a = html.indexOf(`id="page-${i}"`); ok(/class="pg-intro"[^>]*>[^<]*LYNAQE[^<]*Kaffrine/.test(html.slice(a, a + 6500)) || /class="pg-intro"[^>]*>[^<]*Kaffrine[^<]*LYNAQE/.test(html.slice(a, a + 6500)), `rubrique « ${i} » : introduction avec le nom (LYNAQE) et Kaffrine`) }
+const linksAll = [...new Set([...html.matchAll(/<a href="(\/[a-z-]*)"/g)].map((m) => m[1]))]
+ok(linksAll.every((l) => routes.some((r) => r.path === l)), 'tous les liens internes <a href="/…"> pointent vers une rubrique réelle', linksAll.join(','))
 
 console.log('\n[7] Déploiement — .vercelignore (fichiers réellement envoyés à Vercel)')
 const vi = (await read('.vercelignore')).split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'))

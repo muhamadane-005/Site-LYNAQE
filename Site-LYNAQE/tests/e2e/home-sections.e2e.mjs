@@ -231,7 +231,7 @@ for (const w of [320, 390, 768, 1024, 1360]) {
 /* ═════════════ E. Non-régression ═════════════ */
 console.log('\n[E] Autres sections et espaces privés')
 const n = await open(); await seed(n)
-ok(await n.evaluate(() => ['st-bac', 'st-elv', 'st-brs'].every((id) => document.getElementById(id) && document.getElementById(id).textContent.trim())) && await n.locator('.pgrid .pg, .partners-track').count() > 0, 'chiffres clés et partenaires toujours présents')
+ok(await n.evaluate(() => ['st-bac', 'st-brs'].every((id) => getComputedStyle(document.getElementById(id).closest('.scard')).display === 'none') && getComputedStyle(document.getElementById('st-elv').closest('.scard')).display !== 'none' && !/définir/i.test(document.getElementById('stats-grid').textContent)) && await n.locator('.pgrid .pg, .partners-track').count() > 0, 'chiffres clés : cartes sans valeur masquées, aucun « À définir », carte renseignée visible ; photos et partenaires toujours présents')
 ok(await n.locator('.partners-track').first().evaluate((e) => getComputedStyle(e).animationName === 'partners-scroll'), 'bandeau des partenaires inchangé (animation partners-scroll)')
 for (const id of ['palmares', 'lecon', 'journal', 'militaire', 'contacts']) { await n.evaluate((id) => showPage(id, document.querySelector(`#nav .ni[onclick*="'${id}'"]`)), id); await n.waitForTimeout(250); ok(await n.evaluate((id) => document.getElementById('page-' + id).classList.contains('active'), id) && await noOverflow(n), `page « ${id} » toujours accessible`) }
 await n.evaluate(() => setMode('eleve')); await n.waitForTimeout(300)

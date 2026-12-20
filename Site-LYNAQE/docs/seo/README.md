@@ -44,6 +44,16 @@ Le fichier `.vercelignore` (à la racine du site, c'est-à-dire du dossier dépl
 - Pour republier la présentation : retirer la ligne `/presentation/`.
 - `node tests/seo/check-seo.mjs` (section « Déploiement ») simule le filtre et échoue si un fichier interne devient servi ou si un fichier indispensable est exclu ; avec `--live`, il vérifie que les chemins internes renvoient 404 en production.
 
+## Contenu éditorial (phase 2)
+
+- **Nom officiel** dans les textes visibles : « Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) » ; localisation : « Kaffrine, Sénégal » uniquement (aucune adresse précise). « Lycée militaire » n'est **pas** utilisé dans les contenus visibles ni les titres : on écrit « lycée à encadrement militaire » (appellation à faire valider par la direction).
+- **Accueil** : section `#presentation` (texte statique, indexable) après le diaporama : mission, organisation pédagogique, encadrement militaire, valeurs et internat ; chaque carte renvoie à une rubrique par un vrai `<a href>`. Toutes les affirmations proviennent d'informations déjà publiées sur le site (message du Directeur des études, pied de page, organigramme).
+- **Chiffres clés** : une carte sans valeur réelle (champ vide ou « à définir », toute casse) est masquée ; tout le bloc disparaît si aucune carte n'a de valeur. Les valeurs restent saisies depuis l'administration (`config/stats`).
+- **Introductions** (`.pg-intro`) sur Palmarès, Journal, Militaire, Contacts ; **« Voir aussi »** (`.seealso`) en bas de chaque rubrique (3 liens `<a href>` vers d'autres rubriques).
+- **Journal** : la rubrique et son adresse restent en ligne, mais `/journal` est volontairement **absent de `sitemap.xml`** tant qu'aucun numéro ni actualité n'est publié. Pour le réinsérer : ajouter l'entrée dans `sitemap.xml` et vider `JOURNAL_EN_ATTENTE` dans `tests/seo/check-seo.mjs`.
+- **Données issues de Firestore (non modifiables depuis le code)** : le sous-titre de l'en-tête (`config/site.signification`) et les diapositives du diaporama (`config/site.slides`). Valeurs de secours alignées dans `store.js`, mais les valeurs de production se corrigent dans l'administration (Paramètres du site).
+- **Anciennes adresses Firebase** : voir `PROPOSITION_redirection-anciennes-adresses-firebase.md` (non appliquée).
+
 ## Ajouter une rubrique publique
 
 1. `index.html` : bloc `#page-<id>` avec **un** `<h1>` et entrée de menu.
