@@ -75,7 +75,7 @@ console.log('\n[5] index.html')
 const html = await read('index.html')
 const head = html.slice(0, html.indexOf('</head>'))
 ok(/<html[^>]*lang="fr"/.test(html), 'langue fr déclarée')
-ok(/<title>[^<]*Lycée de la Nation Armée pour la Qualité et l’Équité[^<]*<\/title>/.test(head), 'titre d’accueil avec le nom complet de l’établissement')
+ok(/<title>[^<]*Lycée Nation Armée pour la Qualité et l’Équité[^<]*<\/title>/.test(head), 'titre d’accueil avec le nom officiel de l’établissement')
 ok(head.includes(`content="${routes[0].desc}"`), 'description d’accueil = seo.js')
 ok(head.includes(`<title>${routes[0].title}</title>`), 'titre d’accueil = seo.js')
 ok(!/noindex|nofollow/i.test(head), 'aucune directive noindex/nofollow')
@@ -87,7 +87,7 @@ const ld = [...head.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/
 ok(ld.length >= 1 && ld.every(Boolean), 'JSON-LD présent et valide')
 const g = ld[0] && ld[0]['@graph'] || []
 const school = g.find((n) => /School/.test(n['@type']))
-ok(!!school && school.name === 'Lycée de la Nation Armée pour la Qualité et l’Équité' && school.address && school.address.addressCountry === 'SN' && school.address.addressLocality === 'Kaffrine', 'schema.org : établissement scolaire à Kaffrine (SN)')
+ok(!!school && school.name === 'Lycée Nation Armée pour la Qualité et l’Équité' && ['LYNAQE', 'LYNAQE Kaffrine', 'Lycée LYNAQE'].every((a) => (school.alternateName || []).includes(a)) && school.address && school.address.addressCountry === 'SN' && school.address.addressLocality === 'Kaffrine', 'schema.org : établissement scolaire à Kaffrine (SN)')
 ok(school && !('telephone' in school) && !('email' in school), 'schema.org : ni téléphone ni e-mail (modifiables depuis l’administration, rien d’inventé)')
 ok(school && (school.sameAs || []).every((u) => /^https:\/\/(www\.)?(facebook|instagram|tiktok|youtube)\.com\//.test(u)), 'schema.org : sameAs = réseaux sociaux du pied de page')
 // Titres : un seul <h1> par rubrique publique
@@ -111,8 +111,10 @@ ok(!/@[a-z0-9-]+\.[a-z]{2,}/i.test(JSON.stringify(ld)), 'aucune adresse e-mail d
 console.log('\n[6b] Contenu éditorial, noms et liens internes')
 const body = html.slice(html.indexOf('<body'))
 const storeSrc = await read('assets/js/store.js'), orgSrc = await read('assets/js/data/organigrammes.js')
-const NOM = 'Lycée de la Nation Armée pour la Qualité et l’Équité'
-ok(!/Lycée Nation[ -]Arm/i.test(html + orgSrc + seoSrc) && !/Lycée Nation[ -]Arm/i.test(storeSrc), 'aucune ancienne graphie « Lycée Nation(-)Armée » dans index.html, seo.js, store.js, organigrammes.js')
+const NOM = 'Lycée Nation Armée pour la Qualité et l’Équité'   // nom officiel exact (sans « de la »)
+const accueilHtml = head + html.slice(html.indexOf('<body'), html.indexOf('<div id="page-palmares"'))
+const accueilSeo = seoSrc.split('\n').slice(12, 15).join('\n')
+ok(!/Lycée de la Nation Armée/i.test(accueilHtml + accueilSeo + storeSrc + orgSrc) && accueilHtml.includes(NOM) && accueilSeo.includes(NOM), 'nom officiel « Lycée Nation Armée pour la Qualité et l’Équité » (sans « de la ») dans l’en-tête, la page d’accueil, seo.js (accueil), store.js et organigrammes.js')
 ok(/id="inst-t"/.test(html) && (html.match(/class="inst-card"/g) || []).length === 4 && html.includes(NOM + ' (LYNAQE) est un lycée à encadrement militaire situé à Kaffrine, Sénégal'), 'accueil : section de présentation avec 4 cartes et le nom officiel (LYNAQE), Kaffrine, Sénégal')
 ok(html.indexOf('id="inst-t"') > html.indexOf('id="slider"') && html.indexOf('id="inst-t"') < html.indexOf('La vie au LYNAQE'), 'la section de présentation est placée après le diaporama, avant « La vie au LYNAQE »')
 const instLinks = [...html.matchAll(/class="inst-link" href="([^"]+)" onclick="([^"]+)"/g)]

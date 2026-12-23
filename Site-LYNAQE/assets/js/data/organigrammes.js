@@ -27,7 +27,7 @@ var PHOTO_PLACEHOLDERS = [
    `n` : numéro d'ordre dans le document. */
 var ORG_ADMIN = {
   titre: 'Personnel administratif',
-  racine: { titre: 'Administration du LYNAQE', sous: 'Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE), Kaffrine, Sénégal' },
+  racine: { titre: 'Administration du LYNAQE', sous: 'Lycée Nation Armée pour la Qualité et l’Équité (LYNAQE), Kaffrine, Sénégal' },
   groupes: [
     { id: 'direction', titre: 'Direction et coordination', icone: 'fa-landmark' },
     { id: 'vie-scolaire', titre: 'Vie scolaire', icone: 'fa-user-shield' },

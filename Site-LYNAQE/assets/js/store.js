@@ -25,7 +25,7 @@ var DB = {
     // Valeurs de secours affichées avant le premier chargement Firestore (config/site).
     // Source de vérité réelle = Firestore ; modifiable depuis l'admin (panneau "Paramètres du site").
     nom: 'LYNAQE — Kaffrine',
-    signification: "Lycée de la Nation Armée pour la Qualité et l'Équité",
+    signification: "Lycée Nation Armée pour la Qualité et l'Équité",
     adresse: 'Km 15, Kaffrine, Sénégal',
     telephone: '78 923 08 78',
     email: 'lynaqekaffrine@gmail.com',

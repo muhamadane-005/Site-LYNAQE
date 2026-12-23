@@ -11,8 +11,8 @@
 
   /* Table des rubriques publiques. Les adresses correspondent EXACTEMENT à celles de sitemap.xml et de vercel.json. */
   var ROUTES = {
-    'accueil': { path: '/', title: 'LYNAQE Kaffrine — Lycée de la Nation Armée pour la Qualité et l’Équité',
-      desc: 'Site officiel du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine (Sénégal) : palmarès, leçons de vie, journal, vie scolaire, activités militaires.' },
+    'accueil': { path: '/', title: 'LYNAQE Kaffrine — Lycée Nation Armée pour la Qualité et l’Équité',
+      desc: 'Site officiel du Lycée Nation Armée pour la Qualité et l’Équité (LYNAQE) de Kaffrine, Sénégal : palmarès, vie scolaire et activités.' },
     'palmares': { path: '/palmares', title: 'Palmarès — élèves primés du LYNAQE de Kaffrine',
       desc: 'Le palmarès du LYNAQE, Lycée de la Nation Armée pour la Qualité et l’Équité de Kaffrine : les élèves primés lors des grands concours nationaux et internationaux.' },
     'lecon': { path: '/lecon-de-vie', title: 'Leçon de vie — LYNAQE Kaffrine',
