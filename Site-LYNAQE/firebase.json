@@ -23,6 +23,10 @@
       "**/*adminsdk*",
       "**/*.docx",
       "Nouveau dossier/**"
+    ],
+    "redirects": [
+      { "source": "/", "destination": "https://www.lynaqekaffrine.com/", "type": 301 },
+      { "regex": "^/([^_].*)$", "destination": "https://www.lynaqekaffrine.com/:1", "type": 301 }
     ]
   },
   "firestore": {

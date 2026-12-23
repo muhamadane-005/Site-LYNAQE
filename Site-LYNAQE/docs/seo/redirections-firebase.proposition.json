@@ -1,0 +1,9 @@
+{
+  "_avertissement": "PROPOSITION — ce fichier n'est lu par aucun outil Firebase. Pour l'appliquer (après autorisation explicite), recopier la clé hosting.redirects dans firebase.json, dans l'objet \"hosting\". Phase 1 : type 302 ; phase 2 : remplacer 302 par 301 dans les deux règles.",
+  "hosting": {
+    "redirects": [
+      { "source": "/", "destination": "https://www.lynaqekaffrine.com/", "type": 302 },
+      { "regex": "^/([^_].*)$", "destination": "https://www.lynaqekaffrine.com/:1", "type": 302 }
+    ]
+  }
+}

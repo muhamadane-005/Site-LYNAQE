@@ -52,7 +52,7 @@ Le fichier `.vercelignore` (à la racine du site, c'est-à-dire du dossier dépl
 - **Introductions** (`.pg-intro`) sur Palmarès, Journal, Militaire, Contacts ; **« Voir aussi »** (`.seealso`) en bas de chaque rubrique (3 liens `<a href>` vers d'autres rubriques).
 - **Journal** : la rubrique et son adresse restent en ligne, mais `/journal` est volontairement **absent de `sitemap.xml`** tant qu'aucun numéro ni actualité n'est publié. Pour le réinsérer : ajouter l'entrée dans `sitemap.xml` et vider `JOURNAL_EN_ATTENTE` dans `tests/seo/check-seo.mjs`.
 - **Données issues de Firestore (non modifiables depuis le code)** : le sous-titre de l'en-tête (`config/site.signification`) et les diapositives du diaporama (`config/site.slides`). Valeurs de secours alignées dans `store.js`, mais les valeurs de production se corrigent dans l'administration (Paramètres du site).
-- **Anciennes adresses Firebase** : voir `PROPOSITION_redirection-anciennes-adresses-firebase.md` (non appliquée).
+- **Anciennes adresses Firebase** : voir `PROPOSITION_redirection-anciennes-adresses-firebase.md` (audit v2 ; redirections 301 appliquées le 23/12/2026) ; tests : `tests/seo/test-redirects.mjs` (local) et `tests/seo/check-redirects.mjs` (lecture seule).
 
 ## Ajouter une rubrique publique
 

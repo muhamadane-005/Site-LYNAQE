@@ -1,41 +1,36 @@
-# Proposition — rediriger lynaqe-kaffrine.web.app et lynaqe-kaffrine.firebaseapp.com vers www.lynaqekaffrine.com
+# Redirection des anciennes adresses Firebase vers www.lynaqekaffrine.com — audit v2
 
-> **Statut : PROPOSITION. Rien n'est déployé ni appliqué.** `firebase.json` n'est pas modifié. Un déploiement Firebase Hosting ne sera lancé qu'avec l'accord explicite du responsable.
+> **Statut : APPLIQUÉ.** Redirections 302 déployées le 22/12/2026 (aperçu `redirect-test` puis live), validées (connexion, réinitialisation de mot de passe, 46/46 + 115/115), puis passées en **301** le 23/12/2026. Seule la clé `hosting.redirects` de `firebase.json` a été ajoutée ; Authentication, Firestore, Storage et DNS n'ont pas été modifiés. Le texte ci-dessous est l'audit préalable. Retour arrière : console Firebase → Hosting → Historique → Rollback. Conserver les redirections au moins 1 an.
+>
+> Audit v2 du 22/12/2026. Il remplace la version du 20/12/2026 et en corrige deux points : l'aperçu doit être lancé avec `--no-authorized-domains` (voir 3.4), et la phase 302 doit rester courte (voir 4).
 
-## 1. Situation constatée (20/12/2026)
+## 1. Situation constatée (requêtes GET en lecture seule, 22/12/2026)
 
-| Adresse | Réponse | Contenu |
-|---|---|---|
-| `https://www.lynaqekaffrine.com` | 200, serveur **Vercel** | version actuelle (canonique, sitemap, SEO) |
-| `https://lynaqe-kaffrine.web.app/` | 200 | **ancienne version** (titre `LYNAQE — Kaffrine`, sans canonique, sans `seo.js`, sans `/palmares` etc. : 404) |
-| `https://lynaqe-kaffrine.firebaseapp.com/` | 200 | idem (même site Firebase Hosting) |
-
-Conséquences pour Google : deux copies indexables d'un même site, sans canonique vers www, qui peuvent concurrencer le domaine officiel sur « LYNAQE » et diluer les liens. Les fichiers internes ne fuient pas sur ces adresses (`firebase.json` → `hosting.ignore` : docs, tests, règles… sont exclus ; vérifié : 404).
-
-## 2. Contrainte critique : le domaine d'authentification
-
-`assets/js/firebase.config.js` : `authDomain: "lynaqe-kaffrine.firebaseapp.com"`.
-
-- Les e-mails de **réinitialisation de mot de passe** (`sendPasswordResetEmail`, utilisé dans `auth/universal.js:213` et `auth/accounts.js:147,191`, **sans** `actionCodeSettings`) contiennent un lien par défaut du type `https://lynaqe-kaffrine.firebaseapp.com/__/auth/action?...`.
-- Ces pages `/__/auth/*` et `/__/firebase/*` sont fournies par Firebase Hosting (espace réservé). **Elles ne doivent jamais être redirigées**, sinon les liens de réinitialisation déjà envoyés ou à venir cessent de fonctionner.
-- La connexion e-mail + mot de passe (`signInWithEmailAndPassword`) ne passe pas par ces pages, mais ne doit pas pour autant être testée « à la fin » : voir plan de test.
-
-→ Toute redirection doit **exclure `/__/`**.
-
-## 3. Options étudiées
-
-| # | Option | Avantages | Inconvénients / risques |
+| Chemin | `lynaqe-kaffrine.web.app` | `lynaqe-kaffrine.firebaseapp.com` | `www.lynaqekaffrine.com` |
 |---|---|---|---|
-| **A** | Redirections 301 dans `firebase.json` (`hosting.redirects`) vers www, **avec exclusion de `/__/`** | Seule solution qui transfère proprement le référencement (301) ; conserve chemin et paramètres ; réversible (rollback de version) | Exige un déploiement Hosting ; 301 mis en cache par les navigateurs (retour arrière lent) ; le domaine `firebaseapp.com` reste servi pour `/__/` (normal et nécessaire) |
-| B | Rediriger seulement `web.app` et laisser `firebaseapp.com` | Évite tout risque sur l'authentification | **Impossible avec Firebase** : les règles ne distinguent pas le nom d'hôte, les deux adresses sont le même site |
-| C | Ne rien rediriger ; redéployer la version actuelle (canonique → www sur chaque page) | Aucun risque sur l'authentification ; Google suit la canonique | Signal plus faible qu'un 301 ; deux sites à maintenir ; contenu public servi deux fois |
-| D | Statu quo | Aucun | Doublon indexable permanent |
+| `/` | 200 (ancienne version du site, sans canonique) | identique | 200, Vercel (version actuelle) |
+| `/palmares`, `/lecon-de-vie`, `/robots.txt` | 404 | 404 | 200 |
+| `/vercel.json` | 404 | 404 | 404 |
+| `/__/firebase/init.json`, `/__/firebase/init.js` | 200 | 200 | — |
+| `/__/auth/handler`, `/iframe`, `/action`, `/links` | 200 | 200 | — |
 
-**Recommandation : option A**, déployée d'abord en aperçu, puis en 302 pendant quelques jours, puis en 301.
+Les deux anciennes adresses sont **un seul et même site Firebase Hosting**. Deux copies indexables concurrencent donc le domaine officiel. Les fichiers internes ne fuient pas (`hosting.ignore` : docs, tests, règles… renvoient 404).
 
-## 4. Patch proposé (à ne pas appliquer sans accord)
+Le contrôle est reproductible : `node tests/seo/check-redirects.mjs --mode=baseline` (34 contrôles réussis sur l'état actuel).
 
-Fichier **unique** modifié : `Site-LYNAQE/firebase.json`, dans l'objet `"hosting"` (ajout de la clé `redirects`, le reste inchangé) :
+## 2. Contrainte critique : l'authentification
+
+- `assets/js/firebase.config.js` : `authDomain: "lynaqe-kaffrine.firebaseapp.com"`.
+- `sendPasswordResetEmail` (`auth/universal.js:213`, `auth/accounts.js:147,191`) est appelé **sans `actionCodeSettings`**. Les e-mails de réinitialisation, déjà envoyés ou à venir, contiennent donc un lien `https://lynaqe-kaffrine.firebaseapp.com/__/auth/action?…`.
+- Les chemins `/__/auth/*` et `/__/firebase/*` sont servis par Firebase Hosting (espace réservé). **Ils ne doivent jamais être redirigés.**
+- La connexion e-mail + mot de passe (`signInWithEmailAndPassword`) n'utilise ni popup ni redirection, donc pas ces pages. Seule la réinitialisation de mot de passe en dépend.
+- Dans le dépôt, `web.app` et `firebaseapp.com` n'apparaissent que dans `firebase.config.js` et `CAHIER_DES_CHARGES.md` (informatif). Aucune autre dépendance du code.
+
+## 3. Solution proposée
+
+### 3.1 Modification (un seul fichier)
+
+`Site-LYNAQE/firebase.json`, dans l'objet `"hosting"` : ajout de la clé `redirects`, le reste est inchangé. Le contenu exact est dans [redirections-firebase.proposition.json](redirections-firebase.proposition.json) (fichier lu par aucun outil Firebase) :
 
 ```json
 "redirects": [
@@ -44,38 +39,94 @@ Fichier **unique** modifié : `Site-LYNAQE/firebase.json`, dans l'objet `"hostin
 ]
 ```
 
-- `^/([^_].*)$` : tout chemin **ne commençant pas par `_`** → exclut `/__/auth/…` et `/__/firebase/…` ; chemin et paramètres (`?x=1`) conservés. Aucune page du site ne commence par `_`.
-- Le fragment `#/espace/...` est conservé par les navigateurs lors d'une redirection : les anciens liens profonds ASCA continuent de fonctionner sur www.
-- Passer `"type"` de 302 à 301 une fois validé.
+- Règle 1 : la racine. Règle 2 : tout chemin **ne commençant pas par `_`**. Cela exclut `/__/auth/…` et `/__/firebase/…`, et conserve le chemin et la chaîne de requête.
+- Le fragment `#/espace/…` est conservé par les navigateurs : les anciens liens profonds ASCA arrivent sur www.
+- Phase 2 : remplacer `302` par `301` dans les deux règles.
+- Pas de règle par hôte : les règles Firebase ne distinguent pas `web.app` de `firebaseapp.com` (documenté : un seul site). Les deux adresses sont donc redirigées ensemble. Il n'existe pas de variante « seulement web.app ».
 
-### Ce qui a été vérifié (émulateur Hosting local, dossier jetable, aucun déploiement)
+### 3.2 Pourquoi `/__/` est protégé deux fois
 
-- La syntaxe `regex` + `:1` est acceptée et produit `301 https://www.lynaqekaffrine.com/palmares`, `/a/b?x=1` → `…/a/b?x=1`, `/assets/js/app.js` → idem.
-- Avec l'exclusion `[^_]`, `/__/firebase/init.json` reste servi (200) et `/__/auth/handler` n'est pas redirigé.
-- La forme `"source": "/:path*"` n'est **pas** reconnue (aucune redirection) : ne pas l'utiliser.
-- **Non confirmé par l'émulateur** : la redirection de la racine `/` (l'émulateur sert `index.html` avant les redirections ; en production Firebase évalue les redirections avant les fichiers statiques, mais cela doit être vérifié en aperçu). Si la racine n'était pas redirigée en production, on ajouterait une redirection pour `/index.html` ; le comportement réel est à constater à l'étape « aperçu » ci-dessous.
+1. D'après la documentation Hosting, les espaces réservés `/__/*` passent **avant** les redirections configurées. C'est une déduction de l'ordre de priorité publié, non une phrase explicite : elle sera confirmée en aperçu (étape 2).
+2. L'exclusion `[^_]` dans la regex protège même si l'ordre était différent. Dans l'émulateur local, une regex fourre-tout redirigeait bien `/__/…` : l'exclusion y est nécessaire.
 
-## 5. Plan de déploiement sécurisé (chaque étape demande un accord explicite)
+### 3.3 Ce qui n'est pas documenté et doit être vérifié en aperçu
 
-1. **Aperçu** : `firebase hosting:channel:deploy redirection-test --expires 2d` → URL temporaire `lynaqe-kaffrine--redirection-test-xxxx.web.app`. Le site live n'est pas touché. Vérifier : `/` et `/palmares` redirigent vers www ; `/__/auth/action` et `/__/firebase/init.json` répondent comme avant.
-2. **Mise en ligne en 302** : `firebase deploy --only hosting` (le 302 n'est pas mis en cache durablement). Vérifier les mêmes URL sur `web.app` et `firebaseapp.com`.
-3. **Test d'authentification** (réel, par le responsable) : demander une réinitialisation de mot de passe pour un compte de test, ouvrir le lien reçu (il pointe sur `firebaseapp.com/__/auth/action…`) et vérifier qu'il s'affiche ; connexion à chaque espace sur www.
-4. **Après quelques jours sans incident** : passer `type` à **301** et redéployer.
-5. **Retour arrière** : console Firebase → Hosting → Historique des versions → *Rollback* (immédiat côté serveur ; les navigateurs qui ont reçu un 301 le gardent en cache : d'où l'étape 302).
+- Le comportement de la règle « `/` » en production (l'émulateur sert `index.html` avant les redirections et ne peut pas le confirmer).
+- La conservation de la chaîne de requête (constatée dans l'émulateur, non garantie par la documentation).
+- Les pages `/__/auth/*` réelles (l'émulateur ne les fournit pas).
 
-## 6. Risques résumés
+Si la racine n'était pas redirigée, on ajouterait une règle pour `/index.html` (déjà couverte par la regex) ; la décision se prend sur le constat de l'aperçu, pas avant.
 
-| Risque | Gravité | Parade |
+### 3.4 Effet de bord à éviter : domaines autorisés d'Authentication
+
+D'après `firebase hosting:channel:deploy --help` (CLI 15.38.1 installé), le déploiement d'un canal d'aperçu **synchronise par défaut les domaines du canal avec les « domaines autorisés » de Firebase Authentication**. Cela modifierait la configuration Auth, ce qui est exclu. Il faut ajouter **`--no-authorized-domains`**.
+
+## 4. Conséquences SEO de 302 puis 301
+
+D'après la documentation Google Search Central sur les redirections :
+
+| Redirection | Effet sur Google |
+|---|---|
+| 301 / 308 (permanente) | La cible (www) est affichée dans les résultats ; les signaux sont transférés ; pas de perte de PageRank ; la migration prend « quelques semaines ou plus ». |
+| 302 / 307 (temporaire) | L'**ancienne adresse reste affichée** dans les résultats : la consolidation vers www est retardée. Aucune durée au-delà de laquelle Google la traiterait comme permanente n'est garantie. |
+
+Conséquences pratiques :
+
+- **Une phase 302 longue est contre-productive.** Elle prolonge justement le problème visé (les anciennes adresses restent indexées). Elle ne se justifie que pour valider l'authentification et pouvoir revenir en arrière sans cache navigateur.
+- Recommandation : validation complète en aperçu → **302 live de 24 à 72 h** avec un test réel de réinitialisation → 301. Passer directement en 301 après un aperçu réussi est défendable, car le retour arrière reste possible côté serveur.
+- Conserver les redirections 301 **au moins 1 an** (Google), idéalement indéfiniment. Googlebot suit jusqu'à 10 sauts ; ici il y en a un seul.
+- L'outil « Changement d'adresse » de la Search Console ne s'applique pas ici (`web.app` est un domaine partagé, non vérifiable). On peut ajouter les deux anciennes adresses comme propriétés « préfixe d'URL » pour suivre la désindexation, sans obligation.
+- `robots.txt` : il répond 404 sur les anciennes adresses ; il sera redirigé vers celui de www, qui autorise l'exploration. C'est souhaité : Google doit pouvoir crawler les redirections. Le comportement exact de Google sur un `robots.txt` redirigé n'est pas détaillé dans la documentation consultée ; l'effet attendu reste neutre.
+
+## 5. Risques et parades
+
+| Risque | Gravité | Parade / vérification |
 |---|---|---|
-| Liens de réinitialisation de mot de passe cassés | Élevée | Exclusion `/__/` + test réel à l'étape 3 |
-| 301 mis en cache en cas d'erreur | Moyenne | 302 d'abord |
-| Anciennes pages sans équivalent sur www | Faible | Le site est une application à page unique ; toutes les anciennes URL se terminent sur l'accueil ou une rubrique |
-| Boucle de redirection | Faible | www est servi par Vercel (en-tête `Server: Vercel` vérifié), pas par Firebase |
-| Redéploiement de tout le dossier (`public: "."`) | Faible | Seules les redirections répondent ; le contenu envoyé reste filtré par `hosting.ignore` |
-| Domaines autorisés Firebase Auth | À vérifier | Console Firebase → Authentication → Paramètres → Domaines autorisés : `www.lynaqekaffrine.com` et `lynaqekaffrine.com` doivent y figurer si un flux par fenêtre/redirection est un jour utilisé (non nécessaire aujourd'hui) |
+| Liens de réinitialisation de mot de passe cassés | Élevée | Exclusion `/__/` ; `check-redirects` sur l'aperçu ; **test réel** d'un e-mail de réinitialisation pendant la phase 302 |
+| 301 mise en cache par les navigateurs, donc retour arrière lent | Moyenne | Phase 302 d'abord ; retour arrière côté serveur immédiat |
+| Règle « `/` » ou requête non conforme en production | Moyenne | Constat sur l'aperçu avant toute mise en ligne |
+| L'aperçu modifie les domaines autorisés d'Auth | Moyenne | `--no-authorized-domains` ; contrôle visuel de la liste dans la console avant/après |
+| Redéploiement de tout le dossier (`public: "."`) | Faible | `hosting.ignore` filtre déjà les fichiers internes ; seules les redirections répondent pour les chemins publics |
+| Boucle de redirection | Faible | www est servi par Vercel (`Server: Vercel` vérifié) : pas de retour vers Firebase. Contrôlé par `check-redirects` (étape « un seul saut ») |
+| Anciens liens profonds | Faible | Le site est une application à page unique ; chemin et fragment sont conservés |
+| Retour arrière | — | **Console uniquement** : Hosting → Historique des versions → Rollback (aucune commande CLI de rollback ; `hosting:clone` n'en est pas un) |
 
-## 7. Fichiers concernés
+Non concerné : `www.lynaqekaffrine.com` (Vercel) n'est pas modifié ; aucun lien interne du site ne pointe vers les anciennes adresses.
 
-- À modifier : `Site-LYNAQE/firebase.json` (clé `hosting.redirects`).
-- Aucun autre fichier. Pas de DNS, pas de règles Firestore/Storage, pas de changement du code du site.
-- Commande de déploiement : `firebase deploy --only hosting` (jamais `--only firestore` ni `storage`).
+## 6. Plan de déploiement (chaque étape après accord explicite)
+
+0. **Aucune action Firebase** : tests locaux uniquement (voir 7). **Fait.**
+1. **Aperçu**, sans toucher au site live ni à Auth :
+   ```
+   firebase hosting:channel:deploy redirect-test --expires 2d --no-authorized-domains
+   ```
+   Appliquer d'abord les règles 302 à `firebase.json` (les canaux utilisent leur propre configuration). Puis :
+   ```
+   node tests/seo/check-redirects.mjs --mode=302 --host=https://<URL-du-canal>
+   ```
+2. **Mise en ligne en 302** (live) :
+   ```
+   firebase deploy --only hosting
+   node tests/seo/check-redirects.mjs --mode=302
+   ```
+   Jamais `--only firestore`, `--only storage` ni `--only auth`.
+3. **Test réel d'authentification** (par le responsable) : demander la réinitialisation du mot de passe d'un compte de test, ouvrir le lien reçu (`firebaseapp.com/__/auth/action…`) et finir le changement ; connexion à chaque espace sur www.
+4. **Passage en 301** après 24–72 h sans incident : remplacer `302` par `301`, puis `firebase deploy --only hosting` et `node tests/seo/check-redirects.mjs --mode=301`.
+5. **Suivi** (facultatif) : propriétés Search Console des anciennes adresses ; conserver les redirections ≥ 1 an.
+6. **Retour arrière** : console Firebase → Hosting → Historique → Rollback.
+
+## 7. Tests disponibles (aucun déploiement)
+
+| Commande | Rôle | Résultat actuel |
+|---|---|---|
+| `node tests/seo/test-redirects.mjs` | Émulateur Hosting local sur dossier jetable (hors dépôt) avec les règles de la proposition : redirections, query, `/__/` jamais redirigé | 17/17 réussis |
+| `node tests/seo/check-redirects.mjs --mode=baseline` | GET en lecture seule sur les deux anciennes adresses : état avant modification | 34/34 réussis |
+| `node tests/seo/check-redirects.mjs --mode=302\|301 [--host=…]` | Après aperçu ou mise en ligne : statut, `Location`, chemins `/__/` intacts, un seul saut vers www | Échoue volontairement avant déploiement (témoin négatif) |
+
+Limites : l'émulateur ne reproduit ni la règle « `/` » ni les pages `/__/auth/*` réelles ; ces deux points ne se confirment que sur l'aperçu, puis sur le live.
+
+## 8. Fichiers concernés
+
+- **À modifier après accord** : `Site-LYNAQE/firebase.json` (clé `hosting.redirects`). Aucun autre fichier de configuration.
+- Ajoutés, sans effet sur le déploiement : `docs/seo/redirections-firebase.proposition.json`, `tests/seo/test-redirects.mjs`, `tests/seo/check-redirects.mjs`. Ils sont exclus des déploiements (`.vercelignore`, `hosting.ignore`).
+- Inchangés : code du site, DNS, règles Firestore/Storage, configuration Authentication, Vercel.
