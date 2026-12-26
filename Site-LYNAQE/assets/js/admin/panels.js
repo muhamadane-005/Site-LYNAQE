@@ -5,7 +5,7 @@
 var JOURS        = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
 var MATS         = ['Mathématiques','SVT','Français','Histoire-Géo','Anglais','Physiques','Chimie','Géographie','Histoire','Education Civique','Citoyenneté et droite de l\homme','Philosophie','Espagnol','Arabe','Education Physique et Sportive','Autre'];
 var CONCOURS     = ["Concours général","Olympiade Francophonie de Mathématique","Olympiade International de l'IA","Miss Maths","Miss Science","Autre"];
-var DISTINCTIONS  = ["Premier Prix","Deuxième Prix","Troisième Prix","Première accessite","Deuxième accessite","Médaille d'or","Médaille d'argent","Médaille de bronze","Mention","Diplôme","Autre"];
+var DISTINCTIONS  = ["Premier Prix","Deuxième Prix","Troisième Prix","Premier accessit","Deuxième accessit","Médaille d'or","Médaille d'argent","Médaille de bronze","Mention","Diplôme","Autre"];
 var MATIERES_PALM = ["Mathématiques","SVT","Histoire","Français","Anglais","Physique","Géographie","Philosophie","Chimie","Education Civique et Citoyenneté","Education Physique et Sportive","Arabe","Espagnol","Informatique","Autre"];
 var NIVEAUX_PALM  = ["Niveau International","Niveau National","Niveau Régional","Niveau Local"];
 
