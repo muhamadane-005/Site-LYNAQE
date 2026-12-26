@@ -103,12 +103,11 @@ function buildPanel(id) {
           }).join('')
         : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucune diapositive — le slider sera vide.</div>') +
       '<div class="p-form" style="margin-top:12px">' +
-      '<div class="pf-fg"><label>Image (chemin, ex : assets/img/mon-image.jpg)</label><input id="f-sl-img" placeholder="assets/img/…"></div>' +
+      pfPhotoField('f-sl-img', 'Image de la diapositive', 'https://… ou assets/img/mon-image.jpg') +
       '<div class="pf-row"><div class="pf-fg"><label>Badge (petit texte du haut)</label><input id="f-sl-label" placeholder="Ex: Excellence Scientifique"></div>' +
       '<div class="pf-fg"><label>Icône Font Awesome (optionnel)</label><input id="f-sl-icon" placeholder="Ex: fas fa-flask" value="fas fa-star"></div></div>' +
       '<div class="pf-fg"><label>Titre</label><input id="f-sl-title" placeholder="Ex: Laboratoires de pointe"></div>' +
       '<div class="pf-fg"><label>Sous-titre</label><input id="f-sl-sub" placeholder="Ex: Des équipements modernes au service de la science"></div>' +
-      '<div class="p-alert pa-info" style="margin:8px 0"><i class="fas fa-circle-info"></i> L\'image doit déjà exister dans <code>assets/img/</code> du projet (pas d\'upload ici).</div>' +
       '<div class="btn-row"><button class="btn-p" onclick="addSlide()"><i class="fas fa-plus"></i> Ajouter la diapositive</button></div>' +
       '</div>' +
 
@@ -128,10 +127,10 @@ function buildPanel(id) {
         : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun partenaire — le bandeau sera masqué sur le site.</div>') +
       '<div class="p-form" style="margin-top:12px">' +
       '<div class="pf-row"><div class="pf-fg"><label>Nom du partenaire</label><input id="f-pt-name" placeholder="Ex: Ministère de l\'Éducation Nationale"></div>' +
-      '<div class="pf-fg"><label>Logo (chemin, ex : assets/img/mon-logo.png)</label><input id="f-pt-logo" placeholder="assets/img/…"></div></div>' +
+      pfPhotoField('f-pt-logo', 'Logo du partenaire', 'https://… ou assets/img/mon-logo.png') + '</div>' +
       '<div class="pf-row"><div class="pf-fg"><label>Lien (optionnel)</label><input id="f-pt-url" placeholder="https://…"></div>' +
       '<div class="pf-fg"><label>Description (optionnelle, usage interne)</label><input id="f-pt-desc" placeholder="Ex: Partenaire institutionnel"></div></div>' +
-      '<div class="p-alert pa-info" style="margin:8px 0"><i class="fas fa-circle-info"></i> Le logo est affiché de façon purement visuelle (non cliquable) dans le bandeau ; l\'image doit déjà exister dans <code>assets/img/</code>.</div>' +
+      '<div class="p-alert pa-info" style="margin:8px 0"><i class="fas fa-circle-info"></i> Le logo est affiché de façon purement visuelle (non cliquable) dans le bandeau.</div>' +
       '<div class="btn-row"><button class="btn-p" onclick="addPartner()"><i class="fas fa-plus"></i> Ajouter le partenaire</button></div>' +
       '</div>';
   }
@@ -249,7 +248,7 @@ function buildPanel(id) {
         /* Ligne 4 : Année + Photo */
         '<div class="pf-row">' +
           '<div class="pf-fg"><label>Année scolaire</label><input id="f-pannee" placeholder="Ex: 2025/2026"></div>' +
-          '<div class="pf-fg"><label>Photo de l\'élève (URL — optionnel)</label><input id="f-pimg" placeholder="https://…"></div>' +
+          pfPhotoField('f-pimg', 'Photo de l\'élève (optionnel)', 'https://… ou assets/img/…') +
         '</div>' +
 
         '<div class="p-alert pa-info" style="margin-top:8px">' +
@@ -284,7 +283,7 @@ function buildPanel(id) {
       '<div class="pf-row"><div class="pf-fg"><label>Numéro</label><input id="f-jnum" placeholder="Ex: 1"></div><div class="pf-fg"><label>Date de parution</label><input id="f-jdate" placeholder="Ex: Juin 2025"></div></div>' +
       '<div class="pf-fg"><label>Titre du numéro</label><input id="f-jtit" placeholder="Ex: L\'excellence au quotidien"></div>' +
       '<div class="pf-fg"><label>Description</label><textarea id="f-jdesc" placeholder="Sommaire, thème principal…"></textarea></div>' +
-      '<div class="pf-row"><div class="pf-fg"><label>Lien PDF (URL Drive, etc.)</label><input id="f-jpdf" placeholder="https://drive.google.com/…"></div><div class="pf-fg"><label>Image de couverture (URL)</label><input id="f-jimg" placeholder="https://… (optionnel)"></div></div>' +
+      '<div class="pf-row"><div class="pf-fg"><label>Lien PDF (URL Drive, etc.)</label><input id="f-jpdf" placeholder="https://drive.google.com/…"></div>' + pfPhotoField('f-jimg', 'Image de couverture (optionnel)', 'https://… ou assets/img/…') + '</div>' +
       '<div class="btn-row"><button class="btn-p" onclick="addJournalNumero()"><i class="fas fa-rocket"></i> Publier ce numéro</button></div></div>' +
       '<div class="p-sec">Actualités du journal</div><div class="p-form">' + actH +
       '<div class="pf-row" style="margin-top:12px"><div class="pf-fg"><label>Titre</label><input id="f-jatit" placeholder="Ex: Atelier d\'écriture"></div><div class="pf-fg"><label>Tag</label><input id="f-jatag" placeholder="Ex: Atelier, Reportage…"></div></div>' +

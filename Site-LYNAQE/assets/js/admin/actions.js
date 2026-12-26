@@ -31,16 +31,21 @@ async function saveSiteConfig() {
 
 /* ── Diapositives du slider d'accueil (config/site.slides) ── */
 async function addSlide() {
-  var img = gv('f-sl-img'), label = gv('f-sl-label'), icon = gv('f-sl-icon') || 'fas fa-star',
+  var label = gv('f-sl-label'), icon = gv('f-sl-icon') || 'fas fa-star',
       title = gv('f-sl-title'), sub = gv('f-sl-sub');
-  if (!img || !title) { toast2('❌ Image et titre obligatoires', 'var(--red)'); return; }
+  if (!pfHasPhoto('f-sl-img') || !title) { toast2('❌ Image et titre obligatoires', 'var(--red)'); return; }
+  if (PF.busy) return; PF.busy = true;
+  var ph = await pfPhotoResolve('f-sl-img', 'slide');   // adresse saisie OU fichier téléversé (Storage)
+  if (!ph.ok) { PF.busy = false; return; }
+  var img = ph.url;
 
   var slides = (DB.siteConfig.slides || []).slice();
   slides.push({ img: img, icon: icon, label: label, title: title, sub: sub });
 
   var data = Object.assign({}, DB.siteConfig, { slides: slides });
   delete data.nom; // "nom" n'est pas un champ Firestore (valeur de secours locale uniquement)
-  var ok = await fbSet('config', 'site', data); if (!ok) return;
+  var ok = await fbSet('config', 'site', data); PF.busy = false;
+  if (!ok) { pfDiscard(ph.path); return; }
 
   DB.siteConfig.slides = slides;
   renderSlider();
@@ -65,15 +70,20 @@ async function delSlide(i) {
 
 /* ── Partenaires (bandeau au-dessus du pied de page, config/site.partners) ── */
 async function addPartner() {
-  var name = gv('f-pt-name'), logo = gv('f-pt-logo'), url = gv('f-pt-url'), desc = gv('f-pt-desc');
-  if (!name || !logo) { toast2('❌ Nom et logo obligatoires', 'var(--red)'); return; }
+  var name = gv('f-pt-name'), url = gv('f-pt-url'), desc = gv('f-pt-desc');
+  if (!name || !pfHasPhoto('f-pt-logo')) { toast2('❌ Nom et logo obligatoires', 'var(--red)'); return; }
+  if (PF.busy) return; PF.busy = true;
+  var ph = await pfPhotoResolve('f-pt-logo', 'partenaire');   // adresse saisie OU fichier téléversé (Storage)
+  if (!ph.ok) { PF.busy = false; return; }
+  var logo = ph.url;
 
   var partners = (DB.siteConfig.partners || []).slice();
   partners.push({ name: name, logo: logo, url: url, description: desc, actif: true });
 
   var data = Object.assign({}, DB.siteConfig, { partners: partners });
   delete data.nom;
-  var ok = await fbSet('config', 'site', data); if (!ok) return;
+  var ok = await fbSet('config', 'site', data); PF.busy = false;
+  if (!ok) { pfDiscard(ph.path); return; }
 
   DB.siteConfig.partners = partners;
   renderPartners();
@@ -278,11 +288,15 @@ async function addPalmares() {
   var dist = gv('f-pdist');
   var niv  = gv('f-pniv');
   var ann  = gv('f-pannee');
-  var img  = gv('f-pimg');
 
   if (!nom) { toast2('❌ Le nom de l\'élève est obligatoire', 'var(--red)'); return; }
   if (!conc){ toast2('❌ Le concours est obligatoire',        'var(--red)'); return; }
   if (!dist){ toast2('❌ La distinction est obligatoire',     'var(--red)'); return; }
+
+  if (PF.busy) return; PF.busy = true;
+  var ph = await pfPhotoResolve('f-pimg', 'palmares');   // photo facultative : adresse saisie OU fichier téléversé (Storage)
+  if (!ph.ok) { PF.busy = false; return; }
+  var img = ph.url;
 
   var data = {
     nom:        nom,
@@ -296,8 +310,8 @@ async function addPalmares() {
     createdAt:  firebase.firestore.FieldValue.serverTimestamp()
   };
 
-  var id = await fbAdd('palmares', data);
-  if (!id) return;
+  var id = await fbAdd('palmares', data); PF.busy = false;
+  if (!id) { pfDiscard(ph.path); return; }
 
   data._id = id;
   DB.palmares.unshift(data);
@@ -371,10 +385,15 @@ async function exportPalmaresPDF() {
 /* ── Journal ── */
 
 async function addJournalNumero() {
-  var num = gv('f-jnum'), tit = gv('f-jtit'), dat = gv('f-jdate'), desc = gv('f-jdesc'), pdf = gv('f-jpdf'), img = gv('f-jimg');
+  var num = gv('f-jnum'), tit = gv('f-jtit'), dat = gv('f-jdate'), desc = gv('f-jdesc'), pdf = gv('f-jpdf');
   if (!tit) { toast2('❌ Titre obligatoire', 'var(--red)'); return; }
+  if (PF.busy) return; PF.busy = true;
+  var ph = await pfPhotoResolve('f-jimg', 'journal');   // couverture facultative : adresse saisie OU fichier téléversé (Storage)
+  if (!ph.ok) { PF.busy = false; return; }
+  var img = ph.url;
   var data = { numero: num, titre: tit, date: dat, desc, pdfUrl: pdf || null, img: img || null, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
-  var id = await fbAdd('journal-numeros', data); if (!id) return;
+  var id = await fbAdd('journal-numeros', data); PF.busy = false;
+  if (!id) { pfDiscard(ph.path); return; }
   data._id = id; DB.journal.numeros.unshift(data);
   renderJournal(); toast2('📰 Numéro publié !'); openPanel('journal-admin', null);
 }
