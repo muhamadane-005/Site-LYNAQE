@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Blason LYNAQE simplifié pour les petites tailles : écu bleu institutionnel, livre ouvert, élève bras levés, liseré orange. Sans inscription. -->
+  <defs>
+    <clipPath id="ecu"><path id="ecu-forme" d="M50 2.5 Q72 9.5 93 9.5 L93 50 Q93 77 50 97.5 Q7 77 7 50 L7 9.5 Q28 9.5 50 2.5 Z"/></clipPath>
+  </defs>
+  <path d="M50 2.5 Q72 9.5 93 9.5 L93 50 Q93 77 50 97.5 Q7 77 7 50 L7 9.5 Q28 9.5 50 2.5 Z" fill="#1c3a70"/>
+  <g clip-path="url(#ecu)">
+    <!-- liseré orange en bas de l'écu (rappel du ruban) -->
+    <path d="M0 74 Q50 88 100 74 L100 100 L0 100 Z" fill="#d5912e"/>
+  </g>
+  <!-- filet blanc intérieur -->
+  <path d="M50 2.5 Q72 9.5 93 9.5 L93 50 Q93 77 50 97.5 Q7 77 7 50 L7 9.5 Q28 9.5 50 2.5 Z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round" transform="translate(50 50) scale(.93) translate(-50 -50)"/>
+  <!-- élève : tête + bras levés -->
+  <circle cx="50" cy="22" r="5.6" fill="#fff"/>
+  <path d="M31 31 Q43 36 50 50 Q57 36 69 31" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- livre ouvert -->
+  <path d="M15.5 49 L47.5 58.5 L47.5 77 L15.5 67.5 Z" fill="#fff"/>
+  <path d="M84.5 49 L52.5 58.5 L52.5 77 L84.5 67.5 Z" fill="#fff"/>
+</svg>

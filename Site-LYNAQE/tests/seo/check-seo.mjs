@@ -159,13 +159,48 @@ const top = [...new Set(served.map((f) => f.split('/')[0]))].sort()
 const NEEDED = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'vercel.json', 'assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']
 ok(NEEDED.every((f) => !ignored(f)), 'index.html, 404.html, robots.txt, sitemap.xml, vercel.json et assets/ restent déployés', NEEDED.filter(ignored).join(','))
 ok(files.filter((f) => f.startsWith('assets/')).every((f) => !ignored(f)), 'aucun fichier de assets/ n’est exclu', files.filter((f) => f.startsWith('assets/') && ignored(f)).slice(0, 3).join(','))
-ok(JSON.stringify(top) === JSON.stringify(['404.html', 'assets', 'index.html', 'robots.txt', 'sitemap.xml', 'vercel.json']), 'seuls ces éléments sont servis à la racine : 404.html, assets, index.html, robots.txt, sitemap.xml, vercel.json', top.join(', '))
+ok(JSON.stringify(top) === JSON.stringify(['404.html', 'assets', 'favicon.ico', 'index.html', 'robots.txt', 'sitemap.xml', 'vercel.json']), 'seuls ces éléments sont servis à la racine : 404.html, assets, favicon.ico, index.html, robots.txt, sitemap.xml, vercel.json', top.join(', '))
 const INTERNES = ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'firestore.indexes.json', '.firebaserc', 'presentation/index.html', 'presentation/package.json', 'create-admin.cjs', 'serviceAccountKey.json.json', 'package.json', '.vercelignore']
 ok(INTERNES.filter((f) => files.includes(f)).every(ignored) && INTERNES.every((f) => ignored(f)), 'documentation, tests, scripts, règles/config Firebase, presentation/, clés et .vercelignore sont exclus', INTERNES.filter((f) => !ignored(f)).join(','))
 // Aucune ressource locale référencée par la page ne doit être exclue
 const refs = [...html.matchAll(/(?:src|href)="(?!https?:|#|\/\/|data:|mailto:|tel:)([^"?#]+)"/g)].map((m) => decodeURIComponent(m[1]).replace(/^\//, ''))
 ok(refs.length > 5 && refs.every((r) => !ignored(r)), `les ${refs.length} ressources locales de index.html ne sont pas exclues`, refs.filter(ignored).join(','))
 ok(!/^\/?vercel\.json|^\/?robots|^\/?sitemap|^\/?404|^\/?index\.html|^\/?assets/.test(vi.join('\n')), '.vercelignore ne mentionne pas les fichiers indispensables')
+
+console.log('\n[7b] Favicons (icône des résultats Google et des onglets)')
+// Google : image carrée, côté multiple de 48 px (au moins 48×48), adresse stable, explorable
+const ICONES = [['assets/icons/favicon-48.png', 48], ['assets/icons/favicon-96.png', 96], ['assets/icons/favicon-192.png', 192], ['assets/icons/apple-touch-icon.png', 180]]
+const lireBin = (f) => readFile(new URL('../../' + f, import.meta.url))
+const pngInfo = (b) => (b.length > 33 && b.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' && b.subarray(12, 16).toString() === 'IHDR') ? { w: b.readUInt32BE(16), h: b.readUInt32BE(20), couleur: b[25] } : null
+const bin = {}
+for (const [f, t] of ICONES) {
+  bin[f] = await lireBin(f).catch(() => null)
+  const i = bin[f] && pngInfo(bin[f])
+  ok(i && i.w === t && i.h === t, `${f} : PNG ${t}×${t} px`, i ? `${i.w}×${i.h}` : 'absent ou pas un PNG')
+  ok(bin[f] && bin[f].length > 300 && bin[f].length <= 30 * 1024, `${f} : poids raisonnable (≤ 30 Ko)`, bin[f] ? bin[f].length + ' octets' : 'absent')
+  if (f !== 'assets/icons/apple-touch-icon.png') ok(i && i.w % 48 === 0 && i.couleur === 6, `${f} : côté multiple de 48 et canal alpha (fond transparent)`, i ? `${i.w}, type couleur ${i.couleur}` : '')
+  else ok(i && i.couleur !== 6 && i.couleur !== 4, `${f} : fond opaque (iOS n’accepte pas la transparence)`, i ? `type couleur ${i.couleur}` : '')
+}
+const ico = await lireBin('favicon.ico').catch(() => null)
+let icoTailles = []
+if (ico && ico.length > 22 && ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1) {
+  for (let k = 0; k < ico.readUInt16LE(4); k++) {
+    const e = 6 + 16 * k, t = ico[e] || 256, off = ico.readUInt32LE(e + 12), len = ico.readUInt32LE(e + 8), inf = pngInfo(ico.subarray(off, off + len))
+    icoTailles.push(inf && inf.w === t && inf.h === t && off + len <= ico.length ? t : 'invalide')
+  }
+}
+ok(JSON.stringify(icoTailles) === JSON.stringify([16, 32, 48]), 'favicon.ico : format ICO valide, trois images 16, 32 et 48 px', JSON.stringify(icoTailles))
+ok(ico && ico.length <= 30 * 1024, 'favicon.ico : poids raisonnable (≤ 30 Ko)', ico ? ico.length + ' octets' : 'absent')
+const ANCIEN_LOGO = /cropped_circle_image/
+for (const [nom, src] of [['index.html', html], ['404.html', await read('404.html')]]) {
+  const tags = [...src.matchAll(/<link\s+rel="(icon|apple-touch-icon)"[^>]*>/g)].map((m) => m[0])
+  const href = (t) => (t.match(/href="([^"]+)"/) || [])[1]
+  ok(tags.length === 5 && tags.every((t) => /^\//.test(href(t)) && !/\s|%20|[()]/.test(href(t))), `${nom} : 5 balises d’icône, chemins absolus sans espace ni parenthèse`, tags.join(' | '))
+  ok(['/favicon.ico', '/assets/icons/favicon-48.png', '/assets/icons/favicon-96.png', '/assets/icons/favicon-192.png', '/assets/icons/apple-touch-icon.png'].every((h) => tags.some((t) => href(t) === h)), `${nom} : icônes ICO, 48, 96, 192 px et apple-touch-icon déclarées`, tags.map(href).join(','))
+  ok(tags.filter((t) => /rel="icon"/.test(t) && /type="image\/png"/.test(t)).every((t) => { const m = href(t).match(/favicon-(\d+)\.png/); return m && t.includes(`sizes="${m[1]}x${m[1]}"`) }), `${nom} : attribut sizes cohérent avec chaque PNG`)
+  ok(!ANCIEN_LOGO.test(tags.join('')), `${nom} : le logo de l’en-tête n’est plus utilisé comme favicon`)
+}
+ok(!/^\s*Disallow:\s*\/(favicon\.ico|assets)/mi.test(rb) && /^\s*Allow:\s*\/\s*$/m.test(rb), 'robots.txt n’interdit ni /favicon.ico ni /assets/ (icônes explorables)')
 
 if (LIVE) {
   console.log('\n[8] Production — ' + ORIGIN)
@@ -190,6 +225,19 @@ if (LIVE) {
   ok(nf.status === 404, 'une adresse inconnue renvoie toujours 404 (pas de règle fourre-tout)', String(nf.status))
   for (const f of ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'presentation/index.html', 'package.json', '.vercelignore']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 404, '/' + f + ' : non servi (404)', String(a.status)) }
   for (const f of ['assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 200, '/' + f + ' : 200', String(a.status)) }
+  // Favicons publiés : mêmes octets que les fichiers du dépôt, types image, y compris pour les robots Google
+  const UA_GOOGLE = { 'user-agent': 'Googlebot-Image/1.0' }
+  for (const f of ['favicon.ico', ...ICONES.map(([n]) => n)]) {
+    const local = f === 'favicon.ico' ? ico : bin[f]
+    const a = await get(ORIGIN + '/' + f, { headers: UA_GOOGLE }); const octets = Buffer.from(await a.arrayBuffer())
+    const type = a.headers.get('content-type') || ''
+    ok(a.status === 200 && (f.endsWith('.ico') ? /image\/(x-icon|vnd\.microsoft\.icon)/.test(type) : /image\/png/.test(type)), `/${f} : 200 et type image (Googlebot-Image)`, `${a.status} ${type}`)
+    ok(local && octets.equals(local), `/${f} publié = fichier du dépôt`, `${octets.length} octets publiés`)
+  }
+  const pageEnLigne = await (await get(ORIGIN + '/')).text()
+  ok(/<link rel="icon" href="\/favicon\.ico"/.test(pageEnLigne) && /rel="apple-touch-icon" sizes="180x180" href="\/assets\/icons\/apple-touch-icon\.png"/.test(pageEnLigne), 'la page d’accueil publiée déclare les nouvelles icônes')
+  const apFav = await get('https://lynaqekaffrine.com/favicon.ico')
+  ok([301, 307, 308].includes(apFav.status) && (apFav.headers.get('location') || '') === ORIGIN + '/favicon.ico', 'apex /favicon.ico → www/favicon.ico', `${apFav.status} ${apFav.headers.get('location')}`)
 }
 
 console.log(`\n${fail ? '✖' : '✔'} ${pass} réussis, ${fail} échoués`)
