@@ -76,6 +76,9 @@
   }
   </script>
 
+  <!-- Thème du site public (clair par défaut) : applique le choix mémorisé avant le premier affichage, sans flash. Voir assets/js/theme.js -->
+  <script>try{if(localStorage.getItem('lynaqe-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
+
   <!-- Polices -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -103,6 +106,7 @@
   <link rel="stylesheet" href="assets/css/asca-modules.css">
   <link rel="stylesheet" href="assets/css/priv-nav.css">
   <link rel="stylesheet" href="assets/css/vs.css">
+  <link rel="stylesheet" href="assets/css/public-dark.css">
 
   <!-- Firebase SDK (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -189,6 +193,11 @@
         <button class="ms-item" id="btn-asca"  type="button" onclick="setMode('asca')"><i class="fas fa-award"></i> ASCA</button>
       </div>
     </div>
+    <!-- Thème clair / sombre du site public (assets/js/theme.js ; masqué dans les espaces privés) -->
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer au thème sombre" title="Thème sombre">
+      <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
+      <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+    </button>
   </div>
 </div>
 
@@ -901,6 +910,7 @@
 
 <!-- ═══════ SCRIPTS ═══════ -->
 <!-- Firebase + config -->
+<script src="assets/js/theme.js"></script>
 <script src="assets/js/firebase.config.js"></script>
 
 <!-- Données et utilitaires (ordre important) -->

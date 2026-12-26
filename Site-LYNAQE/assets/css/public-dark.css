@@ -1,0 +1,209 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   THÈME SOMBRE DU SITE PUBLIC + BOUTON DE BASCULE (soleil / lune)
+
+   PORTÉE : uniquement le site public (`#mode-public` et la barre supérieure tant que le mode public est affiché). Le thème
+   clair reste l'apparence par défaut (public-theme.css n'est pas modifié) ; le thème sombre n'existe que si <html> porte
+   `data-theme="dark"` (posé par le script de <head> de index.html d'après localStorage, puis par assets/js/theme.js).
+   Les espaces privés (Élève, Administration, Professeur, ASCA) ne sont ciblés par AUCUNE règle de ce fichier : leurs
+   couleurs sombres d'origine (variables.css) ne changent pas.
+
+   MÉTHODE : public-theme.css inverse les « jetons » (surfaces, gris, accents) dans `#mode-public` pour obtenir le thème clair.
+   On les ramène ici aux valeurs sombres de variables.css (palette marine #070f1e · #0d1a2e · #122236, bleus, doré), puis on
+   corrige les quelques règles qui écrivent un blanc « en dur ».
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ═════════════════ 1. Bouton de bascule (dans le sélecteur de mode, à côté de « Espace ») ═════════════════ */
+.theme-toggle {
+  position: relative; flex: 0 0 auto; display: inline-grid; place-items: center; padding: 0; cursor: pointer;
+  width: clamp(34px, 5vw, 38px); height: clamp(34px, 5vw, 38px); border-radius: 50%; border: 0;
+  color: var(--brown-350); background: transparent; -webkit-tap-highlight-color: transparent;
+  transition: background-color .25s var(--ease-smooth), color .25s var(--ease-smooth), transform .25s var(--ease-smooth);
+}
+.theme-toggle:hover { background: rgba(59,130,246,.14); color: var(--brown-300); }
+.theme-toggle:active { transform: scale(.92); }
+.theme-toggle svg {
+  grid-area: 1 / 1; width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .5s var(--ease-spring), opacity .3s var(--ease-smooth);
+}
+/* Thème clair : la lune est affichée (c'est le thème vers lequel on bascule) ; thème sombre : le soleil */
+.theme-toggle .ic-sun  { opacity: 0; transform: rotate(-90deg) scale(.4); }
+.theme-toggle .ic-moon { opacity: 1; transform: none; }
+html[data-theme="dark"] .theme-toggle .ic-sun  { opacity: 1; transform: none; }
+html[data-theme="dark"] .theme-toggle .ic-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+/* Le bouton ne concerne que le site public : masqué dans les espaces privés (leur thème ne change pas) */
+body:has(> #mode-public[style*="none"]) #topbar .theme-toggle { display: none; }
+@media (max-width: 820px) { .theme-toggle { width: 44px; height: 44px; } }
+/* Petits écrans : le bouton prend de la place dans la barre. Pour que le titre du site reste lisible, les pictogrammes décoratifs des deux
+   boutons de mode (globe, porte) sont masqués tant que le site public est affiché ; leurs textes, leur menu et leur comportement sont inchangés. */
+@media (max-width: 480px) {
+  body:has(> #mode-public:not([style*="none"])) #topbar :is(#btn-public, #btn-espace) > i:first-child { display: none; }
+}
+@media (max-width: 360px) {
+  .theme-toggle { width: 36px; }
+  body:has(> #mode-public:not([style*="none"])) #topbar .mode-switch { gap: 2px; }
+}
+
+/* Fondu de couleurs pendant la bascule (classe posée ~0,5 s par theme.js) */
+html.theme-switching body,
+html.theme-switching #topbar, html.theme-switching #topbar *,
+html.theme-switching #mode-public, html.theme-switching #mode-public *,
+html.theme-switching #mode-public *::before, html.theme-switching #mode-public *::after {
+  transition: background-color .42s ease, color .42s ease, border-color .42s ease, box-shadow .42s ease, fill .42s ease, stroke .42s ease, outline-color .42s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle, .theme-toggle svg { transition: none !important; }
+  html.theme-switching body, html.theme-switching #topbar, html.theme-switching #topbar *,
+  html.theme-switching #mode-public, html.theme-switching #mode-public *,
+  html.theme-switching #mode-public *::before, html.theme-switching #mode-public *::after { transition: none !important; }
+}
+
+/* ═════════════════ 2. Jetons sombres (remplacent les jetons clairs de public-theme.css §1) ═════════════════ */
+html[data-theme="dark"] #mode-public {
+  color-scheme: dark;                                 /* barres de défilement, listes déroulantes et champs natifs sombres */
+
+  --kt-bg: #070f1e;           --kt-bg-soft: #0a1628;
+  --kt-title: #f1f5f9;        --kt-text: #cbd5e1;       --kt-muted: #94a3b8;       --kt-line: #1e3050;
+  --kt-brand-d: #93c5fd;      --kt-brand-xl: rgba(59,130,246,.16);
+  --kt-gold-xl: rgba(212,160,23,.15);
+  --kt-shadow: 0 1px 20px 0 rgba(0,0,0,.38);          --kt-shadow-h: 0 10px 34px 0 rgba(0,0,0,.55);
+
+  /* surfaces et neutres : valeurs d'origine de variables.css (échelle non inversée) */
+  --surface-0: #070f1e; --surface-1: #0d1a2e; --surface-2: #122236; --surface-3: #1a3050;
+  --border-subtle: #1e3050; --border-dim: rgba(94,130,182,.18); --border-glow: rgba(59,130,246,.30);
+  --gray-50: #f8fafc; --gray-100: #f1f5f9; --gray-200: #e2e8f0; --gray-300: #cbd5e1;
+  --gray-400: #94a3b8; --gray-500: #94a3b8; --gray-600: #a8b6c9;
+
+  /* accents clairs : lisibles sur fond sombre (comme dans les espaces privés) */
+  --blue-300: #60a5fa; --blue-200: #93c5fd;
+  --brown-300: #f0c96a; --brown-200: #f7dfa0;
+  --brown-glow: rgba(201,132,26,.20); --brown-dim: rgba(201,132,26,.12);
+
+  --grad-card:  linear-gradient(145deg, #0d1a2e 0%, #070f1e 100%);
+  --grad-glass: linear-gradient(135deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.02) 100%);
+  --shadow-xs: 0 1px 3px rgba(3,11,24,.40);
+  --shadow-sm: 0 2px 8px rgba(3,11,24,.50);
+  --shadow-md: var(--kt-shadow);
+  --shadow-lg: 0 8px 40px rgba(3,11,24,.60), 0 2px 8px rgba(0,0,0,.35);
+  --shadow-xl: var(--kt-shadow-h);
+
+  /* alias hérités recalculés (public-theme.css les fixe à des blancs) */
+  --navy-card: #0d1a2e; --bg-body: #070f1e; --bg-card: #0d1a2e; --bg-card2: #122236; --white: #f8fafc;
+
+  background: var(--kt-bg);
+  color: var(--kt-text);
+}
+html[data-theme="dark"] body:has(> #mode-public:not([style*="none"])) { background: #070f1e; color: var(--kt-text); }
+html[data-theme="dark"] body:has(> #mode-public:not([style*="none"])) ::selection { background: rgba(96,165,250,.45); color: #fff; }
+html[data-theme="dark"] body:has(> #mode-public:not([style*="none"])) ::-webkit-scrollbar-track { background: #0a1628; }
+html[data-theme="dark"] #mode-public ::placeholder { color: #8796ae; opacity: 1; }
+
+/* Focus clavier : contour clair visible sur fond sombre */
+html[data-theme="dark"] #mode-public :is(a, button, [tabindex], input, select, textarea, .ni, .fbtn, .mdash-tile):focus-visible,
+html[data-theme="dark"] body:has(> #mode-public:not([style*="none"])) #topbar :is(button, a, .logo-wrap):focus-visible {
+  outline-color: #93c5fd; box-shadow: 0 0 0 5px rgba(7,15,30,.9);
+}
+
+/* ═════════════════ 3. Navigation (menu déroulant du mobile), boutons et cartes ═════════════════ */
+@media (max-width: 820px) {
+  html[data-theme="dark"] #mode-public #nav .nav-menu { background: #0d1a2e; box-shadow: 0 20px 50px rgba(0,0,0,.6); border-right: 1px solid var(--kt-line); }
+  html[data-theme="dark"] #mode-public #nav .nav-menu .ni { color: var(--kt-title); }
+  html[data-theme="dark"] #mode-public #nav .nav-menu .ni i { color: #93c5fd; }
+  html[data-theme="dark"] #mode-public #nav .nav-menu .ni:hover { background: #122236; }
+  html[data-theme="dark"] #mode-public #nav .nav-menu .ni.active { color: #fff; border-color: rgba(212,160,23,.5); }
+  html[data-theme="dark"] #mode-public #nav .nav-menu .ni.active i { color: var(--kt-ink); }
+  html[data-theme="dark"] #mode-public .nav-backdrop { background: rgba(0,0,0,.62); }
+}
+html[data-theme="dark"] #mode-public :is(.fbtn, .mp-btn) { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public :is(.fbtn, .mp-btn):hover { color: #dbeafe; }
+html[data-theme="dark"] #mode-public .fbtn.active { background: var(--kt-gold); color: var(--kt-ink); }
+html[data-theme="dark"] #mode-public :is(.lcard, .palm-card, .jcard, .jactu-feed, .actu-feed, .mil-card, .mcard2, .prjcard, .cbox, .cform, .faq-item, .card-authority, .card-medium, .card-chef, .card-vacant, .mdash-side, .mdash-main, .mp-card) {
+  background: var(--surface-1);
+}
+html[data-theme="dark"] #mode-public .mil-stat { background: var(--kt-brand); }
+html[data-theme="dark"] #mode-public .mil-stat:nth-child(2) { background: var(--brown-600); }
+html[data-theme="dark"] #mode-public .mil-stat:nth-child(3) { background: var(--blue-600); }
+html[data-theme="dark"] #mode-public :is(.bsubmit, .bi-submit, .jbtn, .pdfbtn):hover { color: #fff; }
+html[data-theme="dark"] #mode-public .empty { border-color: #2a4068; }
+
+/* Textes qui utilisaient des teintes foncées prévues pour un fond blanc */
+html[data-theme="dark"] #mode-public .lcard-video-label { color: var(--brown-350); }
+html[data-theme="dark"] #mode-public .lcard-video-link { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .fchev { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .clabel { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .mdash-eyebrow { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .mdash-go { color: #7f8ea6; }
+html[data-theme="dark"] #mode-public .jcard-cover-placeholder i { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .mdash-crumb > i:first-child { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .cval[style*="var(--red)"] { color: #fca5a5 !important; }
+
+/* Palmarès : pastilles de distinction */
+html[data-theme="dark"] #mode-public .palm-badge { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .palm-badge.or  { border-color: var(--kt-gold); color: #f0c96a; background: rgba(212,160,23,.14); }
+html[data-theme="dark"] #mode-public .palm-badge.arg { border-color: #64748b; color: #cbd5e1; background: rgba(148,163,184,.12); }
+html[data-theme="dark"] #mode-public .palm-badge.bro { border-color: #d8925a; color: #f0b48a; background: rgba(216,146,90,.14); }
+html[data-theme="dark"] #mode-public .palm-badge.hon { border-color: var(--kt-brand-l); color: #93c5fd; background: rgba(59,130,246,.14); }
+
+/* Formulaires et messages d'erreur */
+html[data-theme="dark"] #mode-public :is(.fg input, .fg select, .fg textarea) { background: #0a1628; border-color: #2a4068; color: var(--kt-text); }
+html[data-theme="dark"] #mode-public :is(.fg input, .fg select, .fg textarea):focus { border-color: var(--kt-brand-l); box-shadow: 0 0 0 4px rgba(59,130,246,.3); }
+html[data-theme="dark"] #mode-public .al-err { background: rgba(239,68,68,.12); color: #fca5a5; border-color: rgba(239,68,68,.35); }
+html[data-theme="dark"] #mode-public .map-container { border-color: #0d1a2e; outline-color: var(--kt-line); }
+
+/* Militaire */
+html[data-theme="dark"] #page-militaire { --mil-card: #0d1a2e; --mil-line: rgba(96,165,250,.5); }
+html[data-theme="dark"] #mode-public .hero-emblem { border-color: #0d1a2e; box-shadow: 0 0 0 3px var(--kt-brand-l), 0 10px 26px rgba(0,0,0,.5); }
+
+/* ═════════════════ 4. Accueil : présentation, messages de la direction, équipes ═════════════════ */
+html[data-theme="dark"] #mode-public .inst-card { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .inst-link { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .inst-link:hover { color: #dbeafe; }
+html[data-theme="dark"] #mode-public .inst-card:nth-child(even) .inst-ic { color: var(--brown-300); }
+html[data-theme="dark"] #mode-public .dirx-card, html[data-theme="dark"] #mode-public .dirx-msg { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .dirx-level { --dx: #1d3f87; }
+html[data-theme="dark"] #mode-public .dirx-level.is-dir { --dx: var(--blue-500); --dx-soft: rgba(59,130,246,.14); }
+html[data-theme="dark"] #mode-public :is(.dirx-eyebrow, .dirx-msg-h) { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .dirx-msg::before { border-color: var(--surface-1); }
+html[data-theme="dark"] #mode-public .team-btn { background: var(--surface-1); color: #93c5fd; }
+html[data-theme="dark"] #mode-public .team-btn:hover { color: var(--kt-ink); }
+html[data-theme="dark"] #mode-public .team-card article { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .team.is-ped { --tm-ink: var(--brown-300); }
+html[data-theme="dark"] #mode-public .team-viewport:focus-visible { outline-color: #93c5fd; }
+html[data-theme="dark"] #mode-public .seealso a { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .seealso a:hover { background: var(--kt-brand-xl); color: #dbeafe; }
+
+/* ═════════════════ 5. Leçon de vie et Militaire (organigramme) ═════════════════ */
+html[data-theme="dark"] #mode-public .lvc { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .lvc-yt { background: transparent; color: #93c5fd; border-color: var(--kt-brand-l); }
+html[data-theme="dark"] #mode-public .lvc-yt:hover { background: var(--kt-brand-xl); }
+html[data-theme="dark"] #mode-public .lvc-meta i { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .lvc-who b { color: var(--kt-title); }
+html[data-theme="dark"] #mode-public .lvc-exp:hover { background: var(--blue-400); border-color: var(--blue-400); }
+html[data-theme="dark"] #mode-public .oc-card { background: var(--surface-1); border-color: var(--kt-line); }
+html[data-theme="dark"] #mode-public .oc-l1, html[data-theme="dark"] #mode-public .oc-l2 { border-color: transparent; }
+html[data-theme="dark"] #mode-public .oc-l1 { background: linear-gradient(160deg, var(--kt-navy-m), #050d1a); border-color: rgba(212,160,23,.35); }
+html[data-theme="dark"] #mode-public .oc-l2 { background: linear-gradient(160deg, var(--kt-brand), var(--blue-700)); }
+html[data-theme="dark"] #mode-public .oc-l3 { --ac: #60a5fa; --ac-soft: rgba(96,165,250,.16); }
+html[data-theme="dark"] #mode-public .oc-l4 { --ac: var(--brown-350); --ac-soft: rgba(232,184,74,.15); }
+html[data-theme="dark"] #mode-public .oc-l5 { --ac: #93c5fd; --ac-soft: rgba(147,197,253,.14); background: #0f2038; }
+html[data-theme="dark"] #mode-public .oc-grade { color: var(--brown-350); }
+html[data-theme="dark"] #mode-public .oc-av { border-color: var(--surface-1); }
+html[data-theme="dark"] #mode-public .oc-card.is-selected { box-shadow: 0 0 0 5px var(--ac-soft), var(--kt-shadow-h); }
+html[data-theme="dark"] #mode-public .oc-l1.is-selected, html[data-theme="dark"] #mode-public .oc-l2.is-selected { box-shadow: 0 0 0 4px #070f1e, 0 0 0 8px var(--ac), var(--kt-shadow-h); }
+html[data-theme="dark"] #mode-public .mdash-tile.active .mdash-t { color: #f8fafc; }
+
+/* ═════════════════ 6. Vie scolaire (page publique GOSCO / ASCO) ═════════════════ */
+html[data-theme="dark"] #mode-public :is(.vsp-org, .vsp-card) { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .vsp-filter button { background: var(--surface-1); }
+html[data-theme="dark"] #mode-public .vsp-filter button.on { background: var(--kt-brand); }
+html[data-theme="dark"] #mode-public .vsp-ico { color: var(--brown-300); }
+html[data-theme="dark"] #mode-public .vsp-asco .vsp-ico, html[data-theme="dark"] #mode-public .vsp-info i { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .vsp-h i { color: var(--brown-350); }
+html[data-theme="dark"] #vs-public .vs-org-gosco { color: var(--brown-300); border-color: rgba(212,160,23,.4); }
+html[data-theme="dark"] #vs-public .vs-org-asco { color: #93c5fd; border-color: rgba(96,165,250,.4); }
+html[data-theme="dark"] #vs-public .vs-b-gray { background: rgba(148,163,184,.14); color: #cbd5e1; border-color: rgba(148,163,184,.4); }
+html[data-theme="dark"] #vs-public .vs-b-blue { background: rgba(59,130,246,.16); color: #93c5fd; border-color: rgba(96,165,250,.4); }
+html[data-theme="dark"] #vs-public .vs-b-green { background: rgba(34,197,94,.14); color: #86efac; border-color: rgba(34,197,94,.4); }
+
+/* ═════════════════ 7. Pied de page et partenaires ═════════════════ */
+html[data-theme="dark"] #mode-public #footer { background: #050d1a; border-top: 1px solid var(--kt-line); }
+html[data-theme="dark"] #mode-public .partner-logo { background: #e8edf5; }
