@@ -96,10 +96,24 @@ function cptPanel(id) {
     '<p class="uauth-note">À remettre à chaque personne, <strong>une seule fois</strong> : ce mot de passe n’est plus affiché après avoir masqué ce cadre (il n’est conservé nulle part). Chacun peut le remplacer dans « Paramètres de sécurité » ou via « Mot de passe oublié ».</p>' +
     '<div class="btn-row"><button class="btn-s" onclick="cptDownload()"><i class="fas fa-download"></i> Télécharger (CSV)</button> <button class="btn-s" onclick="window.print()"><i class="fas fa-print"></i> Imprimer</button> <button class="btn-s" onclick="CPT.result=null;cptRefresh()">Masquer</button></div>' : '<div class="btn-row"><button class="btn-s" onclick="CPT.result=null;cptRefresh()">Masquer</button></div>') + '</div>' : '';
 
+  // Panneau « Élèves » du Super Administrateur : la liste (recherche + tableau) est masquée par défaut pour laisser le formulaire de création immédiatement accessible.
+  var fold = id === 'eleves-manage' && canAcc;
+  var list = '<div class="cpt-tools"><input type="search" placeholder="Rechercher (nom, e-mail…)" value="' + escHtml(CPT.q || '') + '" oninput="cptSearch(this)"></div>' + table;
+  if (fold) list = '<div id="cpt-list"' + (CPT.showList ? '' : ' hidden') + '>' + list + '</div>';
   return '<div class="p-title">' + escHtml(cfg.title) + '</div><div class="p-sub">' + CPT.list.length + ' compte(s) — connexion par adresse e-mail' + (canAcc ? '' : ' (consultation et modification des fiches élèves)') + '</div>' +
+    (fold ? '<div class="cpt-toggle-row"><button type="button" class="btn-s" id="cpt-toggle" aria-controls="cpt-list" aria-expanded="' + (CPT.showList ? 'true' : 'false') + '" onclick="cptToggleList()">' + cptToggleInner(!!CPT.showList) + '</button></div>' : '') +
     (canAcc ? '<div class="p-alert pa-info" style="margin-bottom:14px"><i class="fas fa-circle-info"></i> La personne se connecte avec <strong>son adresse e-mail</strong> et le mot de passe initial que vous lui remettez (généré si vous n’en saisissez pas). Une « désactivation » bloque tout accès aux données ; elle ne supprime pas l’adresse dans Firebase Authentication.</div>' : '') +
-    res + '<div class="cpt-tools"><input type="search" placeholder="Rechercher (nom, e-mail…)" value="' + escHtml(CPT.q || '') + '" oninput="cptSearch(this)"></div>' + table +
+    res + list +
     ((canAcc || CPT.editing) ? cptForm(id) : '') + (id === 'eleves-manage' && canAcc ? cptBulk() : '') + cptDetailModal();
+}
+/** Libellé + icône du bouton « Afficher / Masquer les comptes créés » (panneau Élèves, Super Administrateur). */
+function cptToggleInner(shown) { return '<i class="fas ' + (shown ? 'fa-eye-slash' : 'fa-eye') + '"></i> ' + (shown ? 'Masquer les comptes créés' : 'Afficher les comptes créés'); }
+/** Affichage seul : on bascule le cadre sans redessiner le panneau (ce qui est saisi dans le formulaire reste intact) ; aucune donnée n'est touchée. */
+function cptToggleList() {
+  CPT.showList = !CPT.showList;
+  var box = document.getElementById('cpt-list'), btn = document.getElementById('cpt-toggle');
+  if (box) box.hidden = !CPT.showList;
+  if (btn) { btn.innerHTML = cptToggleInner(CPT.showList); btn.setAttribute('aria-expanded', CPT.showList ? 'true' : 'false'); }
 }
 function cptSearch(el) { CPT.q = el.value; var pos = el.selectionStart; cptRefresh(); var n = document.querySelector('.cpt-tools input'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) { /* ignoré */ } } }
 

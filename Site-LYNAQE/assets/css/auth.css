@@ -31,6 +31,10 @@ html.uauth-locked, html.uauth-locked body { overflow: hidden; }
 /* Gestion des comptes (panneaux Super Administrateur) */
 .cpt-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 var(--sp-3); }
 .cpt-tools input[type="search"] { flex: 1 1 200px; min-width: 0; }
+.cpt-toggle-row { margin: 0 0 var(--sp-3); }
+.cpt-toggle-row .btn-s { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; font-weight: 600; }
+#cpt-list[hidden] { display: none; }
+@media (max-width: 600px) { .cpt-toggle-row .btn-s { width: 100%; justify-content: center; } }
 .cpt-id { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; letter-spacing: .12em; }
 .cpt-badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 700; }
 .cpt-badge.on { background: rgba(16, 185, 129, .15); color: #34d399; }
