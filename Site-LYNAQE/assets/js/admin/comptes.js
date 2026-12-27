@@ -10,10 +10,10 @@ var CPT = { id: null, list: [], loaded: false, error: '', q: '', result: null, e
 var CPT_PANELS = {
   'eleves-manage': { title: 'Élèves', icon: 'fa-user-graduate', roles: ['eleve'], types: [['ELEVE', 'Élève']], one: 'élève' },
   'prof-manage':   { title: 'Professeurs', icon: 'fa-chalkboard-user', roles: ['prof'], types: [['PROFESSEUR', 'Professeur']], one: 'professeur' },
-  'resp-manage':   { title: 'Administration et ASCA', icon: 'fa-user-gear', roles: ['administration', 'asca', 'vie_scolaire'],
-                    types: [['ADMINISTRATION', 'Administration'], ['SUPER_ADMIN_ASCA', 'Administrateur ASCA'], ['SURVEILLANT', 'Surveillant ASCA'], ['RESPONSABLE_CLASSE', 'Responsable de classe ASCA'], ['COORDONNATEUR_VS', 'Coordonnateur Vie scolaire (GOSCO / ASCO)']], one: 'compte' }
+  'resp-manage':   { title: 'Administration et ASCA', icon: 'fa-user-gear', roles: ['administration', 'asca', 'vie_scolaire', 'asca_contenu'],
+                    types: [['ADMINISTRATION', 'Administration'], ['SUPER_ADMIN_ASCA', 'Administrateur ASCA'], ['ASCA_CONTENU', 'Superadministrateur ASCA (page publique « Présentation »)'],['SURVEILLANT', 'Surveillant ASCA'], ['RESPONSABLE_CLASSE', 'Responsable de classe ASCA'], ['COORDONNATEUR_VS', 'Coordonnateur Vie scolaire (GOSCO / ASCO)']], one: 'compte' }
 };
-var CPT_ROLE = { ADMINISTRATION: 'Administration', ELEVE: 'Élève', PROFESSEUR: 'Professeur', SUPER_ADMIN_ASCA: 'Administrateur ASCA', SURVEILLANT: 'Surveillant ASCA', RESPONSABLE_CLASSE: 'Responsable de classe ASCA', COORDONNATEUR_VS: 'Coordonnateur Vie scolaire', ASCA: 'ASCA' };
+var CPT_ROLE = { ADMINISTRATION: 'Administration', ELEVE: 'Élève', PROFESSEUR: 'Professeur', SUPER_ADMIN_ASCA: 'Administrateur ASCA', ASCA_CONTENU: 'Superadministrateur ASCA', SURVEILLANT: 'Surveillant ASCA', RESPONSABLE_CLASSE: 'Responsable de classe ASCA', COORDONNATEUR_VS: 'Coordonnateur Vie scolaire', ASCA: 'ASCA' };
 
 function cptFmt(ts) { try { var d = ts && ts.toDate ? ts.toDate() : null; return d ? d.toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '—'; } catch (e) { return '—'; } }
 /** Le Super Administrateur gère les comptes ; le rôle « administration » ne gère que les fiches élèves. */

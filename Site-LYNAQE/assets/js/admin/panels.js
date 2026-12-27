@@ -19,6 +19,7 @@ function openPanel(id, el) {
   document.getElementById('adm-main').innerHTML = buildPanel(id);
   if (typeof afterOpenLeconsPanel === 'function') afterOpenLeconsPanel(id);     // Gestion des Leçons de vie : rechargement de la collection
   if (typeof afterOpenExoPanel === 'function') afterOpenExoPanel(id);   // module « Exercices et devoirs » : chargement des données
+  if (typeof afterOpenAscaPresPanel === 'function') afterOpenAscaPresPanel(id);   // Superadministrateur ASCA : chargement du brouillon et de la version publiée
   if (typeof afterOpenComptesPanel === 'function') afterOpenComptesPanel(id);
   if (typeof afterOpenMilPanel === 'function') afterOpenMilPanel(id);   // page Militaire : chargement des contenus   // comptes (identifiant + PIN) : chargement des données
 
@@ -40,6 +41,9 @@ function buildPanel(id) {
 
   /* ── Vie scolaire (GOSCO / ASCO) : coordonnateur et supervision du Super Admin ── */
   if (typeof buildVsPanel === 'function') { var _vp = buildVsPanel(id); if (_vp !== null && _vp !== undefined) return _vp; }
+
+  /* ── Superadministrateur ASCA : gestion de la page publique « Présentation » ── */
+  if (typeof buildAscaPresPanel === 'function') { var _ap = buildAscaPresPanel(id); if (_ap !== null && _ap !== undefined) return _ap; }
 
   /* ── Gestion des Leçons de vie (Super Admin) — remplace les anciens panneaux lecons-list / lecons-new ── */
   if (typeof buildLeconsPanel === 'function') { var _lp = buildLeconsPanel(id); if (_lp !== null && _lp !== undefined) return _lp; }

@@ -9,12 +9,6 @@
   var esc = A.esc;
   var SECTIONS = A.Routes.PUBLIC_SECTIONS;
 
-  var OBJECTIFS = [
-    'Promouvoir le civisme.', 'Améliorer la propreté de l’établissement.', 'Développer la discipline.',
-    'Encourager la responsabilité collective.', 'Valoriser les initiatives des élèves.', 'Améliorer le cadre scolaire.',
-    'Développer l’engagement citoyen.', 'Encourager l’excellence comportementale.'
-  ];
-
   function empty(icon, title, note) {
     return '<div class="asca-empty"><i class="fas ' + icon + '"></i><strong>' + esc(title) + '</strong>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>';
   }
@@ -33,14 +27,16 @@
   var STATUT = { proposee: 'Proposée', etude: 'En étude', acceptee: 'Acceptée', preparation: 'En préparation', cours: 'En cours', realisee: 'Réalisée', refusee: 'Refusée', suspendue: 'Suspendue' };
 
   var RENDER = {
+    // Contenu administrable par le Superadministrateur ASCA (asca-presentation/publie, lecture publique). Tant que rien n'est publié —
+    // première installation, document absent ou illisible, panne réseau — le contenu d'origine (identique à l'ancienne page) est affiché :
+    // la page n'est jamais vide. Les visiteurs ne lisent jamais le brouillon (règles Firestore).
     presentation: async function () {
-      return '<div class="asca-prose">' +
-        '<h2>Le programme ASCA LYNAQE</h2>' +
-        '<p class="asca-lead">« La citoyenneté s’organise, l’excellence se construit. »</p>' +
-        '<p><strong>ASCA</strong> — Classe Ambassadrice de la Semaine à la Citoyenneté Active — concerne les élèves du collège et du lycée du LYNAQE.</p>' +
-        '<p>Chaque semaine, une classe est désignée comme <strong>classe ambassadrice</strong>. Elle reçoit des responsabilités particulières et participe activement à la promotion des valeurs citoyennes. Parallèlement, toutes les classes participent aux évaluations communes.</p>' +
-        '<h3>Nos objectifs</h3><ul class="asca-checks">' + OBJECTIFS.map(function (o) { return '<li><i class="fas fa-check"></i> ' + esc(o) + '</li>'; }).join('') + '</ul>' +
-        '</div>';
+      var P = A.Presentation, content = null;
+      try {
+        var snap = await db.collection('asca-presentation').doc('publie').get();
+        if (snap.exists) content = P.normalize(snap.data().contenu);
+      } catch (e) { console.warn('ASCA Public : présentation publiée illisible, contenu d’origine affiché', e && e.code); }
+      return P.render(content && content.sections.length ? content : null, esc);
     },
 
     'classe-ambassadrice': async function () {

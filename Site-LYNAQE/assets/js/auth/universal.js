@@ -21,11 +21,11 @@
 
   var ROLE_LABEL = {
     superadmin: 'Super Administrateur', administration: 'Administration', prof: 'Professeur', eleve: 'Élève', asca: 'ASCA',
-    galerie: 'Responsable Galerie', lecon: 'Responsable Leçon de vie', gtd: 'Responsable de groupe GTD', vie_scolaire: 'Coordonnateur Vie scolaire'
+    galerie: 'Responsable Galerie', lecon: 'Responsable Leçon de vie', gtd: 'Responsable de groupe GTD', vie_scolaire: 'Coordonnateur Vie scolaire', asca_contenu: 'Superadministrateur ASCA'
   };
   var ESPACE_LABEL = { ADMINISTRATION: 'Administration', PROFESSEURS: 'Professeurs', ELEVES: 'Élèves', ASCA: 'ASCA' };
   /* Espace de chaque rôle (jamais choisi par l'utilisateur). Les rôles hérités (galerie, lecon, gtd) restent dans l'administration. */
-  var ROLE_SPACE = { superadmin: 'ADMINISTRATION', administration: 'ADMINISTRATION', galerie: 'ADMINISTRATION', lecon: 'ADMINISTRATION', gtd: 'ADMINISTRATION', vie_scolaire: 'ADMINISTRATION', prof: 'PROFESSEURS', eleve: 'ELEVES', asca: 'ASCA' };
+  var ROLE_SPACE = { superadmin: 'ADMINISTRATION', administration: 'ADMINISTRATION', galerie: 'ADMINISTRATION', lecon: 'ADMINISTRATION', gtd: 'ADMINISTRATION', vie_scolaire: 'ADMINISTRATION', asca_contenu: 'ADMINISTRATION', prof: 'PROFESSEURS', eleve: 'ELEVES', asca: 'ASCA' };
 
   var U = window.UAuth = { PIN_PREFIX: PIN_PREFIX, ROLE_LABEL: ROLE_LABEL, ESPACE_LABEL: ESPACE_LABEL, ROLE_SPACE: ROLE_SPACE, user: null, session: null, account: null };
 

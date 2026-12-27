@@ -63,6 +63,21 @@ service firebase.storage {
                         firestore.get(/databases/(default)/documents/asca-media/$(mediaId)).data.published == false));
     }
 
+    // ── ASCA Public : images de la page « Présentation » (Superadministrateur ASCA = users.role « asca_contenu ») ──
+    // Chemin : asca-presentation/<id>/<fichier>. Lecture publique (les images s'affichent aux visiteurs une fois la page publiée).
+    // Écriture : ce seul rôle (compte actif), jamais d'écrasement, images jpeg/png/webp/gif de 8 Mo au plus. Aucun autre rôle
+    // (y compris le Super Administrateur général et l'Administrateur ASCA) n'y écrit.
+    function ascaContenuOk() {
+      return sessionOk() && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'asca_contenu';
+    }
+    match /asca-presentation/{imageId}/{fileName} {
+      allow read: if true;
+      allow create: if resource == null && ascaContenuOk() &&
+                      request.resource.size < 8 * 1024 * 1024 && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+      allow update: if false;
+      allow delete: if ascaContenuOk();
+    }
+
     // ── Exercices, devoirs et GTD : pièces jointes (PDF, Word, images) ────────────────────────────
     // Chemin : exercices/<uid du professeur>/<id de l'exercice>/<fichier>. Un professeur ne téléverse que dans SON
     // dossier, jamais en écrasant ; les élèves ne lisent un fichier que si l'exercice les CIBLE (classe, niveau,

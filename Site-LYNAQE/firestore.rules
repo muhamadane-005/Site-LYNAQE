@@ -993,13 +993,49 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ═══ ASCA Public — page « Présentation » administrable (Superadministrateur ASCA = users.role « asca_contenu ») ═══
+    // Deux documents seulement :
+    //   asca-presentation/publie     → la version que voient les visiteurs. Lecture PUBLIQUE (get uniquement : pas de liste).
+    //   asca-presentation/brouillon  → la version en préparation. Lue et écrite par le seul Superadministrateur ASCA.
+    // Seul « asca_contenu » (compte actif) écrit : ni le Super Administrateur général, ni l'administration, ni l'Administrateur
+    // ASCA, ni un surveillant, un élève, un professeur ou un visiteur. Ce rôle n'a AUCUN droit sur le reste d'ASCA (pas de profil
+    // asca-users : isAscaActive() reste faux pour lui) ni sur les autres collections. Contenu = { titre, sections[] } ; les
+    // blocs sont rendus ÉCHAPPÉS côté navigateur (assets/js/asca/presentation-logic.js), jamais interprétés comme du HTML.
+    function isAscaContenu() { return hasRole('asca_contenu'); }
+    function presContenuOk(c, publier) {
+      return c is map && c.keys().hasOnly(['titre', 'sections']) &&
+             c.titre is string && c.titre.size() <= 160 && (!publier || c.titre.size() > 0) &&
+             c.sections is list && c.sections.size() <= 30 && (!publier || c.sections.size() >= 1);
+    }
+    function presWriteOk(docId, d) {
+      return (docId == 'brouillon' &&
+              d.keys().hasOnly(['contenu', 'updatedAt', 'updatedBy']) &&
+              d.updatedBy == request.auth.uid && d.updatedAt == request.time && presContenuOk(d.contenu, false)) ||
+             (docId == 'publie' &&
+              d.keys().hasOnly(['contenu', 'version', 'publieLe', 'publiePar']) &&
+              d.publiePar == request.auth.uid && d.publieLe == request.time && d.version is int && d.version >= 1 &&
+              presContenuOk(d.contenu, true));
+    }
+    match /asca-presentation/{docId} {
+      allow get: if docId == 'publie';
+      allow get: if docId == 'brouillon' && isAscaContenu();
+      allow list: if false;
+      // Le numéro de version de la publication augmente toujours d'un cran (1 à la première publication).
+      allow create: if isAscaContenu() && presWriteOk(docId, request.resource.data) &&
+                      (docId == 'brouillon' || request.resource.data.version == 1);
+      allow update: if isAscaContenu() && presWriteOk(docId, request.resource.data) &&
+                      (docId == 'brouillon' || request.resource.data.version == resource.data.version + 1);
+      allow delete: if false;
+    }
+
     // 11. Rôles des utilisateurs (la partie la plus sensible)
     // Lecture : son propre profil, ou tous les profils pour le Super Administrateur.
     // Création : Super Administrateur seul, uniquement pour un rôle applicatif ; JAMAIS un autre « superadmin » depuis l'application.
     // Modification / suppression : Super Administrateur seul, avec garde-fous : on ne peut ni promouvoir quelqu'un « superadmin », ni
     // rétrograder, désactiver ou supprimer un Super Administrateur (verrouillage accidentel) ; un Super Administrateur reste modifiable
     // (nom, etc.). Le rôle d'un autre compte ne change que vers un rôle applicatif.
-    function appRole(r) { return r in ['administration', 'eleve', 'prof', 'asca', 'vie_scolaire']; }
+    // « asca_contenu » = Superadministrateur ASCA (gestion de la page publique « Présentation » uniquement) : créable par le Super Administrateur seul.
+    function appRole(r) { return r in ['administration', 'eleve', 'prof', 'asca', 'vie_scolaire', 'asca_contenu']; }
     // Coordonnateur(s) Vie scolaire : `orgs` liste les organisations qu'il coordonne (gosco, asco) ; seul le Super Administrateur l'écrit.
     function usersOrgsOk(d) {
       return d.get('role', '') != 'vie_scolaire' ||

@@ -115,6 +115,17 @@ var BASE_ROLES = {
       { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
     ]
   },
+  // Superadministrateur ASCA : gère UNIQUEMENT le contenu de la page publique « Présentation » de l'ASCA (aucun autre panneau ; règles Firestore/Storage identiques)
+  asca_contenu: {
+    name: 'Superadministrateur ASCA', role: 'Contenu public de l’ASCA', badge: 'Superadmin ASCA',
+    avStyle: 'background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff',
+    badgeStyle: 'background:rgba(20,184,166,.18);color:#5eead4',
+    init: 'SA',
+    menu: [
+      { id: 'asca-presentation', ico: 'fas fa-flag',        lbl: 'Page « Présentation »' },
+      { id: 'securite',          ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+    ]
+  },
   // Professeur : exercices de classe, exercices GTD, banque personnelle, calendrier (module « Exercices et devoirs »)
   prof: {
     name: 'Professeur', role: 'Exercices et devoirs', badge: 'Professeur',
@@ -215,7 +226,7 @@ function applyAdminMode(m) {
   var ic = document.querySelector('#adm-login .al-icon i');
   if (ic) ic.className = prof ? 'fas fa-chalkboard-user' : 'fas fa-lock';
   var hd = document.getElementById('adm-hd-title');
-  var coordVs = ADM_SESSION && ADM_SESSION.role === 'vie_scolaire';
+  var coordVs = ADM_SESSION && (ADM_SESSION.role === 'vie_scolaire' || ADM_SESSION.role === 'asca_contenu');   // titre propre à leur espace
   if (hd && !coordVs) hd.innerHTML = prof ? '<i class="fas fa-chalkboard-user"></i> Espace Professeur — LYNAQE Kaffrine'
                               : '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
   var demo = document.getElementById('al-demo');
@@ -307,6 +318,7 @@ function setupAdminDashboard(roleId, gtdId) {
 
   var hd = document.getElementById('adm-hd-title');
   if (hd && cRole === 'vie_scolaire') hd.innerHTML = '<i class="fas fa-landmark"></i> Vie scolaire — LYNAQE Kaffrine';
+  else if (hd && cRole === 'asca_contenu') hd.innerHTML = '<i class="fas fa-flag"></i> ASCA — Contenu public — LYNAQE Kaffrine';
   else if (hd && window.CURRENT_MODE === 'admin') hd.innerHTML = '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
   if (window.VSHost && VSHost.onDashboard) VSHost.onDashboard();
 

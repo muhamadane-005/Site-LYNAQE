@@ -19,6 +19,8 @@
     ELEVE:              { role: 'eleve', label: 'Élève' },
     PROFESSEUR:         { role: 'prof', label: 'Professeur' },
     SUPER_ADMIN_ASCA:   { role: 'asca', ascaRole: 'admin_asca', label: 'Administrateur ASCA' },
+    // Superadministrateur ASCA : gère UNIQUEMENT la page publique « Présentation » (users.role « asca_contenu », aucun profil asca-users : il n'a aucun droit sur le reste d'ASCA)
+    ASCA_CONTENU:       { role: 'asca_contenu', label: 'Superadministrateur ASCA' },
     SURVEILLANT:        { role: 'asca', ascaRole: 'surveillant', label: 'Surveillant ASCA' },
     RESPONSABLE_CLASSE: { role: 'asca', ascaRole: 'admin_classe', label: 'Responsable de classe ASCA' },
     COORDONNATEUR_VS:   { role: 'vie_scolaire', label: 'Coordonnateur Vie scolaire' }   // GOSCO et/ou ASCO (Assemblée scolaire) : users.orgs
@@ -166,7 +168,7 @@
     if (roles.indexOf('asca') >= 0) (await db.collection('asca-users').get()).docs.forEach(function (d) { asc[d.id] = d.data(); });
     return users.map(function (u) {
       var s = stu[u.uid], a = asc[u.uid];
-      var type = u.role === 'eleve' ? 'ELEVE' : u.role === 'prof' ? 'PROFESSEUR' : u.role === 'administration' ? 'ADMINISTRATION' : u.role === 'vie_scolaire' ? 'COORDONNATEUR_VS' : (a && TYPE_OF_ASCA[a.role]) || 'ASCA';
+      var type = u.role === 'eleve' ? 'ELEVE' : u.role === 'prof' ? 'PROFESSEUR' : u.role === 'administration' ? 'ADMINISTRATION' : u.role === 'vie_scolaire' ? 'COORDONNATEUR_VS' : u.role === 'asca_contenu' ? 'ASCA_CONTENU' : (a && TYPE_OF_ASCA[a.role]) || 'ASCA';
       var nom = u.nom || (s && ((s.prenom || '') + ' ' + (s.nom || '')).trim()) || (a && a.nom) || '';
       var resume = u.role === 'vie_scolaire' ? (u.orgs || []).map(function (o) { return String(o).toUpperCase(); }).join(' + ') : s ? (s.classe || '') + (s.serie ? ' ' + s.serie : '') : a ? (a.classeNom || (a.cycle === 'lycee' ? 'Lycée' : a.cycle === 'college' ? 'Collège' : '')) : u.role === 'prof' ? (u.matieres || []).join(', ') : '';
       return { uid: u.uid, type: type, role: u.role, nom: nom, email: u.email || (s && s.email) || (a && a.email) || '', actif: u.actif !== false, resume: resume, user: u, student: s || null, asca: a || null, createdAt: u.creeLe || (s && s.createdAt) || (a && a.createdAt) || null };
@@ -186,7 +188,7 @@
   /** Active / désactive un compte : users/{uid} + la fiche liée (élève ou ASCA). `ascaOnly` : administrateur ASCA (n'agit que sur asca-users). */
   A.setActive = async function (uid, type, actif, opts) {
     opts = opts || {}; var me = firebase.auth().currentUser; if (!me) throw err('lynaqe/forbidden', 'Connexion requise.');
-    var b = db.batch(), t = ts(), isAsca = /ASCA|SURVEILLANT|RESPONSABLE_CLASSE/.test(type);
+    var b = db.batch(), t = ts(), isAsca = /^(SUPER_ADMIN_ASCA|SURVEILLANT|RESPONSABLE_CLASSE|ASCA)$/.test(type);   // ASCA_CONTENU n'a pas de fiche asca-users
     if (!opts.ascaOnly) { requireSuperAdmin(); b.update(db.collection('users').doc(uid), { actif: !!actif, modifieLe: t, modifiePar: me.uid }); }
     if (type === 'ELEVE' && !opts.ascaOnly) b.update(db.collection('students').doc(uid), { actif: !!actif, updatedAt: t });
     if (isAsca) b.update(db.collection('asca-users').doc(uid), { actif: !!actif, updatedAt: t });
