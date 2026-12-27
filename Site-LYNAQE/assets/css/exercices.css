@@ -171,3 +171,11 @@
 .cpt-edt-row { display: grid; grid-template-columns: 110px 90px 90px minmax(100px, 1fr) minmax(110px, 1fr) 80px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
 .cpt-edt-row input, .cpt-edt-row select { min-width: 0; width: 100%; }
 @media (max-width: 900px) { .cpt-edt-row { grid-template-columns: 1fr 1fr; } }
+
+/* Règle FA (LLA / CAI) dans le formulaire d'exercice et l'affectation des classes */
+.exa-fa-note { flex-basis: 100%; font-size: 11px; line-height: 1.5; color: var(--gray-400); }
+.exa-fa-note i { color: var(--brown-350); margin-right: 4px; }
+.cpt-classes label.off { opacity: .45; cursor: not-allowed; }
+.cpt-classes label.off input { cursor: not-allowed; }
+.cpt-fa-note { font-size: 12px; line-height: 1.6; margin: 6px 0 0; padding: 8px 12px; border-radius: var(--r-sm); background: rgba(201, 132, 26, .1); color: var(--brown-200); }
+.cpt-fa-note i { margin-right: 6px; }

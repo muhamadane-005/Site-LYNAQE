@@ -29,12 +29,28 @@ function exoAAllowed() {
 }
 /** config/scolarite filtrée sur le périmètre du professeur : seules SES classes et les niveaux/séries de ses classes sont proposés. */
 function exoAScol() {
-  var s = ExoA.scol, a = exoAAllowed();
-  if (!s || !a) return s;
+  var s = ExoA.scol, a = exoAAllowed(), fa = Exo.faOnlyProf(exoAMatieres());
+  if (!s || (!a && !fa)) return s;
+  // Règle FA : un professeur dont toutes les matières sont LLA ou CAI ne se voit proposer que des classes FA (les autres gardent toutes leurs classes)
+  var classes = Exo.classesVisibles((s.classes || []).filter(function (c) { return !a || a.classes.indexOf(c) >= 0; }), exoAMatieres());
+  if (!a) return { classes: classes, niveaux: s.niveaux };
   return {
-    classes: (s.classes || []).filter(function (c) { return a.classes.indexOf(c) >= 0; }),
+    classes: classes,
     niveaux: (s.niveaux || []).filter(function (n) { return a.niveaux[n.nom]; }).map(function (n) { var allowed = a.niveaux[n.nom]; return { nom: n.nom, series: (n.series || []).filter(function (x) { return allowed.indexOf(x) >= 0; }) }; })
   };
+}
+function exoAMatieres() { var m = window.CURRENT_USER_DOC && CURRENT_USER_DOC.matieres; return Array.isArray(m) ? m : []; }
+/** Cases à cocher des classes pour une matière donnée : LLA et CAI ne proposent que les classes FA. */
+function exoAClassBoxes(classes, matiere, checked) {
+  var list = Exo.classesPourMatiere(classes, matiere);
+  return (list.map(function (c) { return '<label><input type="checkbox" name="exa-classe" value="' + escHtml(c) + '"' + (checked.indexOf(c) >= 0 ? ' checked' : '') + '> ' + escHtml(c) + (Exo.isFA(c) ? ' <span class="sco-tag" title="Regroupement pédagogique du niveau">FA</span>' : '') + '</label>'; }).join('') || '<em style="color:var(--gray-500)">' + (classes.length && Exo.isMatiereFA(matiere) ? 'Aucune classe FA ne vous est affectée' : 'Aucune classe enregistrée') + '</em>') +
+    (Exo.isMatiereFA(matiere) ? '<div class="exa-fa-note"><i class="fas fa-circle-info"></i> Les matières LLA et CAI ne s’enseignent que dans les classes FA.</div>' : '');
+}
+/** Changement de matière dans le formulaire : la liste des classes suit la règle FA, en conservant les cases déjà cochées. */
+function exoAMatChange() {
+  var box = document.getElementById('exa-classes'), m = document.getElementById('exa-matiere'); if (!box || !m) return;
+  var checked = Array.prototype.map.call(box.querySelectorAll('input[name="exa-classe"]:checked'), function (c) { return c.value; });
+  box.innerHTML = exoAClassBoxes((exoAScol() && exoAScol().classes) || [], m.value, checked);
 }
 function exoAById(id) { return ExoA.items.filter(function (x) { return x._id === id; })[0]; }
 function exoAEffective(x) { return Exo.effectiveStatus(x, exoANow()); }
@@ -50,13 +66,13 @@ async function exoALoad() {
     ExoA.loaded = true;
   } catch (e) { console.error('Erreur chargement exercices :', e.code, e.message); ExoA.items = []; ExoA.loaded = true; toast2('❌ Chargement impossible : ' + (e.code === 'permission-denied' ? 'droits insuffisants (compte professeur ?)' : e.message), 'var(--red)'); }
 }
-function exoARefresh() { if (currentPanelId && /^(ex-|pr-|scolarite-manage)/.test(currentPanelId)) document.getElementById('adm-main').innerHTML = buildPanel(currentPanelId); }
+function exoARefresh() { if (currentPanelId && /^(ex-|pr-|scolarite-manage)/.test(currentPanelId)) { document.getElementById('adm-main').innerHTML = buildPanel(currentPanelId); if (currentPanelId === 'scolarite-manage' && typeof scoAfterRender === 'function') scoAfterRender(); } }
 
 /** Appelé par openPanel après l'affichage initial : charge les données puis réaffiche. */
 function afterOpenExoPanel(id) {
   if (/^pr-/.test(id) && typeof afterOpenProfPanel === 'function') afterOpenProfPanel(id);
   if (/^ex-/.test(id)) { ExoA.edit = ExoA.pendingEdit; ExoA.pendingEdit = null; exoALoad().then(function () { if (currentPanelId === id) exoARefresh(); }); }
-  if (id === 'scolarite-manage') exoALoadScol().then(function () { if (currentPanelId === id) exoARefresh(); });
+  if (id === 'scolarite-manage') { if (typeof SCO !== 'undefined') { SCO.niv = SCO.serie = SCO.classe = null; } exoALoadScol().then(function () { if (currentPanelId === id) exoARefresh(); }); }
 }
 
 /* ───────── Aiguillage des panneaux ───────── */
@@ -146,7 +162,7 @@ function exoAFormPanel() {
     '<div class="p-form exa-form">' +
     '<fieldset><legend>Contenu</legend>' +
       '<div class="pf-fg"><label>Titre *</label><input id="exa-titre" maxlength="150" value="' + escHtml(x.titre || '') + '"></div>' +
-      '<div class="pf-row"><div class="pf-fg"><label>Matière *</label><input id="exa-matiere" list="exa-mats" maxlength="100" value="' + escHtml(x.matiere || '') + '"><datalist id="exa-mats">' + Exo.distinct(mats.map(function (m) { return { m: m }; }), 'm').map(function (m) { return '<option value="' + escHtml(m) + '">'; }).join('') + '</datalist></div>' +
+      '<div class="pf-row"><div class="pf-fg"><label>Matière *</label><input id="exa-matiere" list="exa-mats" maxlength="100" oninput="exoAMatChange()" value="' + escHtml(x.matiere || '') + '"><datalist id="exa-mats">' + Exo.distinct(mats.map(function (m) { return { m: m }; }), 'm').map(function (m) { return '<option value="' + escHtml(m) + '">'; }).join('') + '</datalist></div>' +
         '<div class="pf-fg"><label>Chapitre ou leçon</label><input id="exa-chapitre" list="exa-chaps" maxlength="150" value="' + escHtml(x.chapitre || '') + '"><datalist id="exa-chaps">' + chaps.map(function (c) { return '<option value="' + escHtml(c) + '">'; }).join('') + '</datalist></div></div>' +
       '<div class="pf-fg"><label>Consignes détaillées *</label><textarea id="exa-consignes" style="height:150px" maxlength="8000">' + escHtml(x.consignes || '') + '</textarea></div>' +
       '<div class="pf-fg"><label>Informations complémentaires (facultatif)</label><textarea id="exa-infos" maxlength="2000">' + escHtml(x.infos || '') + '</textarea></div></fieldset>' +
@@ -156,7 +172,7 @@ function exoAFormPanel() {
         '<div class="pf-row"><div class="pf-fg"><label>Date de la séance GTD *</label><input id="exa-seance" type="date" value="' + escHtml(x.seanceDate || '') + '"></div>' +
           '<div class="pf-fg"><label>Heure de la séance (facultatif)</label><input id="exa-heure" type="time" value="' + escHtml(x.seanceHeure || '') + '"></div></div>' +
         '<div class="p-alert pa-info" style="margin:0"><i class="fas fa-circle-info"></i> Les élèves du niveau et de la série choisis reçoivent l’exercice automatiquement dans leur espace GTD. La <strong>date de séance</strong> et la <strong>date de publication</strong> sont distinctes : publiez plusieurs jours à l’avance.</div>'
-      : '<div class="pf-fg"><label>Classe(s) destinataire(s) *</label><div class="exa-checks">' + (classes.map(function (c) { return '<label><input type="checkbox" name="exa-classe" value="' + escHtml(c) + '"' + ((x.classes || []).indexOf(c) >= 0 ? ' checked' : '') + '> ' + escHtml(c) + '</label>'; }).join('') || '<em style="color:var(--gray-500)">Aucune classe enregistrée</em>') + '</div></div>' +
+      : '<div class="pf-fg"><label>Classe(s) destinataire(s) *</label><div class="exa-checks" id="exa-classes">' + exoAClassBoxes(classes, x.matiere || '', x.classes || []) + '</div></div>' +
         '<div class="pf-fg"><label>Date prévue de réalisation (facultatif)</label><input id="exa-realisation" type="date" value="' + escHtml(x.dateRealisation || '') + '"></div>') + '</fieldset>' +
     '<fieldset><legend>Documents joints (PDF, Word, images — 15 Mo, 8 au plus)</legend><div class="exa-files" id="exa-files">' + exoAFilesHtml() + '</div>' +
       '<input id="exa-fileinput" type="file" multiple accept="application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp,image/gif" onchange="exoAAddFiles(this.files)"></fieldset>' +
@@ -346,18 +362,15 @@ function exoACalMove(n) { var m = ExoA.calMonth, y = Math.floor(m / 100), mo = m
 async function exoALoadScol() {
   if (typeof loadElevesAdmin === 'function') await loadElevesAdmin();
   try { var c = await db.collection('config').doc('scolarite').get(); ExoA.scol = c.exists ? c.data() : null; } catch (e) { ExoA.scol = null; }
+  // Professeurs affectés (affichage dans le détail d'une classe) : réservé au Super Administrateur, qui seul peut lister les comptes
+  if (typeof SCO !== 'undefined') { try { SCO.profs = window.Accounts && typeof cptCanAccounts === 'function' && cptCanAccounts() ? await Accounts.list(['prof']) : null; } catch (e) { SCO.profs = null; } }
 }
 function exoAScolPanel() {
   var st = DB.students || [], c = Exo.buildScolarite(st);
   var actifs = st.filter(function (s) { return s.actif !== false; }), toFill = actifs.filter(function (s) { return !Exo.clean(s.niveauScolaire) && Exo.niveauScolaire(s.classe, s.niveau); });
   var saved = ExoA.scol;
-  var table = c.niveaux.length ? '<div class="p-tbl-wrap"><table class="p-tbl"><thead><tr><th>Niveau</th><th>Séries</th><th>Élèves actifs</th></tr></thead><tbody>' + c.niveaux.map(function (n) {
-    var eff = actifs.filter(function (s) { return (Exo.clean(s.niveauScolaire) || Exo.niveauScolaire(s.classe, s.niveau)) === n.nom; }).length;
-    return '<tr><td><strong>' + escHtml(n.nom) + '</strong></td><td>' + (n.series.map(function (s) { return '<span class="bdg bdg-b">' + escHtml(s) + '</span> '; }).join('') || '<small style="color:var(--sll)">aucune</small>') + '</td><td>' + eff + '</td></tr>';
-  }).join('') + '</tbody></table></div>' : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun élève actif : rien à configurer pour l’instant.</div>';
   return '<div class="p-title">Niveaux, séries et classes</div><div class="p-sub">Utilisés par les professeurs pour choisir les destinataires des exercices (classes) et des séances GTD (niveau + série)</div>' +
-    '<div class="p-alert pa-info" style="margin-bottom:14px"><i class="fas fa-circle-info"></i> Cette liste est <strong>calculée à partir des élèves actifs réellement enregistrés</strong> : aucune série n’est inventée. Le niveau scolaire (Collège, Seconde, Première, Terminale) est déduit de la classe ; vous pouvez le corriger dans la fiche de l’élève.</div>' + table +
-    '<div class="p-sec">Classes existantes (' + c.classes.length + ')</div><div class="chips">' + (c.classes.map(function (k) { return '<span class="chip">' + escHtml(k) + '</span>'; }).join('') || '<small style="color:var(--sll)">aucune</small>') + '</div>' +
+    '<div class="p-alert pa-info" style="margin-bottom:14px"><i class="fas fa-circle-info"></i> Cette liste est <strong>calculée à partir des élèves actifs réellement enregistrés</strong> : aucune série n’est inventée. Le niveau scolaire (Collège, Seconde, Première, Terminale) est déduit de la classe ; vous pouvez le corriger dans la fiche de l’élève.</div>' + (typeof scoPanelHtml === 'function' ? scoPanelHtml() : '') +
     (c.sansNiveau.length ? '<div class="p-alert" style="background:rgba(201,132,26,.1);color:var(--brown-200);border-color:var(--brown-500)"><i class="fas fa-triangle-exclamation"></i> <strong>' + c.sansNiveau.length + ' élève(s) dont le niveau scolaire est indéterminé</strong> (ils ne recevront aucun exercice GTD tant que le niveau n’est pas précisé dans leur fiche) : ' + c.sansNiveau.map(function (s) { return escHtml(((s.prenom || '') + ' ' + (s.nom || '')).trim() + ' (' + (s.classe || 'sans classe') + ')'); }).join(', ') + '</div>' : '') +
     '<div class="p-sec">Enregistrer</div><div class="p-form"><p style="font-size:.8rem;color:var(--sll);margin-bottom:10px">' + (toFill.length ? '<strong>' + toFill.length + '</strong> fiche(s) élève recevront leur niveau scolaire déduit (champ ajouté, rien d’autre n’est modifié). ' : 'Toutes les fiches ont déjà leur niveau scolaire. ') +
       (saved ? 'Dernier enregistrement : ' + escHtml(exoAFmt(saved.updatedAt)) + '.' : 'Aucune configuration enregistrée : les professeurs ne peuvent pas encore diffuser.') + '</p>' +

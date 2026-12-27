@@ -244,3 +244,60 @@ test('scolarité : un niveau scolaire déjà enregistré par l’administration 
   assert.deepEqual(c.niveaux, [{ nom: 'Terminale', series: ['S2'] }]);
   assert.deepEqual(c.sansNiveau, []);
 });
+
+/* ───────── Classes FA, matières LLA / CAI ───────── */
+test('FA : reconnaissance des classes FA par leur nom, sans faux positif', () => {
+  for (const c of ['Seconde FA', 'Terminale FA', '6e FA', '3e FA2', 'FA', 'Première S1 FA', 'Seconde - FA']) assert.equal(X.isFA(c), true, c);
+  for (const c of ['Terminale S2', 'Première S1', '5M1 A', 'Fatou', 'Seconde A', 'FAB', '', null, undefined]) assert.equal(X.isFA(c), false, String(c));
+});
+test('FA : matières LLA et CAI', () => {
+  for (const m of ['LLA', 'lla', 'CAI', 'L.L.A.', 'Langues (LLA)', ' cai ']) assert.equal(X.isMatiereFA(m), true, m);
+  for (const m of ['Mathématiques', 'Anglais', 'Physique-Chimie', 'Scaia', '', null]) assert.equal(X.isMatiereFA(m), false, String(m));
+});
+test('FA : un professeur LLA ou CAI (seulement) ne voit que les classes FA ; les autres gardent tout', () => {
+  const classes = ['Terminale S2', 'Terminale FA', 'Seconde A', 'Seconde FA'];
+  assert.deepEqual(X.classesVisibles(classes, ['LLA']), ['Terminale FA', 'Seconde FA']);
+  assert.deepEqual(X.classesVisibles(classes, ['CAI']), ['Terminale FA', 'Seconde FA']);
+  assert.deepEqual(X.classesVisibles(classes, ['LLA', 'CAI']), ['Terminale FA', 'Seconde FA']);
+  assert.deepEqual(X.classesVisibles(classes, ['Mathématiques']), classes);
+  assert.deepEqual(X.classesVisibles(classes, ['LLA', 'Mathématiques']), classes, 'matière mixte : la restriction se fait matière par matière');
+  assert.deepEqual(X.classesVisibles(classes, []), classes, 'sans matière renseignée : aucune restriction inventée');
+  assert.deepEqual(X.classesPourMatiere(classes, 'LLA'), ['Terminale FA', 'Seconde FA']);
+  assert.deepEqual(X.classesPourMatiere(classes, 'Mathématiques'), classes);
+  assert.deepEqual(X.classesInterdites(['Terminale S2', 'Terminale FA'], ['CAI']), ['Terminale S2']);
+  assert.deepEqual(X.classesInterdites(['Terminale S2', 'Terminale FA'], ['Anglais']), []);
+});
+test('FA : la validation d’un exercice LLA/CAI refuse une classe ordinaire', () => {
+  const base = { type: 'classe', mode: 'publie', titre: 'T', consignes: 'c', matiere: 'LLA', classes: ['Terminale FA'] };
+  assert.deepEqual(X.validate(base, {}), []);
+  assert.ok(X.validate(Object.assign({}, base, { classes: ['Terminale FA', 'Terminale S2'] }), {}).some((m) => /LLA et CAI/.test(m)));
+  assert.deepEqual(X.validate(Object.assign({}, base, { matiere: 'Mathématiques', classes: ['Terminale FA', 'Terminale S2'] }), {}), []);
+});
+
+/* ───────── Arbre niveaux → séries → classes ───────── */
+const el = (classe, serie, over) => Object.assign({ uid: classe + serie + Math.random(), nom: 'N', prenom: 'P', classe, serie, actif: true, niveauScolaire: '', niveau: 'Lycée' }, over || {});
+test('arbre : niveaux, séries, classes et effectifs calculés depuis les élèves réels', () => {
+  const st = [el('Terminale S2', 'S2'), el('Terminale S2', 'S2'), el('Terminale S1', 'S1'), el('Terminale FA', 'S1'), el('Terminale FA', 'S2'),
+    el('Seconde A', ''), el('Seconde A', '', { actif: false }), el('6e B', '', { niveau: 'Collège' })];
+  const t = X.buildClasseTree(st);
+  assert.deepEqual(t.niveaux.map((n) => n.nom), ['Collège', 'Seconde', 'Terminale']);
+  const term = t.niveaux.find((n) => n.nom === 'Terminale');
+  assert.equal(term.nbSeries, 2); assert.equal(term.nbClasses, 3); assert.equal(term.effectif, 5);
+  assert.deepEqual(term.series.map((s) => [s.nom, s.classes.join(), s.effectif]), [['S1', 'Terminale S1', 1], ['S2', 'Terminale S2', 2]]);
+  assert.deepEqual(term.fa, ['Terminale FA']); assert.deepEqual(term.ordinaires, ['Terminale S1', 'Terminale S2']);
+  assert.equal(t.classes['Terminale FA'].effectif, 2); assert.equal(t.classes['Terminale FA'].fa, true);
+  assert.equal(t.classes['Terminale S2'].effectif, 2, 'FA et classe ordinaire : effectifs jamais mélangés');
+  const sec = t.niveaux.find((n) => n.nom === 'Seconde');
+  assert.equal(sec.series.length, 1); assert.equal(sec.series[0].nom, ''); assert.equal(t.classes['Seconde A'].effectif, 1); assert.equal(t.classes['Seconde A'].desactives, 1);
+  assert.equal(st.length, 8, 'aucun élève dupliqué ni retiré de la liste source');
+});
+test('arbre : garçons / filles seulement si la donnée existe, sinon « non renseigné »', () => {
+  const none = X.buildClasseTree([el('Seconde A', ''), el('Seconde A', '')]).classes['Seconde A'];
+  assert.equal(none.sexeRenseigne, false); assert.equal(none.garcons, 0); assert.equal(none.filles, 0); assert.equal(none.sexeInconnu, 2);
+  const some = X.buildClasseTree([el('Seconde A', '', { sexe: 'M' }), el('Seconde A', '', { sexe: 'F' }), el('Seconde A', '', { genre: 'Fille' }), el('Seconde A', '', { sexe: 'G' }), el('Seconde A', '')]).classes['Seconde A'];
+  assert.equal(some.garcons, 2); assert.equal(some.filles, 2); assert.equal(some.sexeInconnu, 1); assert.equal(some.sexeRenseigne, true);
+});
+test('arbre : niveau indéterminé signalé, élève sans classe ignoré', () => {
+  const t = X.buildClasseTree([el('Classe spéciale', ''), el('', '')]);
+  assert.deepEqual(t.niveaux, []); assert.deepEqual(t.sansNiveau, ['Classe spéciale']); assert.equal(t.sansClasse, 1);
+});

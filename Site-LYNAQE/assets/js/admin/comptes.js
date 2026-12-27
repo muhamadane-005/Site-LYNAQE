@@ -142,11 +142,11 @@ function cptForm(id) {
   } else if (id === 'prof-manage') {
     var realClasses = (CPT.scol && CPT.scol.classes) || [], mine = v.classes || [];
     var extra = mine.filter(function (c) { return realClasses.indexOf(c) < 0; });
-    h += '<div class="pf-row">' + cptField('c-matricule', 'Matricule ou référence', v.matricule, { max: 40 }) + cptField('c-matieres', 'Matières enseignées (séparées par des virgules)', (v.matieres || []).join(', '), { ph: 'Ex : Mathématiques, Physique' }) + '</div>' +
+    h += '<div class="pf-row">' + cptField('c-matricule', 'Matricule ou référence', v.matricule, { max: 40 }) + cptField('c-matieres', 'Matières enseignées (séparées par des virgules)', (v.matieres || []).join(', '), { ph: 'Ex : Mathématiques, Physique' }).replace('<input id="c-matieres"', '<input id="c-matieres" oninput="cptMatChange()"') + '</div>' +
       '<div class="pf-fg"><label>Classes affectées <span style="color:var(--gray-500);font-weight:400">— le professeur ne pourra publier que pour ces classes (et les GTD de leur niveau et série)</span></label>' +
-      (realClasses.length ? '<div class="cpt-classes">' + realClasses.map(function (c) { return '<label><input type="checkbox" name="c-classe" value="' + escHtml(c) + '"' + (mine.indexOf(c) >= 0 ? ' checked' : '') + '> ' + escHtml(c) + '</label>'; }).join('') + '</div>'
+      (realClasses.length ? '<div class="cpt-classes" id="c-classes-box">' + cptClassBoxes(realClasses, mine, v.matieres || []) + '</div>'
         : '<div class="p-alert pa-info" style="margin:6px 0"><i class="fas fa-circle-info"></i> Les classes de l’établissement ne sont pas encore enregistrées (Super Admin → « Niveaux, séries, classes »). Saisissez-les à la main ci-dessous.</div>') +
-      '<input id="c-classes-extra" value="' + escHtml(extra.join(', ')) + '" placeholder="' + (realClasses.length ? 'Autres classes (séparées par des virgules)' : 'Ex : Terminale S1, Première S2') + '" maxlength="300"></div>' +
+      '<input id="c-classes-extra" value="' + escHtml(extra.join(', ')) + '" placeholder="' + (realClasses.length ? 'Autres classes (séparées par des virgules)' : 'Ex : Terminale S1, Première S2') + '" maxlength="300"><div id="c-fa-note">' + cptFaNote(v.matieres || []) + '</div></div>' +
       '<div class="pf-fg"><label>Emploi du temps <span style="color:var(--gray-500);font-weight:400">— créneaux de cours (facultatif ; consultable par le professeur)</span></label><div id="c-edt-box">' + cptEdtRows() + '</div>' +
       '<div class="btn-row"><button type="button" class="btn-s" onclick="cptEdtAdd()"><i class="fas fa-plus"></i> Ajouter un créneau</button></div></div>';
   } else {
@@ -157,6 +157,29 @@ function cptForm(id) {
   }
   h += '<div class="btn-row"><button class="btn-p" id="cpt-go" onclick="cptSubmit()"><i class="fas fa-floppy-disk"></i> ' + (e ? 'Enregistrer les modifications' : 'Créer le compte') + '</button>' + (e ? ' <button class="btn-s" onclick="CPT.editing=null;cptRefresh()">Annuler</button>' : '') + '</div></div>';
   return h;
+}
+/** Règle FA : un professeur dont toutes les matières sont LLA ou CAI n'est affecté qu'aux classes FA (les autres classes lui sont grisées, jamais supprimées en silence : l'enregistrement le dira). */
+function cptClassBoxes(realClasses, checked, matieres) {
+  var bad = Exo.classesInterdites(realClasses, matieres);
+  return realClasses.map(function (c) {
+    var off = bad.indexOf(c) >= 0;
+    return '<label' + (off ? ' class="off" title="Classe ordinaire : réservée aux autres matières que LLA et CAI"' : '') + '><input type="checkbox" name="c-classe" value="' + escHtml(c) + '"' + (off ? ' disabled' : (checked.indexOf(c) >= 0 ? ' checked' : '')) + '> ' + escHtml(c) + (Exo.isFA(c) ? ' <span class="sco-tag" title="Regroupement pédagogique du niveau">FA</span>' : '') + '</label>';
+  }).join('');
+}
+function cptFaNote(matieres) {
+  if (Exo.faOnlyProf(matieres)) return '<div class="cpt-fa-note"><i class="fas fa-circle-info"></i> Matières LLA / CAI : ce professeur n’est affecté <strong>qu’aux classes FA</strong> de ses niveaux. Les classes ordinaires sont réservées aux autres matières.</div>';
+  if ((matieres || []).some(Exo.isMatiereFA)) return '<div class="cpt-fa-note"><i class="fas fa-circle-info"></i> Ce professeur enseigne LLA/CAI et d’autres matières : dans son espace, LLA et CAI ne proposeront que les classes FA ; ses autres matières gardent toutes ses classes.</div>';
+  return '';
+}
+function cptMatChange() {
+  var inp = document.getElementById('c-matieres'), box = document.getElementById('c-classes-box'), note = document.getElementById('c-fa-note'); if (!inp) return;
+  var mats = inp.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+  if (box) {
+    var checked = [].slice.call(box.querySelectorAll('input[name="c-classe"]:checked')).map(function (c) { return c.value; });
+    var all = [].slice.call(box.querySelectorAll('input[name="c-classe"]')).map(function (c) { return c.value; });
+    box.innerHTML = cptClassBoxes(all, checked, mats);
+  }
+  if (note) note.innerHTML = cptFaNote(mats);
 }
 function cptTypeChange() {
   var t = document.getElementById('c-type').value, a = document.getElementById('c-cl-row'), b = document.getElementById('c-cy-row'), vsr = document.getElementById('c-vs-row');

@@ -12,8 +12,14 @@ var PR = { roster: {}, loading: {}, open: {}, err: {} };
 var PR_JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
 function prMe() { return window.CURRENT_USER_DOC || {}; }
-function prClasses() { var c = prMe().classes; return Array.isArray(c) ? c.filter(Boolean) : []; }
 function prMatieres() { var m = prMe().matieres; return Array.isArray(m) ? m.filter(Boolean) : []; }
+/** Classes affectées, filtrées par la règle FA : un professeur dont TOUTES les matières sont LLA ou CAI ne voit que les classes FA (les autres gardent leurs classes). */
+function prClasses() { var c = prMe().classes; return Exo.classesVisibles(Array.isArray(c) ? c.filter(Boolean) : [], prMatieres()); }
+/** Emploi du temps : un créneau LLA/CAI (ou d'un professeur LLA/CAI) n'est affiché que pour une classe FA. */
+function prSlots() {
+  var fa = Exo.faOnlyProf(prMatieres());
+  return (prMe().emploiDuTemps || []).filter(function (c) { return !c.classe || Exo.isFA(c.classe) || !(fa || Exo.isMatiereFA(c.matiere)); });
+}
 function prAssigned() { return Array.isArray(prMe().cibleAllowed); }   // false = compte antérieur à la gestion des affectations (aucune restriction de ciblage)
 function prTodayName() { var d = new Date().getDay(); return PR_JOURS[(d + 6) % 7]; }
 function prChips(list, empty) { return list.length ? list.map(function (x) { return '<span class="pd-chip">' + escHtml(x) + '</span>'; }).join('') : '<em class="pd-empty">' + escHtml(empty) + '</em>'; }
@@ -47,7 +53,7 @@ function prDash() {
     .sort(function (a, b) { return String(a.seanceDate).localeCompare(String(b.seanceDate)); }).slice(0, 5);
   var prog = st('programme').sort(function (a, b) { return Exo.toMs(a.publishAt) - Exo.toMs(b.publishAt); }).slice(0, 5);
   var recent = st('publie').sort(function (a, b) { return Exo.toMs(b.publishAt) - Exo.toMs(a.publishAt); }).slice(0, 6);
-  var slotsToday = (me.emploiDuTemps || []).filter(function (c) { return c.jour === prTodayName(); });
+  var slotsToday = prSlots().filter(function (c) { return c.jour === prTodayName(); });
   var classes = prClasses(), noAffect = prAssigned() && !classes.length;
 
   var alerts = '';
@@ -93,7 +99,7 @@ function prClassesPanel() {
       '<button class="btn-s" onclick="exoAOpenForm(\'classe\')"><i class="fas fa-plus-circle"></i> Nouvel exercice</button></div>';
     if (open) body += prRoster(c, list);
     if (exos.length) body += '<div class="pd-sub2">Exercices de cette classe</div><ul class="pd-list">' + exos.slice(0, 6).map(prRow).join('') + '</ul>';
-    return prCard('fa-chalkboard', escHtml(c), body);
+    return prCard('fa-chalkboard', escHtml(c) + (Exo.isFA(c) ? ' <span class="sco-tag" title="Regroupement pédagogique du niveau">FA</span>' : ''), body);
   }).join('') + '</div>';
 }
 function prRoster(c, list) {
@@ -120,8 +126,9 @@ async function prToggle(c) {
 
 /* ───────── Emploi du temps (saisi par l'administration ; lecture seule pour le professeur) ───────── */
 function prEdtPanel() {
-  var slots = prMe().emploiDuTemps || [], today = prTodayName();
+  var slots = prSlots(), today = prTodayName();
   var head = '<div class="p-title">Emploi du temps</div><div class="p-sub">Vos créneaux de cours, tels que renseignés par l’administration</div>';
+  if (!slots.length && (prMe().emploiDuTemps || []).length) return head + '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun créneau de votre emploi du temps ne concerne vos classes (les matières LLA et CAI ne s’enseignent que dans les classes FA).</div>';
   if (!slots.length) return head + '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Votre emploi du temps n’a pas encore été renseigné. L’administration le saisit depuis « Professeurs » ; aucun créneau n’est inventé en attendant.</div>';
   var days = PR_JOURS.filter(function (j) { return slots.some(function (c) { return c.jour === j; }); });
   return head + '<div class="pd-edt">' + days.map(function (j) {

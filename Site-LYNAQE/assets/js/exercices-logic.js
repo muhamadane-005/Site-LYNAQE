@@ -119,6 +119,7 @@
     }
     if (f.type === 'classe') {
       if (full && !(f.classes && f.classes.length)) e.push('Choisissez au moins une classe destinataire.');
+      if (isMatiereFA(f.matiere) && (f.classes || []).some(function (c) { return !isFA(c); })) e.push('Les matières LLA et CAI ne s’enseignent que dans les classes FA : retirez les classes ordinaires.');
       if (f.dateRealisation && !isDayKey(f.dateRealisation)) e.push('La date prévue de réalisation est invalide.');
     } else if (f.type === 'gtd') {
       if (full && !clean(f.niveau)) e.push('Choisissez le niveau concerné.');
@@ -246,11 +247,90 @@
     };
   }
 
+  /* ───────── Classes « FA » et matières LLA / CAI ─────────
+     Une classe « FA » est un regroupement pédagogique commun aux autres classes de son niveau. Pour toutes les matières SAUF LLA et CAI, un professeur
+     travaille dans les classes ordinaires de son niveau et dans les regroupements FA, selon ses affectations. Les matières LLA et CAI ne s'enseignent
+     que dans les classes FA : leurs professeurs ne voient et ne choisissent que des classes FA. Les classes sont reconnues d'après leur NOM (champ libre
+     déjà utilisé partout) : rien n'est créé ni déplacé. */
+  function isFA(classe) { return /(^|[^a-z0-9])fa\d*($|[^a-z0-9])/.test(fold(classe)); }
+  function isMatiereFA(matiere) { return /(^|[^a-z0-9])(lla|cai)($|[^a-z0-9])/.test(fold(matiere).replace(/\./g, '')); }
+  /** Professeur dont TOUTES les matières sont LLA ou CAI : il n'a accès qu'aux classes FA. (Un professeur qui enseigne aussi une autre matière garde ses classes ;
+      la restriction s'applique alors matière par matière, voir classesPourMatiere.) */
+  function faOnlyProf(matieres) { var m = (matieres || []).map(clean).filter(Boolean); return m.length > 0 && m.every(isMatiereFA); }
+  function classesVisibles(classes, matieres) { return (classes || []).filter(function (c) { return !faOnlyProf(matieres) || isFA(c); }); }
+  function classesPourMatiere(classes, matiere) { return (classes || []).filter(function (c) { return !isMatiereFA(matiere) || isFA(c); }); }
+  /** Classes non-FA qui ne peuvent pas être affectées à ce professeur (liste vide = affectation conforme). */
+  function classesInterdites(classes, matieres) { return faOnlyProf(matieres) ? (classes || []).map(clean).filter(function (c) { return c && !isFA(c); }) : []; }
+
+  /* ───────── Arbre niveaux → séries → classes (panneau « Niveaux, séries, classes ») ─────────
+     Calculé UNIQUEMENT à partir des fiches élèves réelles : effectifs = élèves actifs de la classe (students.classe), sans doublon ni déplacement. */
+  function sexeOf(s) {
+    var v = fold(s && (s.sexe != null && s.sexe !== '' ? s.sexe : s && s.genre));
+    if (/^(m|h|g|masculin|homme|garcon)$/.test(v)) return 'M';
+    if (/^(f|feminin|femme|fille)$/.test(v)) return 'F';
+    return '';
+  }
+  function modeOf(list) { var n = {}, best = '', max = 0; list.forEach(function (x) { if (!x) return; n[x] = (n[x] || 0) + 1; if (n[x] > max) { max = n[x]; best = x; } }); return best; }
+  function sortFr(a, b) { return String(a).localeCompare(String(b), 'fr', { numeric: true }); }
+  function nomEleve(s) { return (clean(s.nom) + ' ' + clean(s.prenom)).trim(); }
+  function buildClasseTree(students) {
+    var byClass = {}, sansClasse = 0;
+    (students || []).forEach(function (s) {
+      var nom = clean(s.classe);
+      if (!nom) { if (s.actif !== false) sansClasse++; return; }
+      (byClass[nom] = byClass[nom] || []).push(s);
+    });
+    var classes = {};
+    Object.keys(byClass).sort(sortFr).forEach(function (nom) {
+      var all = byClass[nom], actifs = all.filter(function (s) { return s.actif !== false; }), base = actifs.length ? actifs : all;
+      var niveau = modeOf(base.map(function (s) { return clean(s.niveauScolaire) || niveauScolaire(s.classe, s.niveau); })) || niveauScolaire(nom, '');
+      var series = uniq(actifs.map(function (s) { return clean(s.serie); }).filter(Boolean)).sort(sortFr);
+      var g = 0, f = 0; actifs.forEach(function (s) { var x = sexeOf(s); if (x === 'M') g++; else if (x === 'F') f++; });
+      classes[nom] = {
+        nom: nom, niveau: niveau, series: series, fa: isFA(nom), effectif: actifs.length, desactives: all.length - actifs.length,
+        garcons: g, filles: f, sexeInconnu: actifs.length - g - f, sexeRenseigne: g + f > 0,
+        annees: uniq(actifs.map(function (s) { return clean(s.anneeScolaire); }).filter(Boolean)).sort(sortFr),
+        eleves: actifs.slice().sort(function (a, b) { return sortFr(nomEleve(a), nomEleve(b)); }).map(function (s) {
+          return { uid: s.uid || '', nom: clean(s.nom), prenom: clean(s.prenom), matricule: clean(s.matricule), serie: clean(s.serie), email: clean(s.email), sexe: sexeOf(s), anneeScolaire: clean(s.anneeScolaire) };
+        })
+      };
+    });
+    var niv = {}, sansNiveau = [];
+    Object.keys(classes).forEach(function (nom) {
+      var c = classes[nom]; if (!c.effectif && !c.desactives) return;
+      if (!c.niveau) { sansNiveau.push(nom); return; }
+      var n = niv[c.niveau] = niv[c.niveau] || { nom: c.niveau, groupes: {}, fa: [], classes: [], effectif: 0 };
+      n.classes.push(nom); n.effectif += c.effectif;
+      if (c.fa) { n.fa.push(nom); return; }
+      var keys = c.series.length ? c.series : [''];
+      keys.forEach(function (k) { var gr = n.groupes[k] = n.groupes[k] || { nom: k, classes: [], effectif: 0 }; gr.classes.push(nom); });
+    });
+    // effectif d'une série = élèves de cette série dans les classes ordinaires du niveau (chaque élève compté une seule fois)
+    Object.keys(niv).forEach(function (nn) {
+      var n = niv[nn];
+      Object.keys(n.groupes).forEach(function (k) {
+        n.groupes[k].effectif = n.groupes[k].classes.reduce(function (t, cn) { return t + (classes[cn].series.length ? classes[cn].eleves.filter(function (e) { return e.serie === k; }).length : classes[cn].effectif); }, 0);
+      });
+    });
+    var names = Object.keys(niv).sort(function (a, b) { var i = NIVEAUX_ORDRE.indexOf(a), j = NIVEAUX_ORDRE.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || sortFr(a, b); });
+    return {
+      niveaux: names.map(function (nn) {
+        var n = niv[nn], keys = Object.keys(n.groupes).sort(function (a, b) { return a === '' ? 1 : b === '' ? -1 : sortFr(a, b); });
+        return { nom: nn, effectif: n.effectif, nbClasses: n.classes.length, nbSeries: keys.filter(Boolean).length, fa: n.fa.sort(sortFr),
+          ordinaires: n.classes.filter(function (c) { return !classes[c].fa; }).sort(sortFr),
+          series: keys.map(function (k) { return { nom: k, effectif: n.groupes[k].effectif, classes: n.groupes[k].classes.sort(sortFr) }; }) };
+      }),
+      classes: classes, sansNiveau: sansNiveau.sort(sortFr), sansClasse: sansClasse
+    };
+  }
+
   return {
     STATUTS: STATUTS, TYPES: TYPES, NIVEAUX_ORDRE: NIVEAUX_ORDRE, FILE_MAX: FILE_MAX, FILES_MAX: FILES_MAX, FEED_WINDOW: FEED_WINDOW,
     clean: clean, fold: fold, niveauScolaire: niveauScolaire, keyClasse: keyClasse, keyGtd: keyGtd, keysForClasses: keysForClasses, keysForGtd: keysForGtd, studentKeys: studentKeys,
     toMs: toMs, dayKey: dayKey, parseDayKey: parseDayKey, isDayKey: isDayKey, weekRange: weekRange, fmtDay: fmtDay, fmtDayLong: fmtDayLong, fmtWeek: fmtWeek,
     effectiveStatus: effectiveStatus, visibleToStudent: visibleToStudent, validate: validate, validateFile: validateFile, fileKind: fileKind, safeFileName: safeFileName,
-    gtdSections: gtdSections, programme: programme, applyFilters: applyFilters, distinct: distinct, feed: feed, feedText: feedText, buildScolarite: buildScolarite
+    gtdSections: gtdSections, programme: programme, applyFilters: applyFilters, distinct: distinct, feed: feed, feedText: feedText, buildScolarite: buildScolarite,
+    isFA: isFA, isMatiereFA: isMatiereFA, faOnlyProf: faOnlyProf, classesVisibles: classesVisibles, classesPourMatiere: classesPourMatiere, classesInterdites: classesInterdites,
+    sexeOf: sexeOf, buildClasseTree: buildClasseTree
   };
 }));

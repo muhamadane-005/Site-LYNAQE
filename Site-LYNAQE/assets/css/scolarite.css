@@ -1,0 +1,86 @@
+/* ADMIN — « Niveaux, séries et classes » : bandes hiérarchiques niveau → série → classe → détail (voir assets/js/admin/scolarite-admin.js).
+   Réutilise la charte existante (variables, .p-*, .pd-chip, .bdg). Le niveau pilote une couleur discrète via --lv. */
+
+.sco-stats { margin-bottom: 12px; }
+.sco-help { font-size: var(--text-xs); color: var(--gray-400); margin: 0 0 14px; line-height: 1.6; }
+.sco-help i { color: var(--blue-300); margin-right: 6px; }
+.sco { display: grid; gap: 12px; }
+
+/* Déploiement animé (hauteur automatique sans JavaScript de mesure) */
+.sco-collapse { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .3s ease, opacity .22s ease, visibility 0s linear .3s; }
+.sco-inner { min-height: 0; overflow: hidden; }
+.sco-level.open > .sco-collapse, .sco-serie.open > .sco-collapse, .sco-detail.open > .sco-collapse { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+
+/* Bandes */
+.sco-level { --lv: #64748b; background: var(--surface-1); border: 1px solid var(--border-subtle); border-left: 4px solid var(--lv); border-radius: var(--r-md); transition: border-color .2s, box-shadow .2s; }
+.sco-level.open { box-shadow: var(--shadow-sm); border-color: color-mix(in srgb, var(--lv) 55%, var(--border-subtle)); border-left-color: var(--lv); }
+.sco-band { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; color: var(--gray-100); font-family: inherit; border-radius: var(--r-md); }
+.sco-band:hover { background: rgba(255, 255, 255, .03); }
+.sco-band:focus-visible, .sco-class:focus-visible { outline: 2px solid var(--blue-300); outline-offset: 2px; }
+.sco-ico { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--lv) 18%, transparent); color: var(--lv); font-size: 15px; }
+.sco-name { font-weight: 700; font-size: var(--text-base); flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.sco-meta { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.sco-pill { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; background: rgba(148, 163, 184, .12); color: var(--gray-300); white-space: nowrap; }
+.sco-pill.strong { background: color-mix(in srgb, var(--lv) 18%, transparent); color: var(--gray-100); }
+.sco-pill.isfa { background: rgba(201, 132, 26, .16); color: var(--brown-300); }
+.sco-chev { color: var(--gray-500); font-size: 12px; transition: transform .3s ease; flex: 0 0 auto; }
+.sco-band[aria-expanded="true"] .sco-chev { transform: rotate(180deg); color: var(--lv, var(--blue-300)); }
+.sco-tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 2px 7px; border-radius: 6px; background: rgba(201, 132, 26, .2); color: var(--brown-300); vertical-align: middle; }
+
+.sco-series { display: grid; gap: 10px; padding: 2px 14px 14px 14px; }
+.sco-serie { background: var(--surface-2); border: 1px solid var(--border-subtle); border-radius: var(--r); }
+.sco-serie.open { border-color: color-mix(in srgb, var(--lv) 45%, var(--border-subtle)); }
+.sco-serie.isfa { border-style: dashed; border-color: rgba(201, 132, 26, .4); background: linear-gradient(145deg, rgba(201, 132, 26, .07), var(--surface-2)); }
+.sco-band-s { padding: 11px 14px; }
+.sco-band-s .sco-ico { width: 32px; height: 32px; flex-basis: 32px; font-size: 13px; }
+.sco-band-s .sco-name { font-size: var(--text-sm, .9rem); }
+.sco-serie.isfa .sco-ico { background: rgba(201, 132, 26, .18); color: var(--brown-350); }
+.sco-note { margin: 0 14px 10px; font-size: 12px; line-height: 1.6; color: var(--gray-400); background: rgba(201, 132, 26, .08); border-radius: var(--r-sm); padding: 8px 12px; }
+.sco-note i { color: var(--brown-350); margin-right: 6px; }
+
+/* Classes */
+.sco-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; padding: 2px 14px 14px; }
+.sco-class { all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; gap: 5px; padding: 12px 34px 12px 14px; cursor: pointer; background: var(--surface-1); border: 1px solid var(--border-subtle); border-radius: var(--r-sm); color: var(--gray-200); font-family: inherit; transition: transform .18s, border-color .18s, background .18s; min-width: 0; }
+.sco-class:hover { transform: translateY(-2px); border-color: var(--lv, var(--blue-350)); background: var(--surface-3); }
+.sco-class.on { border-color: var(--lv, var(--blue-350)); background: color-mix(in srgb, var(--lv) 14%, var(--surface-1)); box-shadow: 0 0 0 1px var(--lv); }
+.sco-class.isfa { border-style: dashed; }
+.sco-class-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: var(--text-sm, .9rem); overflow-wrap: anywhere; }
+.sco-class-n, .sco-class > span:nth-child(3) { font-size: 12px; color: var(--gray-400); }
+.sco-class-n i, .sco-class > span i { margin-right: 4px; color: var(--lv, var(--blue-300)); }
+.sco-go { position: absolute; right: 12px; top: 50%; margin-top: -6px; font-size: 11px; color: var(--gray-500); transition: transform .18s; }
+.sco-class:hover .sco-go, .sco-class.on .sco-go { transform: translateX(3px); color: var(--lv, var(--blue-300)); }
+
+/* Détail d'une classe */
+.sco-detail-body { padding: 0 14px 14px; }
+.sco-card { background: var(--surface-1); border: 1px solid color-mix(in srgb, var(--lv) 40%, var(--border-subtle)); border-radius: var(--r); padding: 16px; min-width: 0; }
+.sco-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.sco-card-head h3 { margin: 0; font-size: var(--text-lg, 1.1rem); color: var(--gray-100); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sco-card-head h3 i { color: var(--lv, var(--blue-300)); }
+.sco-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sco-tile { background: var(--surface-3); border-radius: var(--r-sm); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.sco-tile b { font-size: 1.5rem; color: var(--gray-100); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sco-tile span { font-size: 11px; color: var(--gray-400); line-height: 1.4; }
+.sco-tile.main { background: color-mix(in srgb, var(--lv) 20%, var(--surface-3)); }
+.sco-tile.muted b { color: var(--gray-400); }
+.sco-tile.wide { grid-column: span 2; }
+.sco-info { display: grid; grid-template-columns: minmax(120px, 190px) 1fr; gap: 6px 14px; margin: 0 0 4px; font-size: 13px; }
+.sco-info dt { color: var(--gray-500); font-weight: 600; }
+.sco-info dd { margin: 0; color: var(--gray-200); overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pd-chip.warn { background: rgba(245, 158, 11, .16); color: #fbbf24; }
+.sco-tbl td, .sco-tbl th { white-space: nowrap; }
+.sco-mail { font-size: 12px; color: var(--gray-400); }
+
+@media (max-width: 640px) {
+  .sco-band { padding: 12px; gap: 10px; flex-wrap: wrap; }
+  .sco-name { flex-basis: calc(100% - 100px); }
+  .sco-meta { order: 5; justify-content: flex-start; flex-basis: 100%; padding-left: 48px; }
+  .sco-chev { margin-left: auto; }
+  .sco-series { padding: 2px 8px 10px; }
+  .sco-classes { grid-template-columns: 1fr 1fr; padding: 2px 8px 10px; gap: 8px; }
+  .sco-detail-body { padding: 0 8px 10px; }
+  .sco-info { grid-template-columns: 1fr; gap: 2px; }
+  .sco-info dt { margin-top: 8px; }
+  .sco-tile.wide { grid-column: auto; }
+}
+@media (max-width: 380px) { .sco-classes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sco-collapse, .sco-chev, .sco-class, .sco-go { transition: none; } }

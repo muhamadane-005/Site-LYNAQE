@@ -96,7 +96,14 @@
       out.resume = classe + (out.student.serie ? ' ' + out.student.serie : '');
     } else if (type === 'PROFESSEUR') {
       var matieres = strList(p.matieres, 12, 60), classes = strList(p.classes, 30, 40);
-      Object.assign(out.user, { matricule: str(p.matricule, 40), matieres: matieres, classes: classes, cibleAllowed: await allowedTargets(classes), emploiDuTemps: cleanTimetable(p.emploiDuTemps) });
+      var edt = cleanTimetable(p.emploiDuTemps);
+      // Règle FA : LLA et CAI ne s'enseignent que dans les classes FA (regroupements communs d'un niveau) ; les autres matières gardent toutes les classes.
+      if (window.Exo) {
+        var interdites = Exo.classesInterdites(classes, matieres);
+        if (interdites.length) throw err('lynaqe/invalid', 'Un professeur de LLA ou de CAI n’est affecté qu’aux classes FA : retirez ' + interdites.join(', ') + ' de ses classes (ou ajoutez-lui une autre matière).');
+        edt.forEach(function (c, i) { if (c.classe && !Exo.isFA(c.classe) && (Exo.faOnlyProf(matieres) || Exo.isMatiereFA(c.matiere))) throw err('lynaqe/invalid', 'Créneau ' + (i + 1) + ' : les matières LLA et CAI ne s’enseignent que dans les classes FA.'); });
+      }
+      Object.assign(out.user, { matricule: str(p.matricule, 40), matieres: matieres, classes: classes, cibleAllowed: await allowedTargets(classes), emploiDuTemps: edt });
       out.resume = matieres.join(', ');
     } else if (type === 'COORDONNATEUR_VS') {
       var orgs = (Array.isArray(p.orgs) ? p.orgs : []).filter(function (o, i, a) { return (o === 'gosco' || o === 'asco') && a.indexOf(o) === i; });
