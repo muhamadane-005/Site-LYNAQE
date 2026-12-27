@@ -12,9 +12,10 @@
 .sco-level.open > .sco-collapse, .sco-serie.open > .sco-collapse, .sco-detail.open > .sco-collapse { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
 
 /* Bandes */
-.sco-level { --lv: #64748b; background: var(--surface-1); border: 1px solid var(--border-subtle); border-left: 4px solid var(--lv); border-radius: var(--r-md); transition: border-color .2s, box-shadow .2s; }
-.sco-level.open { box-shadow: var(--shadow-sm); border-color: color-mix(in srgb, var(--lv) 55%, var(--border-subtle)); border-left-color: var(--lv); }
-.sco-band { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; color: var(--gray-100); font-family: inherit; border-radius: var(--r-md); }
+/* Même bordure simple que les cartes de statistiques du haut (.p-stat) : 1 px, coin arrondi standard ; la couleur du niveau n'est portée que par l'icône */
+.sco-level { --lv: #64748b; background: var(--grad-card); border: 1px solid var(--border-subtle); border-radius: var(--r); box-shadow: var(--shadow-sm); transition: box-shadow .2s; }
+.sco-level.open { box-shadow: var(--shadow-md); }
+.sco-band { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; color: var(--gray-100); font-family: inherit; border-radius: var(--r); }
 .sco-band:hover { background: rgba(255, 255, 255, .03); }
 .sco-band:focus-visible, .sco-class:focus-visible { outline: 2px solid var(--blue-300); outline-offset: 2px; }
 .sco-ico { width: 38px; height: 38px; flex: 0 0 38px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--lv) 18%, transparent); color: var(--lv); font-size: 15px; }
