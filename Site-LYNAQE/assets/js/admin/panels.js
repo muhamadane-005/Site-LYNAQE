@@ -65,12 +65,12 @@ function buildPanel(id) {
       '<div class="p-stat"><div class="p-stat-n">' + DB.albums.length   + '</div><div class="p-stat-l">Albums</div></div>' +
       '<div class="p-stat"><div class="p-stat-n">' + (DB.asca.archives.length + (DB.asca.current ? 1 : 0)) + '</div><div class="p-stat-l">ASCA</div></div>' +
       '<div class="p-stat"><div class="p-stat-n">' + DB.gtdGroupes.length + '</div><div class="p-stat-l">GTD</div></div>' +
-      '<div class="p-stat"><div class="p-stat-n">' + DB.palmares.length  + '</div><div class="p-stat-l">Palmarès</div></div>' +
+      '<div class="p-stat"><div class="p-stat-n">' + LynPalmares.count(DB.palmares).laureats + '</div><div class="p-stat-l">Palmarès</div></div>' +
       '<div class="p-stat"><div class="p-stat-n">' + DB.journal.numeros.length + '</div><div class="p-stat-l">Journal</div></div>' +
       '</div>' +
       '<div class="p-sec">Accès rapide</div>' +
       '<div class="p-quick">' +
-      '<div class="p-qcard" onclick="openPanel(\'palmares-admin\',null)"><i class="fas fa-trophy" style="color:var(--gold)"></i><div class="qt">Palmarès</div><div class="qs">' + DB.palmares.length + ' distinction(s)</div></div>' +
+      '<div class="p-qcard" onclick="openPanel(\'palmares-admin\',null)"><i class="fas fa-trophy" style="color:var(--gold)"></i><div class="qt">Palmarès</div><div class="qs">' + LynPalmares.count(DB.palmares).laureats + ' lauréat(s) · ' + LynPalmares.count(DB.palmares).distinctions + ' distinction(s)</div></div>' +
       '<div class="p-qcard" onclick="openPanel(\'journal-admin\',null)"><i class="fas fa-newspaper" style="color:var(--blue)"></i><div class="qt">Journal scolaire</div><div class="qs">' + DB.journal.numeros.length + ' numéro(s)</div></div>' +
       '<div class="p-qcard" onclick="openPanel(\'boite-admin\',null)"><i class="fas fa-lightbulb" style="color:var(--gold)"></i><div class="qt">Boîte à idées</div><div class="qs">Statut : ' + (DB.boiteIdees.ouverte ? '<span style="color:var(--green)">Ouverte</span>' : '<span style="color:var(--red)">Fermée</span>') + '</div></div>' +
       '<div class="p-qcard" onclick="openPanel(\'gtd-manage\',null)"><i class="fas fa-microscope" style="color:var(--blue)"></i><div class="qt">Gérer les GTD</div><div class="qs">' + DB.gtdGroupes.length + ' groupe(s)</div></div>' +
@@ -208,66 +208,7 @@ function buildPanel(id) {
   }
 
   /* ── Palmarès ── */
-  if (id === 'palmares-admin') {
-    var listH = DB.palmares.length
-      ? '<div class="p-tbl-wrap"><table class="p-tbl"><thead><tr><th>Élève</th><th>Concours</th><th>Matière</th><th>Distinction</th><th>Niveau</th><th>Année</th><th></th></tr></thead><tbody>' +
-        DB.palmares.map(function(p) {
-          return '<tr>' +
-            '<td><strong>' + escHtml(p.nom) + '</strong>' + (p.classe ? '<br><small style="color:var(--sll)">' + escHtml(p.classe) + '</small>' : '') + '</td>' +
-            '<td>' + escHtml(p.concours || '—') + '</td>' +
-            '<td>' + escHtml(p.matiere  || '—') + '</td>' +
-            '<td><span class="bdg bdg-b">' + escHtml(p.distinction) + '</span></td>' +
-            '<td>' + escHtml(p.niveau   || '—') + '</td>' +
-            '<td>' + escHtml(p.annee    || '—') + '</td>' +
-            '<td><button class="btn-d" onclick="delPalmares(\'' + p._id + '\')"><i class="fas fa-trash"></i></button></td>' +
-          '</tr>';
-        }).join('') + '</tbody></table></div>'
-      : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucune distinction enregistrée.</div>';
-
-    return '<div class="p-title">Palmarès</div>' +
-      '<div class="p-sub">' + DB.palmares.length + ' distinction(s) publiée(s) ' +
-      '<button class="btn-s" style="margin-left:15px; font-size:11px; padding:4px 10px; cursor:pointer" onclick="exportPalmaresPDF()"><i class="fas fa-file-pdf"></i> Exporter PDF</button></div>' +
-      listH +
-      '<div class="p-sec">Ajouter une distinction</div>' +
-      '<div class="p-form">' +
-
-        /* Ligne 1 : Nom + Classe */
-        '<div class="pf-row">' +
-          '<div class="pf-fg"><label>Nom complet de l\'élève <span style="color:var(--red)">*</span></label><input id="f-pnom" placeholder="Ex: Mouhamadane Fall"></div>' +
-          '<div class="pf-fg"><label>Classe</label><input id="f-pcls" placeholder="Ex: Première S2"></div>' +
-        '</div>' +
-
-        /* Ligne 2 : Concours + Matière */
-        '<div class="pf-row">' +
-          '<div class="pf-fg"><label>Concours <span style="color:var(--red)">*</span></label><select id="f-pconc">' + CONCOURS.map(function(c) { return '<option>' + c + '</option>'; }).join('') + '</select></div>' +
-          '<div class="pf-fg"><label>Matière / Discipline</label><select id="f-pmat">' + MATIERES_PALM.map(function(m) { return '<option>' + m + '</option>'; }).join('') + '</select></div>' +
-        '</div>' +
-
-        /* Ligne 3 : Distinction + Niveau */
-        '<div class="pf-row">' +
-          '<div class="pf-fg"><label>Distinction <span style="color:var(--red)">*</span></label><select id="f-pdist">' + DISTINCTIONS.map(function(d) { return '<option>' + d + '</option>'; }).join('') + '</select></div>' +
-          '<div class="pf-fg"><label>Niveau</label><select id="f-pniv">' + NIVEAUX_PALM.map(function(n) { return '<option>' + n + '</option>'; }).join('') + '</select></div>' +
-        '</div>' +
-
-        /* Ligne 4 : Année + Photo */
-        '<div class="pf-row">' +
-          '<div class="pf-fg"><label>Année scolaire</label><input id="f-pannee" placeholder="Ex: 2025/2026"></div>' +
-          pfPhotoField('f-pimg', 'Photo de l\'élève (optionnel)', 'https://… ou assets/img/…') +
-        '</div>' +
-
-        '<div class="p-alert pa-info" style="margin-top:8px">' +
-          '<i class="fas fa-circle-info"></i> ' +
-          'Si une photo est fournie, elle remplacera l\'icône médaille sur la carte publique.' +
-        '</div>' +
-
-        '<div class="btn-row">' +
-          '<button class="btn-p btn-gold" onclick="addPalmares()">' +
-            '<i class="fas fa-trophy"></i> Ajouter au palmarès' +
-          '</button>' +
-        '</div>' +
-
-      '</div>';
-  }
+  if (id === 'palmares-admin') return buildPalmaresPanel();   // assets/js/admin/palmares-admin.js : fiches de lauréats à plusieurs prix
 
   /* ── Journal ── */
   if (id === 'journal-admin') {

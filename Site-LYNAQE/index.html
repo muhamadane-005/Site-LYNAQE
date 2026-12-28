@@ -105,6 +105,7 @@
   <link rel="stylesheet" href="assets/css/asca-presentation.css">
   <link rel="stylesheet" href="assets/css/priv-nav.css">
   <link rel="stylesheet" href="assets/css/vs.css">
+  <link rel="stylesheet" href="assets/css/palmares.css">
   <link rel="stylesheet" href="assets/css/public-dark.css">
 
   <!-- Firebase SDK (compat) -->
@@ -365,7 +366,9 @@
     </div>
     <div class="sec">
       <p class="pg-intro">Le palmarès rassemble les distinctions obtenues par les élèves du Lycée de la Nation Armée pour la Qualité et l’Équité (LYNAQE) de Kaffrine, Sénégal, aux concours nationaux et internationaux, notamment le Concours général et les olympiades. Filtrez par concours pour retrouver chaque distinction.</p>
-      <div class="palm-filters" id="palm-filters"></div>
+      <div class="palm-filter-row" id="palm-years"></div>
+      <div class="palm-filters palm-filter-row" id="palm-filters"></div>
+      <p class="palm-status" id="palm-status" role="status" aria-live="polite"></p>
       <div class="palm-grid"    id="palmares-pub"></div>
     </div>
     <nav class="seealso" aria-label="Voir aussi"><span class="seealso-t">Voir aussi</span><a href="/lecon-de-vie" onclick="showPage('lecon',null);return false">Leçon de vie</a><a href="/vie-scolaire" onclick="showPage('vie-scolaire',null);return false">Vie scolaire</a><a href="/militaire" onclick="showPage('militaire',null);return false">Activités militaires</a></nav>
@@ -922,6 +925,7 @@
 
 <!-- Pages publiques -->
 <script src="assets/js/pages/accueil.js"></script>
+<script src="assets/js/pages/palmares-logic.js"></script>
 <script src="assets/js/pages/palmares.js"></script>
 <script src="assets/js/pages/lecon.js"></script>
 <script src="assets/js/pages/galerie.js"></script>
@@ -955,6 +959,7 @@
 <script src="assets/js/admin/comptes.js"></script>
 <script src="assets/js/admin/militaire-admin.js"></script>
 <script src="assets/js/admin/photo-fields.js"></script>
+<script src="assets/js/admin/palmares-admin.js"></script>
 <script src="assets/js/admin/lecons-admin.js"></script>
 
 <!-- ASCA (modules purs d'abord : routes et permissions, puis cœur, public, privé) -->

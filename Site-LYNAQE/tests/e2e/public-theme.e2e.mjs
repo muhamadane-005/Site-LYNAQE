@@ -67,9 +67,11 @@ const AA = [
   ['#mode-public .cval[style*="var(--red)"]', 4.5, 'mention « Accès sécurisé » (rouge foncé sur blanc)'],
 ]
 for (const [sel, min, label] of AA) { const r = await contrastOf(d, sel); ok(r >= min, `${label} : ${r.toFixed(2)}:1 (min ${min}:1)`, r.toFixed(2)) }
-await show(d, 'palmares'); await d.evaluate(() => { DB.palmares = [{ nom: 'Awa DIOP', concours: 'Concours général', matiere: 'Maths', classe: 'Tle S2', distinction: 'Premier Prix', niveau: 'Terminale', annee: '2025' }, { nom: 'Moussa FALL', concours: 'Olympiades', distinction: 'Deuxième Prix' }, { nom: 'Fatou SARR', distinction: 'Troisième Prix' }, { nom: 'Ibra BA', distinction: 'Mention honorable' }]; renderPalmares() })
+await show(d, 'palmares'); await d.evaluate(() => { DB.palmares = [{ nom: 'Awa DIOP', concours: 'Concours général', matiere: 'Maths', classe: 'Tle S2', distinction: 'Premier Prix', niveau: 'Terminale', annee: '2025', distinctions: [{ distinction: 'Premier Prix', matiere: 'Maths' }, { distinction: 'Deuxième Prix' }, { distinction: 'Troisième Prix' }, { distinction: 'Mention' }] }, { nom: 'Moussa FALL', concours: 'Olympiades', distinction: 'Deuxième Prix' }, { nom: 'Fatou SARR', distinction: 'Troisième Prix' }, { nom: 'Ibra BA', distinction: 'Mention honorable' }]; renderPalmares() })
 await d.waitForTimeout(300)
-for (const k of ['or', 'arg', 'bro', 'hon']) { const r = await contrastOf(d, `.palm-badge.${k}`); ok(r >= 4.5, `badge de distinction « ${k} » : ${r.toFixed(2)}:1`, r.toFixed(2)) }
+await d.evaluate(() => palmOpen(document.querySelector('#palmares-pub .palm-card'))); await d.waitForTimeout(700)
+for (const k of ['or', 'arg', 'bro', 'hon']) { const r = await contrastOf(d, `.palm-prize.${k} strong`); ok(r >= 4.5, `prix de la fiche détaillée « ${k} » : ${r.toFixed(2)}:1`, r.toFixed(2)) }
+await d.evaluate(() => palmCloseNow())
 ok(await contrastOf(d, '.fbtn.active') >= 4.5, 'bouton de filtre actif (texte marine sur doré) ≥ 4,5:1')
 await show(d, 'militaire')
 for (const n of [1, 2, 3]) { const r = await contrastOf(d, `.mil-stat:nth-child(${n}) .mil-stat-l`); ok(r >= 4.5, `statistique militaire ${n} : ${r.toFixed(2)}:1`, r.toFixed(2)) }

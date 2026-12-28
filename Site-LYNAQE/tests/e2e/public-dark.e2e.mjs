@@ -59,7 +59,7 @@ const audit = (page, id) => page.evaluate((id) => {
   return [...out].slice(0, 8)
 }, id)
 const seed = (page) => page.evaluate(() => {
-  DB.palmares = [{ nom: 'Awa DIOP', concours: 'Concours général', matiere: 'Maths', classe: 'Tle S2', distinction: 'Premier Prix', niveau: 'Niveau National', annee: '2025' }, { nom: 'Moussa FALL', concours: 'Olympiades', distinction: 'Deuxième Prix' }, { nom: 'Fatou SARR', distinction: 'Médaille de bronze' }, { nom: 'Ibra BA', distinction: 'Mention' }]; renderPalmares()
+  DB.palmares = [{ nom: 'Awa DIOP', concours: 'Concours général', matiere: 'Maths', classe: 'Tle S2', distinction: 'Premier Prix', niveau: 'Niveau National', annee: '2025', distinctions: [{ distinction: 'Premier Prix', matiere: 'Maths' }, { distinction: 'Deuxième Prix' }, { distinction: 'Troisième Prix' }, { distinction: 'Mention' }] }, { nom: 'Moussa FALL', concours: 'Olympiades', distinction: 'Deuxième Prix' }, { nom: 'Fatou SARR', distinction: 'Médaille de bronze' }, { nom: 'Ibra BA', distinction: 'Mention' }]; renderPalmares()
   DB.lecons = [{ _id: 'a', theme: 'Citoyenneté', titre: 'Le respect du bien commun', eleve: 'Awa DIOP', matricule: 'M123', classe: 'Tle S2', datePub: '2025-01-10', video: 'https://youtu.be/dQw4w9WgXcQ' }]; renderLecons()
   DB.journal.numeros = [{ _id: 'j1', titre: 'Le Lynaqéen n°1', numero: '1', date: 'Mai 2026', desc: 'Premier numéro.', pdfUrl: 'https://example.com/x.pdf' }]
   DB.journal.actus = [{ tag: 'Sport', titre: 'Victoire', desc: 'Finale.' }]; renderJournal()
@@ -119,8 +119,11 @@ for (const [sel, label] of [['#mode-public .stitle', 'titres de section'], ['#mo
   const r = await contrast(a, sel); ok(r >= 4.5, `${label} : ${r.toFixed(2)}:1`, r.toFixed(2))
 }
 await show(a, 'palmares')
-for (const k of ['or', 'arg', 'bro', 'hon']) { const r = await contrast(a, `.palm-badge.${k}`); ok(r >= 4.5, `badge de distinction « ${k} » : ${r.toFixed(2)}:1`, r.toFixed(2)) }
-ok(await contrast(a, '.palm-student-name') >= 7 && await contrast(a, '.palm-meta') >= 4.5, 'cartes du palmarès : nom ≥ 7:1, détails ≥ 4,5:1')
+ok(await contrast(a, '.palm-student-name') >= 7 && await contrast(a, '.palm-card-cls') >= 4.5, 'cartes du palmarès : nom ≥ 7:1, classe ≥ 4,5:1')
+await a.evaluate(() => palmOpen(document.querySelector('#palmares-pub .palm-card'))); await a.waitForTimeout(700)
+for (const k of ['or', 'arg', 'bro', 'hon']) { const r = await contrast(a, `.palm-prize.${k} strong`); ok(r >= 4.5, `prix de la fiche détaillée « ${k} » : ${r.toFixed(2)}:1`, r.toFixed(2)) }
+ok(await contrast(a, '.palm-d-name') >= 7 && await contrast(a, '.palm-prize-sub') >= 4.5, 'fiche détaillée : nom ≥ 7:1, matière / niveau ≥ 4,5:1')
+await a.evaluate(() => palmCloseNow())
 await show(a, 'lecon')
 ok(await contrast(a, '.lvc-title') >= 7 && await contrast(a, '.lvc-meta') >= 4.5 && await contrast(a, '.lvc-theme') >= 4.5, 'leçons de vie : titre, informations et thème lisibles')
 await show(a, 'contacts')

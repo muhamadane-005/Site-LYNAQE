@@ -1,0 +1,161 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   PAGE PALMARÈS — galerie de cartes de lauréats, filtres par année et par concours, fenêtre de détail animée
+
+   PORTÉE : uniquement la page publique Palmarès (`#page-palmares`, `.palm-*`) et la fenêtre de détail, posée dans `#mode-public`.
+   Aucune couleur nouvelle : tout vient des variables du site public (`--kt-*`, définies dans public-theme.css, et ramenées aux
+   valeurs sombres par public-dark.css) ; le thème sombre fonctionne donc sans règle supplémentaire, sauf les pastilles ci-dessous.
+   BORDURES : une seule bordure, de 1 px, de la même couleur sur toutes les cartes (aucune bande colorée, aucun double filet).
+═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ═════════════════ 1. Filtres (année, puis concours) ═════════════════ */
+#mode-public .palm-filter-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 0 0 14px; }
+#mode-public .palm-filter-lbl {
+  display: inline-flex; align-items: center; gap: 7px; font-family: var(--kt-font-text); font-size: .74rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--kt-muted); min-width: 84px;
+}
+#mode-public .palm-filter-lbl i { color: var(--kt-gold); }
+#mode-public .palm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+#mode-public .palm-chip { border-width: 1px; min-height: 40px; padding: 7px 18px; font-size: .9rem; }
+#mode-public .palm-chip.active { box-shadow: none; }
+#mode-public .palm-status { margin: 6px 0 22px; font-size: .84rem; color: var(--kt-muted); min-height: 1.2em; }
+
+/* ═════════════════ 2. Grille et titres d'année ═════════════════ */
+#mode-public .palm-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: clamp(14px, 2.4vw, 24px); }
+#mode-public .palm-year-title {
+  grid-column: 1 / -1; display: flex; align-items: baseline; gap: 12px; margin: 14px 0 0; padding: 0 0 10px;
+  font-family: var(--kt-font-title); font-size: clamp(1.15rem, 3vw, 1.45rem); font-weight: 800; color: var(--kt-title);
+  border-bottom: 1px solid var(--kt-line); letter-spacing: -.01em;
+}
+#mode-public .palm-year-title:first-child { margin-top: 0; }
+#mode-public .palm-grid > .palm-year-title, #mode-public .palm-grid > .palm-year-title:hover { transform: none; box-shadow: none; transition: none; }   /* le survol « carte » de public.css ne concerne pas les titres d'année */
+#mode-public .palm-year-title small { font-family: var(--kt-font-text); font-size: .8rem; font-weight: 500; color: var(--kt-muted); letter-spacing: 0; }
+
+/* ═════════════════ 3. Carte (face initiale) : photo, nom, classe ═════════════════ */
+#mode-public .palm-card {
+  padding: 0; gap: 0; align-items: stretch; text-align: center; cursor: pointer; overflow: hidden;
+  border: 1px solid var(--kt-line); border-radius: var(--kt-r-card);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none;
+}
+#mode-public .palm-card-photo {
+  width: 100%; height: auto; aspect-ratio: 4 / 5; border: 0; border-radius: 0; flex-shrink: 0;
+  background: var(--kt-bg-soft); overflow: hidden;
+}
+#mode-public .palm-card-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; transition: transform .6s var(--kt-ease); }
+@media (hover: hover) { #mode-public .palm-card:hover .palm-card-photo img { transform: scale(1.04); } }
+#mode-public .palm-card-txt { padding: 14px 14px 18px; display: flex; flex-direction: column; gap: 4px; }
+#mode-public .palm-card .palm-student-name { font-family: var(--kt-font-title); font-size: 1.05rem; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+#mode-public .palm-card-cls { font-size: .82rem; font-weight: 600; color: var(--kt-muted); }
+#mode-public .palm-card:focus-visible { outline: 2px solid var(--kt-brand-l); outline-offset: 3px; }
+#mode-public .palm-card-open { visibility: hidden; }
+
+/* Emplacement de remplacement (aucune photo, ou photo introuvable) : initiales sur fond bleu marine, fidèle à l'identité du site */
+#mode-public .palm-ph {
+  display: grid; place-items: center; position: relative;
+  background: radial-gradient(circle at 78% 18%, rgba(255,255,255,.14) 0 22%, transparent 23%), linear-gradient(155deg, var(--kt-navy-m), var(--kt-brand));
+}
+#mode-public .palm-ph-in { display: grid; place-items: center; color: var(--kt-gold); font-family: var(--kt-font-title); }
+#mode-public .palm-ph-in b { font-size: clamp(2rem, 6vw, 3rem); font-weight: 800; letter-spacing: .04em; }
+#mode-public .palm-ph-in i { font-size: 2.2rem; }
+
+/* ═════════════════ 4. Fenêtre de détail : la carte agrandie ═════════════════ */
+html.palm-lock, html.palm-lock body { overflow: hidden; }
+#mode-public .palm-overlay {
+  position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: clamp(10px, 3vw, 28px);
+  background: rgba(7, 15, 30, .62); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
+}
+#mode-public .palm-detail {
+  position: relative; width: min(580px, 100%); max-height: 88vh; max-height: min(88dvh, 780px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface-1); color: var(--kt-text); border: 1px solid var(--kt-line); border-radius: var(--kt-r-card);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .35); transform-origin: center;
+}
+#mode-public .palm-detail:focus { outline: none; }
+#mode-public .palm-close {
+  position: absolute; top: 12px; right: 12px; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 0; border-radius: 50%; background: var(--kt-bg-soft); color: var(--kt-title); font-size: 1.05rem;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+#mode-public .palm-close:hover { background: var(--kt-brand); color: #fff; transform: rotate(90deg); }
+#mode-public .palm-close:focus-visible { outline: 2px solid var(--kt-brand-l); outline-offset: 2px; }
+
+#mode-public .palm-d-head { display: flex; gap: 22px; align-items: center; padding: 28px 64px 22px 28px; }
+#mode-public .palm-d-photo { flex: 0 0 132px; width: 132px; aspect-ratio: 4 / 5; border-radius: 14px; overflow: hidden; border: 1px solid var(--kt-line); background: var(--kt-bg-soft); }
+#mode-public .palm-d-photo img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+#mode-public .palm-d-photo.palm-ph { border: 0; }
+#mode-public .palm-d-id { min-width: 0; }
+#mode-public .palm-d-name { margin: 0; font-family: var(--kt-font-title); font-size: clamp(1.25rem, 3.4vw, 1.6rem); line-height: 1.2; font-weight: 800; color: var(--kt-title); overflow-wrap: anywhere; text-wrap: balance; }
+#mode-public .palm-d-cls { margin-top: 4px; font-size: .95rem; font-weight: 600; color: var(--kt-muted); }
+#mode-public .palm-d-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#mode-public .palm-d-chip {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 13px; border-radius: var(--kt-r-btn); font-size: .8rem; font-weight: 600;
+  background: var(--kt-brand-xl); color: var(--kt-brand-d);
+}
+#mode-public .palm-d-chip i { font-size: .74rem; }
+#mode-public .palm-d-body { padding: 0 28px 28px; }
+#mode-public .palm-d-sub { padding-top: 18px; border-top: 1px solid var(--kt-line); font-size: .74rem; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--kt-muted); }
+#mode-public .palm-prizes { list-style: none; margin: 6px 0 0; padding: 0; }
+#mode-public .palm-prize { display: flex; align-items: center; gap: 14px; padding: 13px 0; }
+#mode-public .palm-prize + .palm-prize { border-top: 1px solid var(--kt-line); }
+#mode-public .palm-prize-ic { flex: 0 0 42px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-size: 1.3rem; background: var(--kt-brand-xl); }
+#mode-public .palm-prize.or  .palm-prize-ic { background: var(--kt-gold-xl); }
+#mode-public .palm-prize.arg .palm-prize-ic { background: #f1f3f7; }
+#mode-public .palm-prize.bro .palm-prize-ic { background: #fdf0e6; }
+#mode-public .palm-prize-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#mode-public .palm-prize-tx strong { font-size: 1.02rem; font-weight: 800; color: var(--kt-title); overflow-wrap: anywhere; }
+#mode-public .palm-prize-sub { font-size: .86rem; color: var(--kt-muted); }
+html[data-theme="dark"] #mode-public .palm-prize.arg .palm-prize-ic { background: rgba(148, 163, 184, .16); }
+html[data-theme="dark"] #mode-public .palm-prize.bro .palm-prize-ic { background: rgba(216, 146, 90, .16); }
+html[data-theme="dark"] #mode-public .palm-close:hover { color: #fff; }
+
+/* Apparition en cascade du contenu (après l'agrandissement de la carte) et disparition rapide à la fermeture */
+@keyframes palm-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+#mode-public .palm-in :is(.palm-d-photo, .palm-d-id, .palm-d-sub, .palm-prize) { animation-name: palm-rise; animation-duration: .5s; animation-fill-mode: both; animation-timing-function: var(--kt-ease); }
+#mode-public .palm-in .palm-d-photo { animation-delay: .12s; }
+#mode-public .palm-in .palm-d-id { animation-delay: .18s; }
+#mode-public .palm-in .palm-d-sub { animation-delay: .2s; }
+#mode-public .palm-out :is(.palm-d-head, .palm-d-body, .palm-close) { opacity: 0; transition: opacity .16s ease; }
+@media (prefers-reduced-motion: reduce) {
+  #mode-public .palm-in :is(.palm-d-photo, .palm-d-id, .palm-d-sub, .palm-prize) { animation: none; }
+  #mode-public .palm-card-photo img, #mode-public .palm-close { transition: none; }
+}
+
+/* ═════════════════ 5. Tablettes et téléphones ═════════════════ */
+@media (max-width: 820px) {
+  #mode-public .palm-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+}
+@media (max-width: 560px) {
+  #mode-public .palm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  #mode-public .palm-card-txt { padding: 11px 10px 14px; }
+  #mode-public .palm-card .palm-student-name { font-size: .95rem; }
+  #mode-public .palm-filter-lbl { min-width: 0; width: 100%; }
+  #mode-public .palm-chip { min-height: 44px; padding: 8px 16px; }
+  #mode-public .palm-overlay { align-items: flex-end; padding: 10px; }
+  #mode-public .palm-detail { max-height: 90vh; max-height: 90dvh; }
+  #mode-public .palm-d-head { flex-direction: column; text-align: center; padding: 26px 20px 18px; gap: 16px; }
+  #mode-public .palm-d-photo { flex-basis: auto; width: 150px; }
+  #mode-public .palm-d-chips { justify-content: center; }
+  #mode-public .palm-d-body { padding: 0 20px 24px; }
+  #mode-public .palm-close { width: 44px; height: 44px; top: 10px; right: 10px; }
+}
+
+/* ═════════════════ 6. Panneau d'administration « Palmarès » (hors site public : variables de l'espace privé) ═════════════════ */
+.palm-adm-tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 14px; }
+.palm-adm-tools input { flex: 1 1 240px; min-width: 0; }
+.palm-adm-tools select { flex: 0 1 220px; }
+.palm-adm-year { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; font-weight: 800; font-size: .95rem; color: var(--gray-100); }
+.palm-adm-year small { font-weight: 500; color: var(--gray-400); font-size: .78rem; }
+.palm-adm-prizes { display: flex; flex-wrap: wrap; gap: 6px; }
+.palm-adm-prize { display: inline-flex; align-items: center; gap: 6px; }
+.palm-adm-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 2px; opacity: .65; }
+.palm-adm-x:hover { opacity: 1; color: var(--red); }
+.palm-adm-note { color: var(--gray-400); }
+.palm-adm-act { white-space: nowrap; }
+tr.palm-adm-editing { outline: 1px solid var(--blue-350); outline-offset: -1px; }
+.palm-prizes-h { margin: 14px 0 8px; font-weight: 800; font-size: .86rem; color: var(--gray-200); display: flex; align-items: center; gap: 8px; }
+.palm-row { padding: 10px 12px 2px; margin-bottom: 10px; border: 1px solid var(--border-subtle); border-radius: 10px; }
+.palm-row-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: .82rem; color: var(--gray-200); }
+.palm-row:only-child .palm-row-x { display: none; }
+.palm-adm-photo { display: flex; gap: 12px; align-items: center; margin-top: 8px; font-size: .82rem; }
+.palm-adm-photo img { width: 56px; height: 70px; object-fit: cover; object-position: top; border-radius: 8px; }
+.palm-adm-chk { display: flex; gap: 6px; align-items: center; margin-top: 6px; cursor: pointer; }
+.palm-row .pf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .palm-row .pf-row { grid-template-columns: 1fr; } }
