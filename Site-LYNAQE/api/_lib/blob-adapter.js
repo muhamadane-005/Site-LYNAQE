@@ -50,14 +50,14 @@ function createBlobAdapter(env, deps) {
    * sans cela, si l'OIDC est indisponible, le SDK retomberait en silence sur BLOB_READ_WRITE_TOKEN (s'il existe) et ignorerait le storeId,
    * donc pourrait écrire dans un AUTRE magasin. Ici : pas d'OIDC = échec fermé.
    */
-  async function authFor(cfg) {
+  async function authFor(cfg, store) {
     var tok = '';
     try {
       if (deps.getOidcToken) tok = await deps.getOidcToken();
       else { if (!oidc) oidc = require('@vercel/oidc'); tok = await oidc.getVercelOidcToken(); }
     } catch (e) { tok = ''; }
     tok = typeof tok === 'string' ? tok.trim() : '';
-    if (!tok) throw { code: 'store-not-configured', reason: 'oidc' };
+    if (!tok) throw { code: 'store-not-configured', store: store, reason: 'oidc', seen: config.seenNames(env) };
     return { storeId: cfg.storeId, oidcToken: tok };
   }
   return {
@@ -69,7 +69,7 @@ function createBlobAdapter(env, deps) {
         request: o.request, body: o.body, webhookPublicKey: cfg.webhookPublicKey,   // la clé de CE magasin (le SDK lirait sinon BLOB_WEBHOOK_PUBLIC_KEY)
         getSignedToken: async function (pathname, clientPayload, multipart) {
           var c = await o.onBeforeGenerateToken(pathname, clientPayload, multipart);
-          var a = await authFor(cfg);
+          var a = await authFor(cfg, o.store);
           var token = await sdk.issueSignedToken({
             storeId: a.storeId, oidcToken: a.oidcToken, pathname: pathname, operations: ['put'],
             validUntil: c.validUntil, allowedContentTypes: c.allowedContentTypes, maximumSizeInBytes: c.maximumSizeInBytes
@@ -83,7 +83,7 @@ function createBlobAdapter(env, deps) {
       var cfg = config.storeConfig(o.store, env);
       assertPathInStore(o.store, o.pathname);
       load();
-      var a = await authFor(cfg);
+      var a = await authFor(cfg, o.store);
       var signed = await sdk.issueSignedToken({ storeId: a.storeId, oidcToken: a.oidcToken, pathname: o.pathname, operations: ['get'], validUntil: o.validUntil });
       assertTokenStore(signed, cfg);
       var r = await sdk.presignUrl(signed, { operation: 'get', pathname: o.pathname, validUntil: o.validUntil, access: o.store === 'private' ? 'private' : 'public' });
@@ -94,7 +94,7 @@ function createBlobAdapter(env, deps) {
       var cfg = config.storeConfig(o.store, env);
       assertPathInStore(o.store, o.pathname);
       load();
-      var a = await authFor(cfg);
+      var a = await authFor(cfg, o.store);
       try { await sdk.del(o.pathname, { storeId: a.storeId, oidcToken: a.oidcToken }); }
       catch (e) { if (e && e.name === 'BlobNotFoundError') return; throw e; }
     },
@@ -102,7 +102,7 @@ function createBlobAdapter(env, deps) {
       var cfg = config.storeConfig(o.store, env);
       assertPathInStore(o.store, o.pathname);
       load();
-      var a = await authFor(cfg);
+      var a = await authFor(cfg, o.store);
       try { var h = await sdk.head(o.pathname, { storeId: a.storeId, oidcToken: a.oidcToken }); return { uploadedAt: h && h.uploadedAt ? new Date(h.uploadedAt).getTime() : 0 }; }
       catch (e) { if (e && e.name === 'BlobNotFoundError') return null; throw e; }
     }

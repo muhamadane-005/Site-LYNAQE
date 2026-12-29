@@ -9,6 +9,8 @@
 
 var policy = require('./policy');
 var auth = require('./auth');
+var REASONS = require('./blob-config').REASONS;
+var SEEN_NAME = /^BLOB[A-Z0-9_]{0,24}_(STORE_ID|WEBHOOK_PUBLIC_KEY)$/;
 
 var UPLOAD_TOKEN_TTL_MS = 10 * 60 * 1000;     // le jeton d'envoi direct expire après 10 minutes
 var SIGN_TTL_AUTH_MS = 10 * 60 * 1000;        // adresse signée d'un compte connecté : 10 minutes
@@ -34,8 +36,20 @@ async function readBody(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch (e) { return undefined; }
 }
 function isStoreError(e) { return !!e && e.code === 'store-not-configured'; }
-function fail(res, e) {
-  if (isStoreError(e)) return send(res, 503, { error: 'store-not-configured' });
+/** Corps du 503 « stockage non configuré » : motif et magasin issus de LISTES FERMÉES (jamais un message libre, jamais une valeur).
+    `seen` (noms des variables Blob présentes, pour repérer un nom mal orthographié) n'est ajouté que pour un compte connecté. */
+function storeErrorBody(e, who) {
+  var body = { error: 'store-not-configured' };
+  if (REASONS.indexOf(e.reason) < 0) return body;                               // erreur sans motif connu : réponse inchangée
+  body.reason = e.reason;
+  if (e.store === 'public' || e.store === 'private') body.store = e.store;
+  if (who && !who.anonymous && Array.isArray(e.seen)) {
+    body.seen = e.seen.filter(function (n) { return typeof n === 'string' && SEEN_NAME.test(n); }).slice(0, 12);
+  }
+  return body;
+}
+function fail(res, e, who) {
+  if (isStoreError(e)) return send(res, 503, storeErrorBody(e, who));
   if (e && e.code === 'unavailable') return send(res, 503, { error: 'unavailable' });
   return send(res, 500, { error: 'internal' });
 }
@@ -84,7 +98,7 @@ function createHandlers(deps) {
         }
       });
       return send(res, 200, out);
-    } catch (e) { return fail(res, e); }
+    } catch (e) { return fail(res, e, who); }
   }
 
   /* ── Lecture : adresse signée temporaire (fichiers privés uniquement) ── */
@@ -136,7 +150,7 @@ function createHandlers(deps) {
         results[pathname] = { url: s.url, expiresAt: exp };
       }
       return send(res, 200, { results: results });
-    } catch (e) { return fail(res, e); }
+    } catch (e) { return fail(res, e, who); }
   }
 
   /* ── Lecture par adresse stable : GET /api/blob/file?p=<chemin> → redirection vers une adresse signée de 5 minutes ──
@@ -156,7 +170,7 @@ function createHandlers(deps) {
       res.statusCode = 302; res.setHeader('Location', s.url);
       res.setHeader('Cache-Control', 'private, max-age=120'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer');
       res.end();
-    } catch (e) { return fail(res, e); }
+    } catch (e) { return fail(res, e, who); }
   }
 
   /* ── Suppression ── */
@@ -192,7 +206,7 @@ function createHandlers(deps) {
         results[pathname] = { ok: true };
       }
       return send(res, 200, { results: results });
-    } catch (e) { return fail(res, e); }
+    } catch (e) { return fail(res, e, who); }
   }
 
   return { upload: upload, sign: sign, remove: remove, file: file };

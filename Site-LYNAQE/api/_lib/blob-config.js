@@ -37,6 +37,37 @@ function readVar(env, name) {
   var v = env[name];
   return typeof v === 'string' && v.trim() ? v.trim() : '';
 }
+/** État d'une variable SANS jamais exposer sa valeur : 'ok' | 'empty' (présente mais vide) | 'absent'. */
+function varState(env, name) {
+  var v = env[name];
+  if (typeof v !== 'string') return 'absent';
+  return v.trim() ? 'ok' : 'empty';
+}
+
+/**
+ * Motifs de refus (liste FERMÉE, reprise telle quelle dans la réponse 503 — jamais une valeur, jamais un message libre) :
+ *   association        l'association magasin → groupe est inconnue (garde interne, inatteignable tant que ASSOCIATION est gelée)
+ *   same-group         les deux magasins pointeraient vers le même groupe de variables (garde interne)
+ *   store-id-absent    la variable <GROUPE>_STORE_ID n'existe pas dans l'environnement de la fonction
+ *   store-id-empty     la variable <GROUPE>_STORE_ID existe mais est vide
+ *   same-store-id      <GROUPE>_STORE_ID égale l'identifiant de l'AUTRE magasin (un fichier privé pourrait être traité comme public)
+ *   webhook-key-absent la variable <GROUPE>_WEBHOOK_PUBLIC_KEY n'existe pas (exigée pour l'envoi seulement)
+ *   webhook-key-empty  la variable <GROUPE>_WEBHOOK_PUBLIC_KEY existe mais est vide
+ *   oidc               aucun jeton OIDC (défini dans blob-adapter.js)
+ */
+var REASONS = Object.freeze(['association', 'same-group', 'store-id-absent', 'store-id-empty', 'same-store-id', 'webhook-key-absent', 'webhook-key-empty', 'oidc']);
+
+/** Noms (jamais les valeurs) des variables de la famille Blob présentes dans l'environnement : repère un nom mal orthographié ou un autre préfixe. */
+function seenNames(env) {
+  try {
+    return Object.keys(env || {}).filter(function (k) { return /^BLOB[A-Z0-9_]{0,24}_(STORE_ID|WEBHOOK_PUBLIC_KEY)$/.test(k); }).sort().slice(0, 12);
+  } catch (e) { return []; }
+}
+function notConfigured(store, reason, env) {
+  var e = { code: 'store-not-configured', store: store, reason: reason };
+  if (reason !== 'association' && reason !== 'same-group') e.seen = seenNames(env);
+  return e;
+}
 function normalizeId(id) { return id.indexOf('store_') === 0 ? id.slice(6) : id; }
 
 /**
@@ -48,19 +79,21 @@ function normalizeId(id) { return id.indexOf('store_') === 0 ? id.slice(6) : id;
 function storeConfig(store, env, needWebhook) {
   env = env || process.env;
   var prefix = prefixFor(store);
-  if (!prefix) throw { code: 'store-not-configured', store: store };
+  if (!prefix) throw notConfigured(store, 'association', env);
   var other = store === 'public' ? 'private' : 'public', otherPrefix = prefixFor(other);
-  if (otherPrefix && otherPrefix === prefix) throw { code: 'store-not-configured', store: store };
+  if (otherPrefix && otherPrefix === prefix) throw notConfigured(store, 'same-group', env);
+  var idState = varState(env, GROUPS[prefix].storeId);
+  if (idState !== 'ok') throw notConfigured(store, idState === 'empty' ? 'store-id-empty' : 'store-id-absent', env);
   var storeId = readVar(env, GROUPS[prefix].storeId);
-  if (!storeId) throw { code: 'store-not-configured', store: store };
   if (otherPrefix) {
     var otherId = readVar(env, GROUPS[otherPrefix].storeId);
-    if (otherId && normalizeId(otherId) === normalizeId(storeId)) throw { code: 'store-not-configured', store: store };
+    if (otherId && normalizeId(otherId) === normalizeId(storeId)) throw notConfigured(store, 'same-store-id', env);
   }
   var key = '';
   if (needWebhook) {
+    var keyState = varState(env, GROUPS[prefix].webhookKey);
+    if (keyState !== 'ok') throw notConfigured(store, keyState === 'empty' ? 'webhook-key-empty' : 'webhook-key-absent', env);
     key = readVar(env, GROUPS[prefix].webhookKey);
-    if (!key) throw { code: 'store-not-configured', store: store };
   }
   return { prefix: prefix, storeId: storeId, webhookPublicKey: key };
 }
@@ -71,4 +104,4 @@ function storesDistinct(env) {
   catch (e) { return false; }
 }
 
-module.exports = { GROUPS: GROUPS, ASSOCIATION: ASSOCIATION, prefixFor: prefixFor, storeConfig: storeConfig, storesDistinct: storesDistinct };
+module.exports = { GROUPS: GROUPS, ASSOCIATION: ASSOCIATION, REASONS: REASONS, prefixFor: prefixFor, storeConfig: storeConfig, storesDistinct: storesDistinct, seenNames: seenNames };

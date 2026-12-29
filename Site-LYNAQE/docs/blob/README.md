@@ -89,6 +89,21 @@ au navigateur, ni journalisées. À définir pour chaque environnement (**Develo
 * Le **client** refuse d'enregistrer un fichier d'une zone publique qui aurait atterri dans le magasin privé.
 * Les fichiers privés n'ont jamais d'adresse permanente : seulement des adresses signées courtes, après vérification des droits.
 
+### Diagnostic d'un `503 store-not-configured`
+
+La réponse précise le **motif** et le **magasin** (listes fermées, jamais une valeur, jamais un jeton) :
+`{ "error": "store-not-configured", "reason": "…", "store": "public|private", "seen": [ noms de variables Blob présentes ] }`.
+`seen` (noms seulement, famille `BLOB…_STORE_ID` / `BLOB…_WEBHOOK_PUBLIC_KEY`) n'est fourni qu'à un compte connecté.
+
+| `reason` | Signification | Correction |
+|---|---|---|
+| `store-id-absent` | `BLOB_STORE_ID` (privé) ou `BLOB2_STORE_ID` (public) n'existe pas dans l'environnement de la fonction | vérifier le nom exact, l'environnement (Preview) et la portée de branche, puis redéployer |
+| `store-id-empty` | la variable existe mais est vide | renseigner la valeur, puis redéployer |
+| `same-store-id` | les deux magasins ont le même identifiant (refusé pour les deux : échec fermé) | corriger l'association des variables |
+| `webhook-key-absent` / `webhook-key-empty` | `…_WEBHOOK_PUBLIC_KEY` du magasin manque (exigée pour l'**envoi** seulement) | renseigner la variable, puis redéployer |
+| `oidc` | aucun jeton OIDC pour la fonction | vérifier que l'OIDC (fédération de jetons) est disponible pour le projet et l'environnement |
+| `association`, `same-group` | gardes internes (inatteignables tant que `blob-config.js` n'est pas modifié) | — |
+
 Variables facultatives : `LYNAQE_FIREBASE_PROJECT` (défaut `lynaqe-kaffrine`), `LYNAQE_FIRESTORE_BASE` (tests : émulateur).
 
 ## Déploiement
