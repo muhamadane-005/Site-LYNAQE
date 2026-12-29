@@ -215,7 +215,7 @@ ok(albPaths.every((p) => sAdm.json.results[p].error === 'forbidden'), 'rôle adm
 const sGal = await api(ga, 'sign', { paths: albPaths })
 ok(albPaths.every((p) => sGal.json.results[p].url), 'rôle galerie : lecture autorisée', JSON.stringify(sGal.json))
 const sAnon = await api(stu, 'sign', { paths: albPaths }, true)
-ok(albPaths.every((p) => sAnon.json.results[p].error === 'forbidden'), 'visiteur sans compte : aucune adresse signée', JSON.stringify(sAnon.json))
+ok(sAnon.status === 401, 'visiteur sans compte : aucune adresse signée (/api/blob/sign réservé aux comptes connectés : 401)', JSON.stringify(sAnon))
 const sBad = await api(stu, 'sign', { paths: ['albums/../exercices/x/y.png', 'militaire/photos/a/b.png', 'asca-media/lycee/zzz/ghost.png'] })
 ok(sBad.status === 200 && Object.values(sBad.json.results).every((r) => r.error), 'chemins invalides, publics ou sans fiche : jamais signés', JSON.stringify(sBad.json))
 const rGalUp = await tryUpload(ga, 'albums/Galerie_SIM/1_a.png')
@@ -272,7 +272,7 @@ const rB = await tryUpload(pb, 'exercices/' + U.profA + '/' + (exo && exo.id) + 
 ok(!rB.ok && rB.code === 'blob/forbidden', 'un professeur ne dépose rien dans le dossier d’un autre', JSON.stringify(rB))
 const rBd = await api(pb, 'delete', { paths: dpaths }); ok(dpaths.every((p) => rBd.json.results[p].error === 'forbidden'), 'ni ne supprime ses documents', JSON.stringify(rBd.json))
 const rTsUp = await tryUpload(t1, 'exercices/' + U.ts1 + '/e1/copie.pdf', 'copie.pdf', 'application/pdf', PDF.toString('base64')); ok(!rTsUp.ok && rTsUp.code === 'blob/forbidden', 'un élève ne peut déposer aucune copie (pas de remise numérique)', JSON.stringify(rTsUp))
-const sAnon2 = await api(pr, 'sign', { paths: dpaths }, true); ok(dpaths.every((p) => sAnon2.json.results[p].error === 'forbidden'), 'visiteur sans compte : aucun document', JSON.stringify(sAnon2.json))
+const sAnon2 = await api(pr, 'sign', { paths: dpaths }, true); ok(sAnon2.status === 401, 'visiteur sans compte : aucun document (401)', JSON.stringify(sAnon2))
 const rSu = await api(su, 'sign', { paths: dpaths }); ok(dpaths.every((p) => rSu.json.results[p].error === 'forbidden') || dpaths.every((p) => rSu.json.results[p].url), 'Super Admin : même décision que les règles d’origine (lecture selon la fiche)', JSON.stringify(rSu.json))
 /* duplication : les documents sont recopiés dans le dossier du nouvel exercice */
 await pr.click('.exa-item:has-text("SIM Exo Blob") button:has-text("Dupliquer")'); await pr.waitForSelector('#exa-titre')

@@ -115,6 +115,21 @@ test('asca-media : suppression — jamais un média publié par le surveillant ;
   assert.ok(P.can('delete', p, surv, { orphanOk: true }));
   assert.strictEqual(P.can('delete', parse('asca-media/college/m1/f.jpg'), surv, { media: { published: false } }), false, 'autre cycle');
 });
+test('asca-media : lecture SANS fiche réservée au personnel ASCA (administrateur ASCA, Super Admin, surveillant du cycle — storage.rules)', () => {
+  const m = (c) => parse('asca-media/' + c + '/m1/f.jpg');
+  const asc = (role, cycle, actif) => F('asca', { asca: { role, cycle, actif: actif !== false } });
+  assert.ok(P.can('read', m('lycee'), F('superadmin')));
+  assert.ok(P.can('read', m('college'), asc('admin_asca')));
+  assert.ok(P.can('read', m('all'), asc('admin_asca')));
+  assert.ok(P.can('read', m('lycee'), asc('surveillant', 'lycee')));
+  assert.strictEqual(P.can('read', m('college'), asc('surveillant', 'lycee')), false, 'autre cycle');
+  assert.strictEqual(P.can('read', m('lycee'), asc('surveillant', 'lycee', false)), false, 'profil ASCA désactivé');
+  assert.strictEqual(P.can('read', m('lycee'), F('asca', { user: { role: 'asca', actif: false }, asca: { role: 'surveillant', cycle: 'lycee', actif: true } })), false, 'compte désactivé');
+  assert.strictEqual(P.can('read', m('lycee'), F('superadmin', { user: { role: 'superadmin', actif: false } })), false, 'Super Admin désactivé');
+  for (const r of ['membre', 'eleve', 'admin_classe', 'colonel', 'encadrement', 'directeur_etudes']) assert.strictEqual(P.can('read', m('lycee'), asc(r, 'lycee')), false, r + ' : la fiche décide (validée / publiée)');
+  for (const r of ['administration', 'galerie', 'lecon', 'prof', 'eleve', 'asca_contenu']) assert.strictEqual(P.can('read', m('lycee'), F(r)), false, r);
+  assert.strictEqual(P.can('read', m('lycee'), F('asca')), false, 'rôle users.asca sans profil asca-users');
+});
 
 test('exercices : un professeur dans SON dossier ; suppression par lui ou le Super Admin', () => {
   const p = parse('exercices/profA/e1/f.pdf');

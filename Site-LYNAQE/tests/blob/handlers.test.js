@@ -10,9 +10,10 @@ const DOCS = {
   'users/su': { role: 'superadmin' }, 'users/adm': { role: 'administration' }, 'users/gal': { role: 'galerie' }, 'users/lec': { role: 'lecon' },
   'users/off': { role: 'superadmin', actif: false }, 'users/eleveA': { role: 'eleve' }, 'users/eleveOff': { role: 'eleve' }, 'users/profA': { role: 'prof' }, 'users/profB': { role: 'prof' },
   'users/cont': { role: 'asca_contenu' }, 'users/survL': { role: 'asca' }, 'users/survC': { role: 'asca' }, 'users/aAdm': { role: 'asca' }, 'users/vsc': { role: 'vie_scolaire', orgs: ['gosco'] },
-  'users/pres': { role: 'eleve' },
+  'users/pres': { role: 'eleve' }, 'users/survOff': { role: 'asca' }, 'users/survDis': { role: 'asca', actif: false },
   'students/eleveA': { actif: true }, 'students/eleveOff': { actif: false }, 'students/pres': { actif: true },
   'asca-users/survL': { role: 'surveillant', cycle: 'lycee', actif: true }, 'asca-users/survC': { role: 'surveillant', cycle: 'college', actif: true }, 'asca-users/aAdm': { role: 'admin_asca', actif: true },
+  'asca-users/survOff': { role: 'surveillant', cycle: 'lycee', actif: false }, 'asca-users/survDis': { role: 'surveillant', cycle: 'lycee', actif: true },   // profil ASCA désactivé ; compte désactivé
   'vs-membres/gosco__pres': { niveau: 'president', statut: 'actif' },
   'asca-media/pub': { storagePath: 'asca-media/lycee/pub/p.jpg', cycle: 'lycee', published: true, consentVerified: true, validated: true },
   'asca-media/val': { storagePath: 'asca-media/lycee/val/p.jpg', cycle: 'lycee', published: false, consentVerified: true, validated: true },
@@ -31,7 +32,8 @@ function deny(path, uid) {
     if (['survL', 'survC', 'aAdm'].includes(uid) && d.validated) return false;
     return true;
   }
-  if (path === 'exercices/ex1') return !['profA', 'su', 'eleveA'].includes(uid);       // eleveA = élève ciblé ; profB, autres : refusé
+  // Firestore (isManager) laisse AUSSI lire la fiche au rôle « administration » ; eleveA = élève ciblé ; profB, autres : refusé
+  if (path === 'exercices/ex1') return !['profA', 'su', 'eleveA', 'adm'].includes(uid);
   if (path.startsWith('users/')) return path !== 'users/' + uid && uid !== 'su';
   if (path.startsWith('students/')) return path !== 'students/' + uid;
   if (path.startsWith('asca-users/')) return path !== 'asca-users/' + uid;
@@ -140,6 +142,7 @@ test('envoi : type déclaré absent ou charge utile illisible → 400', async ()
 
 /* ───────────── Lecture signée ───────────── */
 const signOf = async (m, paths, who) => call(m.h.sign, { body: { paths }, authToken: who ? T(who) : undefined });
+const fileOf = async (m, p, who) => { const req = { method: 'GET', url: '/api/blob/file?p=' + encodeURIComponent(p), headers: who ? { authorization: 'Bearer ' + T(who) } : {} }; const { mockRes } = require('./helpers'); const res = mockRes(); await m.h.file(req, res); return res; };
 test('lecture : entrées invalides', async () => {
   const m = mk();
   for (const b of [{}, { paths: [] }, { paths: 'x' }, { paths: new Array(31).fill('albums/a/b.jpg') }]) assert.strictEqual((await call(m.h.sign, { body: b })).statusCode, 400);
@@ -156,23 +159,24 @@ test('albums : administrateurs autorisés et élèves actifs seulement ; adresse
   const ok = m.blob.log.sign.at(-1); assert.strictEqual(ok.store, 'private'); assert.strictEqual(ok.validUntil, 1700000000000 + 10 * 60 * 1000);
   for (const who of [null, 'adm', 'eleveOff', 'profA', 'off', 'inconnu', 'cont']) { const r = await signOf(m, ['albums/Fete/a.jpg'], who); const e = r.json && r.json.results ? r.json.results['albums/Fete/a.jpg'] : r.json; assert.ok(!e.url, 'refusé : ' + who); }
 });
+// Un visiteur lit par l'adresse stable /api/blob/file (un fichier par requête) : /api/blob/sign est réservé aux comptes connectés (A1).
 test('ASCA : un visiteur anonyme lit UNIQUEMENT si published, consentVerified ET validated sont vrais (revérifié côté serveur)', async () => {
   const m = mk({ anonRead: ['asca-media/pub', 'asca-media/val', 'asca-media/pubNoConsent', 'asca-media/pubNotVal', 'asca-media/draft'], deny: () => false });
-  const r = await signOf(m, ['asca-media/lycee/pub/p.jpg', 'asca-media/lycee/val/p.jpg', 'asca-media/lycee/pubNoConsent/p.jpg', 'asca-media/lycee/pubNotVal/p.jpg', 'asca-media/lycee/draft/p.jpg', 'asca-media/lycee/inexistant/p.jpg']);
-  const x = r.json.results;
-  assert.ok(x['asca-media/lycee/pub/p.jpg'].url, 'média conforme');
-  for (const p of ['val', 'pubNoConsent', 'pubNotVal', 'draft', 'inexistant']) assert.strictEqual(x['asca-media/lycee/' + p + '/p.jpg'].error, 'forbidden', p);
+  assert.strictEqual((await fileOf(m, 'asca-media/lycee/pub/p.jpg')).statusCode, 302, 'média conforme');
+  for (const p of ['val', 'pubNoConsent', 'pubNotVal', 'draft', 'inexistant']) assert.strictEqual((await fileOf(m, 'asca-media/lycee/' + p + '/p.jpg')).statusCode, 403, p);
   assert.strictEqual(m.blob.log.sign.length, 1);
   assert.strictEqual(m.blob.log.sign[0].validUntil, 1700000000000 + 5 * 60 * 1000, 'visiteur : 5 minutes');
 });
 test('ASCA : même si les règles Firestore laissaient lire (défaillance), un visiteur ne reçoit rien d’un média non conforme', async () => {
   const m = mk({ anonRead: Object.keys(DOCS).filter((k) => k.startsWith('asca-media/')), deny: () => false });
-  const r = await signOf(m, ['asca-media/lycee/val/p.jpg', 'asca-media/lycee/pubNoConsent/p.jpg', 'asca-media/lycee/draft/p.jpg']);
-  assert.ok(Object.values(r.json.results).every((v) => v.error === 'forbidden')); assert.strictEqual(m.blob.log.sign.length, 0);
+  for (const p of ['asca-media/lycee/val/p.jpg', 'asca-media/lycee/pubNoConsent/p.jpg', 'asca-media/lycee/draft/p.jpg']) assert.strictEqual((await fileOf(m, p)).statusCode, 403, p);
+  assert.strictEqual(m.blob.log.sign.length, 0);
 });
 test('ASCA : le chemin doit correspondre à la fiche (storagePath et cycle) — pas de lecture d’un autre fichier via l’identifiant d’un média publié', async () => {
   const m = mk({ anonRead: ['asca-media/pub'], deny: () => false });
-  const r = await signOf(m, ['asca-media/lycee/pub/autre.jpg', 'asca-media/college/pub/p.jpg']);
+  for (const p of ['asca-media/lycee/pub/autre.jpg', 'asca-media/college/pub/p.jpg']) assert.strictEqual((await fileOf(m, p)).statusCode, 403, p);
+  // même règle pour un compte connecté qui n'est pas du personnel ASCA (élève)
+  const r = await signOf(m, ['asca-media/lycee/pub/autre.jpg', 'asca-media/college/pub/p.jpg'], 'eleveA');
   assert.ok(Object.values(r.json.results).every((v) => v.error === 'forbidden'));
 });
 test('ASCA : personnel et membres selon les règles Firestore (validé = membres, tout = personnel du cycle)', async () => {
@@ -189,12 +193,27 @@ test('ASCA : personnel et membres selon les règles Firestore (validé = membres
 test('exercices : lecture uniquement si Firestore laisse lire la fiche ET que le fichier en fait partie', async () => {
   const m = mk(); const a = 'exercices/profA/ex1/a.pdf';
   for (const who of ['profA', 'su', 'eleveA']) assert.ok((await signOf(m, [a], who)).json.results[a].url, who);
-  for (const who of ['profB', 'gal', 'eleveOff']) assert.strictEqual((await signOf(m, [a], who)).json.results[a].error, 'forbidden', who);
-  assert.ok(!(await signOf(m, [a], null)).json.results[a].url, 'anonyme');
+  for (const who of ['profB', 'gal', 'eleveOff', 'adm']) assert.strictEqual((await signOf(m, [a], who)).json.results[a].error, 'forbidden', who);
+  assert.strictEqual((await signOf(m, [a], null)).statusCode, 401, 'anonyme : adresse signée réservée aux comptes connectés');
   const other = 'exercices/profA/ex1/pirate.pdf';
   assert.strictEqual((await signOf(m, [other], 'eleveA')).json.results[other].error, 'forbidden', 'fichier non listé dans la fiche');
   const wrong = 'exercices/profB/ex1/a.pdf';
   assert.strictEqual((await signOf(m, [wrong], 'eleveA')).json.results[wrong].error, 'forbidden', 'dossier professeur incohérent avec la fiche');
+});
+test('exercices : le rôle « administration » n’obtient AUCUNE adresse signée (storage.rules), même si la fiche Firestore lui est lisible', async () => {
+  const a = 'exercices/profA/ex1/a.pdf', b = 'exercices/profA/ex1/b.png';
+  // Cas réel : la règle Firestore (isManager) lit la fiche pour « administration » → le contrôle de rôle du serveur doit refuser seul.
+  const m = mk(); const r = await signOf(m, [a, b], 'adm');
+  assert.strictEqual(r.statusCode, 200);
+  for (const p of [a, b]) { assert.strictEqual(r.json.results[p].error, 'forbidden', p); assert.ok(!r.json.results[p].url, p); }
+  assert.strictEqual(m.blob.log.sign.length, 0, 'aucune signature demandée au magasin pour « administration »');
+  // Firestore permissif (toute fiche lisible) : seuls les rôles prévus passent, les autres sont refusés par le serveur lui-même
+  const open = mk({ deny: (path, uid) => (path === 'exercices/ex1' ? false : deny(path, uid)) });
+  for (const who of ['su', 'profA', 'eleveA']) assert.ok((await signOf(open, [a], who)).json.results[a].url, who + ' autorisé');
+  for (const who of ['adm', 'gal', 'lec', 'profB', 'eleveOff', 'off', 'cont', 'vsc', 'survL'])
+    assert.strictEqual((await signOf(open, [a], who)).json.results[a].error, 'forbidden', who + ' refusé');
+  assert.strictEqual((await signOf(open, [a], null)).statusCode, 401, 'non authentifié');
+  assert.strictEqual((await signOf(open, [a], 'profB')).json.results[a].error, 'forbidden', 'professeur non propriétaire');
 });
 test('lecture : traitement groupé, doublons ignorés, Firestore indisponible → 503', async () => {
   const m = mk(); const r = await signOf(m, ['albums/F/a.jpg', 'albums/F/a.jpg', 'albums/F/b.jpg'], 'su');
@@ -297,12 +316,11 @@ test('firestore-rest : décodage des types et codes d’erreur', async () => {
 });
 
 /* ───────────── Adresse stable /api/blob/file (visiteurs : médias ASCA publiés seulement) ───────────── */
-const fileOf = async (m, p, who) => { const req = { method: 'GET', url: '/api/blob/file?p=' + encodeURIComponent(p), headers: who ? { authorization: 'Bearer ' + T(who) } : {} }; const { mockRes } = require('./helpers'); const res = mockRes(); await m.h.file(req, res); return res; };
 test('file : redirection signée (5 min) pour un média ASCA publié, sans identification', async () => {
   const m = mk({ anonRead: ['asca-media/pub', 'asca-media/val'], deny: () => false });
   const r = await fileOf(m, 'asca-media/lycee/pub/p.jpg');
   assert.strictEqual(r.statusCode, 302); assert.match(r.headers.location, /^https:\/\/fake\.private\.blob\.example\//);
-  assert.strictEqual(m.blob.log.sign[0].validUntil, 1700000000000 + 300000); assert.match(r.headers['cache-control'], /private/);
+  assert.strictEqual(m.blob.log.sign[0].validUntil, 1700000000000 + 300000); assert.strictEqual(r.headers['cache-control'], 'public, max-age=120, s-maxage=60');
   assert.strictEqual((await fileOf(m, 'asca-media/lycee/val/p.jpg')).statusCode, 403, 'validé mais non publié');
 });
 test('file : refus pour fichiers publics, chemins invalides, albums et exercices sans identification', async () => {
@@ -315,4 +333,65 @@ test('file : un jeton invalide n’est pas rétrogradé en visiteur', async () =
   const { mockRes } = require('./helpers'); const res = mockRes();
   await m.h.file({ method: 'GET', url: '/api/blob/file?p=asca-media%2Flycee%2Fpub%2Fp.jpg', headers: { authorization: 'Bearer xxx' } }, res);
   assert.strictEqual(res.statusCode, 401);
+});
+
+/* ───────────── Protection contre les abus : A1 (/sign réservé aux comptes), A2 (cache CDN des médias publiés), A3 (personnel ASCA) ───────────── */
+test('A1 — /api/blob/sign sans compte : 401, sans AUCUNE lecture Firestore ni signature (même 30 chemins de médias)', async () => {
+  const m = mk({ anonRead: ['asca-media/pub'], deny: () => false });
+  const paths = ['asca-media/lycee/pub/p.jpg'].concat(Array.from({ length: 29 }, (_, i) => 'asca-media/lycee/m' + i + '/x.jpg'));
+  const r = await signOf(m, paths, null);
+  assert.strictEqual(r.statusCode, 401); assert.deepStrictEqual(r.json, { error: 'login-required' });
+  assert.strictEqual(m.fs.calls.length, 0, 'aucune lecture Firestore'); assert.strictEqual(m.blob.log.sign.length, 0, 'aucune signature');
+  assert.strictEqual((await call(m.h.sign, { body: { paths: 'x' } })).statusCode, 400, 'corps invalide : 400 avant toute identification (inchangé)');
+  assert.strictEqual((await fileOf(m, 'asca-media/lycee/pub/p.jpg')).statusCode, 302, 'la voie des visiteurs reste /file');
+  assert.strictEqual(m.fs.calls.length, 1, '/file : une seule lecture (la fiche du média)');
+});
+test('A2 — /file : seule la redirection d’un média PUBLIÉ demandée SANS compte est partageable par le CDN (60 s) ; compte connecté, refus et erreurs : jamais', async () => {
+  const m = mk({ anonRead: ['asca-media/pub', 'asca-media/val'], deny: () => false });
+  const anon = await fileOf(m, 'asca-media/lycee/pub/p.jpg');
+  assert.strictEqual(anon.statusCode, 302); assert.strictEqual(anon.headers['cache-control'], 'public, max-age=120, s-maxage=60');
+  // compte connecté, même média publié : réponse privée (élève : accès par la fiche publiée ; surveillant : accès par son profil, A3)
+  for (const who of ['eleveA', 'survL']) {
+    const r = await fileOf(m, 'asca-media/lycee/pub/p.jpg', who);
+    assert.strictEqual(r.statusCode, 302, who); assert.strictEqual(r.headers['cache-control'], 'private, max-age=120', who);
+  }
+  // refus et chemins invalides : jamais mis en cache
+  for (const p of ['asca-media/lycee/val/p.jpg', 'albums/F/a.jpg', 'militaire/photos/x/f.jpg']) {
+    const r = await fileOf(m, p); assert.ok([403, 404].includes(r.statusCode), p); assert.strictEqual(r.headers['cache-control'], 'no-store', p);
+  }
+  // magasin non configuré (503) : jamais mis en cache
+  const broken = make(DOCS, { anonRead: ['asca-media/pub'], deny: () => false });
+  broken.blob.sign = async () => { throw { code: 'store-not-configured', store: 'private', reason: 'store-id-absent' }; };
+  const r503 = await fileOf(broken, 'asca-media/lycee/pub/p.jpg');
+  assert.strictEqual(r503.statusCode, 503); assert.strictEqual(r503.headers['cache-control'], 'no-store');
+  // durées : CDN + navigateur < validité de l'adresse signée → une redirection mise en cache pointe toujours vers une adresse encore valide
+  const C = require('../../api/_lib/handlers')._const;
+  assert.ok((C.FILE_CDN_TTL_S + C.FILE_BROWSER_TTL_S) * 1000 < C.SIGN_TTL_ANON_MS, JSON.stringify(C));
+});
+test('A3 — personnel ASCA : tout le dossier de son cycle d’après son profil, SANS lire les fiches (storage.rules)', async () => {
+  const m = mk();
+  const paths = ['asca-media/lycee/draft/p.jpg', 'asca-media/lycee/val/p.jpg', 'asca-media/lycee/pub/p.jpg', 'asca-media/lycee/orphelin/x.jpg'];
+  for (const who of ['survL', 'aAdm', 'su']) {
+    const n = m.fs.calls.length;
+    const r = await signOf(m, paths, who);
+    assert.ok(paths.every((p) => r.json.results[p].url), who + ' : tout le dossier du cycle, y compris un fichier sans fiche (comme storage.rules) — ' + JSON.stringify(r.json));
+    assert.deepStrictEqual(m.fs.calls.slice(n).map((c) => c.path), ['users/' + who, 'asca-users/' + who], who + ' : deux lectures de profil pour 4 médias, aucune fiche lue');
+  }
+  assert.ok((await signOf(m, ['asca-media/college/orphelin/x.jpg'], 'aAdm')).json.results['asca-media/college/orphelin/x.jpg'].url, 'administrateur ASCA : tous les cycles');
+  assert.ok((await signOf(m, ['asca-media/all/orphelin/x.jpg'], 'su')).json.results['asca-media/all/orphelin/x.jpg'].url, 'Super Admin : tous les cycles');
+  assert.strictEqual((await signOf(m, ['asca-media/college/orphelin/x.jpg'], 'survL')).json.results['asca-media/college/orphelin/x.jpg'].error, 'forbidden', 'surveillant : jamais un autre cycle');
+});
+test('A3 — hors personnel du cycle, la fiche décide toujours (aucune extension de droits)', async () => {
+  const m = mk();
+  const draft = 'asca-media/lycee/draft/p.jpg', val = 'asca-media/lycee/val/p.jpg', orph = 'asca-media/lycee/orphelin/x.jpg';
+  const n = m.fs.calls.length;
+  const rc = await signOf(m, [draft, val, orph], 'survC');                       // surveillant d'un AUTRE cycle
+  assert.strictEqual(rc.json.results[draft].error, 'forbidden', 'brouillon d’un autre cycle'); assert.ok(rc.json.results[val].url, 'média validé : lisible comme membre ASCA');
+  assert.strictEqual(rc.json.results[orph].error, 'forbidden', 'fichier sans fiche d’un autre cycle');
+  assert.ok(m.fs.calls.slice(n).some((c) => c.path === 'asca-media/draft'), 'la fiche est lue pour lui');
+  // profil ASCA désactivé, compte désactivé, autres rôles : aucun raccourci → brouillon et fichier sans fiche refusés
+  for (const who of ['survOff', 'survDis', 'eleveA', 'profA', 'gal', 'adm', 'cont', 'lec']) {
+    const r = await signOf(m, [orph, draft], who);
+    assert.ok(r.json.results[orph].error === 'forbidden' && r.json.results[draft].error === 'forbidden', who + ' : ' + JSON.stringify(r.json));
+  }
 });

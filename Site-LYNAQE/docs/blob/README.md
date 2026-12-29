@@ -15,8 +15,8 @@ par **OIDC** (géré par Vercel) ; aucun jeton lecture/écriture (`BLOB_READ_WRI
 
 ```
 navigateur ──(jeton Firebase)──> /api/blob/upload  ──> adresse d'envoi limitée ──> navigateur ──PUT direct──> Vercel Blob
-navigateur ──(jeton Firebase)──> /api/blob/sign    ──> adresses signées (10 min ; 5 min visiteur)
-navigateur (img/video) ────────> /api/blob/file?p= ──> 302 vers une adresse signée de 5 min
+navigateur ──(jeton Firebase)──> /api/blob/sign    ──> adresses signées de 10 min (comptes connectés seulement ; sans compte : 401)
+navigateur (img/video) ────────> /api/blob/file?p= ──> 302 vers une adresse signée de 5 min (média publié demandé sans compte : redirection partagée 60 s par le CDN)
 navigateur ──(jeton Firebase)──> /api/blob/delete  ──> suppression
 ```
 
@@ -40,11 +40,25 @@ navigateur ──(jeton Firebase)──> /api/blob/delete  ──> suppression
 
 ### Règles de lecture des médias ASCA (visiteur sans compte)
 
-Un visiteur ne reçoit une adresse signée que si la fiche Firestore `asca-media/{id}` vérifie **les trois conditions**
+Un visiteur lit uniquement par l'adresse stable `/api/blob/file?p=…` (un fichier par requête ; `/api/blob/sign` lui répond `401`).
+Il n'est redirigé vers une adresse signée que si la fiche Firestore `asca-media/{id}` vérifie **les trois conditions**
 `published == true` **et** `consentVerified == true` **et** `validated == true` (revérifiées par le serveur, pas seulement par les règles Firestore),
 et que le chemin demandé est exactement celui de la fiche. Une adresse signée n'est jamais une autorisation durable (5 minutes, lecture seule, un seul fichier).
 
-**Délai de dépublication** : le serveur refuse immédiatement toute NOUVELLE demande d'un média dépublié, mais une adresse signée déjà délivrée reste valable jusqu'à 5 minutes, et la redirection `/api/blob/file` est mise en cache 2 minutes par le navigateur du visiteur : un média retiré peut donc rester visible chez un visiteur qui l'a déjà chargé pendant quelques minutes (7 au plus). Aucun moyen de rappeler une adresse signée ; pour raccourcir ce délai, réduire `SIGN_TTL_ANON_MS` et le `max-age` de `file()` dans `api/_lib/handlers.js`.
+**Cache CDN de la redirection** : pour un média publié demandé sans compte, la réponse est la même pour tout visiteur. Elle porte
+`Cache-Control: public, max-age=120, s-maxage=60` et peut être servie 60 s par le cache du CDN Vercel (cache par région) : une lecture Firestore et un
+appel de fonction par média et par minute, au lieu d'un par visiteur. Toute réponse liée à un compte reste `private` (le CDN ne met d'ailleurs jamais en cache
+une requête portant un en-tête `Authorization`) ; un refus ou une erreur porte `no-store`. Seule la redirection est mise en cache, jamais le contenu d'un fichier privé.
+Durée CDN + navigateur (3 min) inférieure à la validité de l'adresse signée (5 min) : une redirection mise en cache pointe toujours vers une adresse valide (testé).
+
+**Délai de dépublication** : le serveur refuse immédiatement toute NOUVELLE demande qui l'atteint, mais une adresse signée déjà délivrée reste valable jusqu'à 5 minutes, la redirection `/api/blob/file` peut encore être servie 60 s par le cache du CDN et 2 minutes par le navigateur du visiteur : un média retiré peut donc rester visible quelques minutes (8 au plus). Aucun moyen de rappeler une adresse signée ; pour raccourcir ce délai, réduire `SIGN_TTL_ANON_MS`, `FILE_BROWSER_TTL_S` et `FILE_CDN_TTL_S` dans `api/_lib/handlers.js`.
+
+### Lecture des médias ASCA par le personnel
+
+L'administrateur ASCA et le Super Admin (tous les cycles) et le surveillant (son cycle) lisent tout le dossier `asca-media/<cycle>/` d'après leur profil
+(`users` + `asca-users`, lus une fois par requête), **sans lire chaque fiche** : c'est exactement la règle de `storage.rules`, y compris pour un fichier sans fiche.
+Pour 200 médias : environ 14 lectures Firestore au lieu d'environ 600. Tous les autres comptes (membres ASCA, élèves, autres rôles) restent soumis à la fiche :
+validée pour un membre ASCA actif, publiée (trois conditions) pour tous.
 
 ### Rôle `galerie`
 
@@ -104,7 +118,47 @@ La réponse précise le **motif** et le **magasin** (listes fermées, jamais une
 | `oidc` | aucun jeton OIDC pour la fonction | vérifier que l'OIDC (fédération de jetons) est disponible pour le projet et l'environnement |
 | `association`, `same-group` | gardes internes (inatteignables tant que `blob-config.js` n'est pas modifié) | — |
 
-Variables facultatives : `LYNAQE_FIREBASE_PROJECT` (défaut `lynaqe-kaffrine`), `LYNAQE_FIRESTORE_BASE` (tests : émulateur).
+Variables facultatives : `LYNAQE_FIREBASE_PROJECT` (défaut `lynaqe-kaffrine`), `LYNAQE_FIRESTORE_BASE` (tests : émulateur). Ne pas les définir en production.
+
+## Protection contre les abus
+
+Le quota gratuit Firestore est de 50 000 lectures par jour (remise à zéro vers minuit, heure du Pacifique). Le code limite les lectures que peut provoquer
+une requête, **sans dépendance ni variable** :
+
+* **Rejet avant toute lecture** : chemin invalide ou hors zone, fichier d'une zone publique, album ou exercice demandé sans compte, jeton mal formé,
+  expiré ou d'un autre projet, et `/api/blob/sign` sans compte (`401`).
+* **Sans compte, une seule lecture possible** : la fiche d'un média `asca-media` bien formé, par `/api/blob/file`, un fichier par requête ; si le média est publié,
+  la redirection est ensuite servie par le cache du CDN pendant 60 s.
+* **Personnel ASCA** : aucune lecture de fiche (voir plus haut).
+
+La limitation de débit elle-même se règle dans le **pare-feu Vercel** (projet → Firewall), sans code. Hobby : une seule règle de limitation de débit par projet
+(parmi 3 règles personnalisées), fenêtre fixe de 10 s à 10 min, clé = adresse IP ou empreinte JA4, compteurs tenus par région ; le trafic bloqué n'est compté
+ni en requêtes CDN ni en transfert ; une règle s'applique sans redéploiement (documentation Vercel consultée le 29/12/2026). Réglage recommandé :
+
+| Paramètre | Valeur |
+|---|---|
+| Condition | chemin commençant par `/api/blob/` (les pages et fichiers du site ne sont pas concernés) |
+| Clé | adresse IP |
+| Fenêtre | fixe, 60 s |
+| Phase 1 (1 à 2 semaines, dont des jours de cours) | action **Log** (aucun blocage), seuil 150 requêtes / 60 s : mesurer les pics réels |
+| Phase 2 | action **429**, seuil nettement au-dessus du pic légitime observé (ordre de grandeur attendu : 600 à 1 000 / 60 s) |
+| Environnement | Production (une règle peut viser Preview pour un essai) |
+
+**En cas d'incident** : activer le **Mode Attaque** (gratuit sur tous les plans ; laisse passer les robots des moteurs de recherche, bloque les scripts),
+ou bloquer l'adresse IP en cause (10 blocages sur Hobby). Surveiller l'onglet Utilisation de Firebase et les e-mails d'alerte de Vercel.
+
+**Limites** :
+
+* Le comptage par adresse IP impose un seuil large (une classe sur le Wi-Fi d'un établissement, un réseau mobile partagent souvent une adresse) :
+  ce n'est pas un plafond garanti. Un abus persistant sous le seuil reste possible et se traite par le Mode Attaque ou un blocage d'adresse.
+* Les compteurs sont tenus par région ; une attaque distribuée contourne une limite par adresse IP.
+* L'accès **direct** à Firestore n'est pas couvert : avec la configuration web publique, les collections lisibles sans compte peuvent être lues sans passer
+  par Vercel. La protection adaptée est **App Check**, préparé mais inactif (clé vide dans `assets/js/firebase.config.js`). ⚠ Si l'application d'App Check
+  est activée pour Firestore, les lectures faites par le serveur (avec le jeton de l'utilisateur, sans jeton App Check) seront refusées : `/api/blob/*` devra
+  alors transmettre ce jeton.
+* Les domaines `*.blob.vercel-storage.com` ne sont pas couverts par le pare-feu du projet (un pare-feu distinct se règle au niveau du magasin). Quotas Blob
+  sur Hobby : 10 000 opérations simples par mois (une lecture qui manque le cache compte pour une), 2 000 opérations avancées (envois), 10 Go de transfert ;
+  au-delà, l'accès à Blob est perdu pendant 30 jours.
 
 ## Déploiement
 
@@ -159,6 +213,9 @@ Utiliser des comptes de test, des titres « TEST » et supprimer les essais ensu
 10. Visiteur sans compte : ne peut lire aucun album, aucun exercice, aucun média non publié (`/api/blob/file?p=…` → 403).
 11. Adresse signée copiée puis rouverte après 10 minutes : refusée.
 12. Console du navigateur : aucune erreur `Firebase Storage` ; dans l'onglet Réseau, aucun jeton lecture/écriture ni jeton OIDC (seule l'adresse d'envoi limitée, de 10 minutes, apparaît).
+13. Sans compte : `POST /api/blob/sign` → `401`. Un média publié par `/api/blob/file?p=…` → `302` avec `Cache-Control: public, max-age=120` (Vercel retire `s-maxage` avant le navigateur) ; deux appels identiques → en-tête `x-vercel-cache` `MISS` puis `HIT` ; un autre `p` → `MISS` (le cache distingue chaque fichier). Média non publié → `403` (jamais mis en cache).
+14. Deux adresses signées différentes d'un même fichier privé : la seconde doit répondre avec `x-vercel-cache: HIT`. Sinon chaque nouvelle signature consomme une opération simple Blob (10 000 par mois sur Hobby) : à corriger avant la production.
+15. Surveillant ASCA : les vignettes de la galerie de son cycle s'affichent (lecture d'après le profil) ; un surveillant d'un autre cycle ne voit pas les brouillons.
 
 ## Points à confirmer sur la Preview (non vérifiables en local)
 
@@ -167,10 +224,11 @@ Utiliser des comptes de test, des titres « TEST » et supprimer les essais ensu
 * Lecture vidéo avec avance rapide (Range) depuis une adresse signée.
 * Disponibilité des variables (`BLOB_*`, `BLOB2_*`) et de l'OIDC dans l'environnement Preview.
 * Flux d'envoi « presigned » de bout en bout sur un vrai magasin (`issueSignedToken` en OIDC, suffixe aléatoire sur un chemin signé, envoi en morceaux au-delà de 8 Mo) : non vérifiable en local, le SDK n'a été exercé que par des essais sur faux SDK.
+* Mise en cache par le CDN de la redirection `/api/blob/file` d'un média publié (`x-vercel-cache`), et partage de l'entrée du cache Blob entre deux signatures d'un même fichier privé (points 13 et 14 ci-dessus).
 * Que l'hôte des adresses signées soit bien `<storeId>.<private|public>.blob.vercel-storage.com` (déduit du code du SDK 3.0.1 ; contrôle d'hôte de l'adaptateur) et que `issueSignedToken` accepte bien `allowedContentTypes` / `maximumSizeInBytes` pour un magasin **privé** et que l'adresse signée de lecture soit acceptée avec `access: 'private'`.
 
 ## Limites connues
 
-* Pas de limitation de débit (rate limiting) sur `/api/blob/*`.
+* Pas de limitation de débit dans le code : elle se règle dans le pare-feu Vercel (voir « Protection contre les abus »), sans plafond garanti.
 * Nettoyage des fichiers orphelins : au mieux côté client ; un surveillant ASCA peut supprimer un fichier sans fiche pendant 15 minutes après son envoi.
 * La documentation d'origine (`docs/`, cahier des charges) mentionne encore Firebase Storage.

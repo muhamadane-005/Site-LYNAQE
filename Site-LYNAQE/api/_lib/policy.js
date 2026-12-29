@@ -97,6 +97,9 @@ var AREAS = {
     types: function (p, ct) { return (IMG4.indexOf(ct) >= 0 || VIDEO.indexOf(ct) >= 0) ? { max: 25 * MB } : null; },
     allTypes: function () { return IMG4.concat(VIDEO); },
     write: function (f, p) { return ascaAdminOk(f) || ascaSurveillantOf(f, p.cycle); },
+    // Lecture SANS fiche : personnel ASCA seulement (administrateur ASCA, Super Admin, surveillant du cycle), comme storage.rules qui leur
+    // ouvre tout le dossier du cycle. Membres et visiteurs : la fiche Firestore décide (validée / publiée), voir handlers.authorizeRead.
+    read: function (f, p) { return ascaAdminOk(f) || ascaSurveillantOf(f, p.cycle); },
     // Suppression : administrateur ASCA toujours ; surveillant du cycle tant que la fiche n'est pas publiée (ou si elle n'existe pas : voir `orphan`)
     del: function (f, p, ctx) {
       if (ascaAdminOk(f)) return true;

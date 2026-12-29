@@ -14,7 +14,10 @@ var SEEN_NAME = /^BLOB[A-Z0-9_]{0,24}_(STORE_ID|WEBHOOK_PUBLIC_KEY)$/;
 
 var UPLOAD_TOKEN_TTL_MS = 10 * 60 * 1000;     // le jeton d'envoi direct expire après 10 minutes
 var SIGN_TTL_AUTH_MS = 10 * 60 * 1000;        // adresse signée d'un compte connecté : 10 minutes
-var SIGN_TTL_ANON_MS = 5 * 60 * 1000;         // adresse signée d'un visiteur (médias publiés seulement) : 5 minutes
+var SIGN_TTL_ANON_MS = 5 * 60 * 1000;         // adresse signée délivrée par /file (visiteur : médias publiés seulement) : 5 minutes
+var FILE_BROWSER_TTL_S = 120;                 // redirection /file gardée par le navigateur : 2 minutes
+var FILE_CDN_TTL_S = 60;                      // redirection d'un média PUBLIÉ demandée sans compte : partagée 60 s par le cache du CDN Vercel
+// (FILE_CDN_TTL_S + FILE_BROWSER_TTL_S) doit rester inférieur à SIGN_TTL_ANON_MS : une redirection en cache pointe toujours vers une adresse valide (testé).
 var ORPHAN_WINDOW_MS = 15 * 60 * 1000;        // fichier orphelin supprimable par son auteur : téléversé depuis moins de 15 minutes
 var MAX_PATHS = 30;
 
@@ -101,7 +104,8 @@ function createHandlers(deps) {
     } catch (e) { return fail(res, e, who); }
   }
 
-  /* ── Lecture : adresse signée temporaire (fichiers privés uniquement) ── */
+  /* ── Lecture d'un fichier privé : false (refus), true (accès lié à CE compte) ou 'public' (média ASCA publié : la même décision
+     vaut pour tout visiteur ; seule une réponse 'public' faite à un visiteur peut être partagée par le cache du CDN, voir file()). ── */
   async function authorizeRead(parsed, who) {
     var p = parsed.params, pathname = parsed.pathname;
     if (parsed.name === 'albums') {
@@ -109,16 +113,25 @@ function createHandlers(deps) {
       return policy.can('read', parsed, await auth.loadFacts(fs, who, { student: true }));
     }
     if (parsed.name === 'asca-media') {
+      // Personnel ASCA (administrateur ASCA, Super Admin, surveillant du cycle) : autorisé d'après son profil, SANS lire chaque fiche
+      // (storage.rules) — une lecture de profil par requête au lieu d'une lecture de fiche par média.
+      if (!who.anonymous && policy.can('read', parsed, await auth.loadFacts(fs, who, { asca: true }))) return true;
       var doc;
       try { doc = await fs.getDoc('asca-media/' + p.mediaId, who.anonymous ? '' : who.token); }
       catch (e) { if (e && e.code === 'unavailable') throw e; return false; }          // refus des règles Firestore = refus
       if (!doc || doc.storagePath !== pathname || doc.cycle !== p.cycle) return false;
       var publicOk = doc.published === true && doc.consentVerified === true && doc.validated === true;   // les trois conditions, revérifiées ici
-      if (publicOk) return true;
+      if (publicOk) return 'public';
       return !who.anonymous;                                                              // sinon : seulement si les règles Firestore ont autorisé CE compte à lire la fiche
     }
     if (parsed.name === 'exercices') {
       if (who.anonymous) return false;
+      // Rôle revérifié ICI (storage.rules) : la règle Firestore de la fiche laisse aussi lire le rôle « administration » (isManager),
+      // qui n'a jamais eu accès aux pièces jointes. Autorisés : Super Admin, professeur propriétaire, élève actif (ciblage : règle Firestore).
+      var ef = await auth.loadFacts(fs, who, { student: true });
+      if (!ef.user || ef.user.actif === false) return false;
+      var er = ef.user.role;
+      if (!(er === 'superadmin' || (er === 'prof' && who.uid === p.profUid) || (er === 'eleve' && !!ef.student && ef.student.actif === true))) return false;
       var ex;
       try { ex = await fs.getDoc('exercices/' + p.exoId, who.token); }
       catch (e) { if (e && e.code === 'unavailable') throw e; return false; }
@@ -134,7 +147,9 @@ function createHandlers(deps) {
     var body = await readBody(req);
     if (!body || !Array.isArray(body.paths) || !body.paths.length || body.paths.length > MAX_PATHS) return send(res, 400, { error: 'bad-request' });
     try {
-      var who = await identify(req, res, false); if (!who) return;
+      // Réservé aux comptes connectés : aucune page ne l'appelle sans compte (un visiteur passe par /file, un fichier par requête).
+      // Sans cette règle, une seule requête anonyme de 30 chemins pouvait déclencher 30 lectures Firestore.
+      var who = await identify(req, res, true); if (!who) return;
       var results = {}, seen = {};
       for (var i = 0; i < body.paths.length; i++) {
         var pathname = body.paths[i];
@@ -145,7 +160,7 @@ function createHandlers(deps) {
         if (parsed.store !== 'private') { results[pathname] = { error: 'not-private' }; continue; }      // un fichier public n'a pas besoin d'adresse signée
         parsed.pathname = pathname;
         if (!(await authorizeRead(parsed, who))) { results[pathname] = { error: 'forbidden' }; continue; }
-        var ttl = who.anonymous ? SIGN_TTL_ANON_MS : SIGN_TTL_AUTH_MS, exp = now() + ttl;
+        var exp = now() + SIGN_TTL_AUTH_MS;
         var s = await blob.sign({ store: parsed.store, pathname: pathname, validUntil: exp });
         results[pathname] = { url: s.url, expiresAt: exp };
       }
@@ -165,10 +180,16 @@ function createHandlers(deps) {
     parsed.pathname = pathname;
     try {
       var who = await identify(req, res, false); if (!who) return;
-      if (!(await authorizeRead(parsed, who))) return send(res, 403, { error: 'forbidden' });
+      var grant = await authorizeRead(parsed, who);
+      if (!grant) return send(res, 403, { error: 'forbidden' });
       var s = await blob.sign({ store: parsed.store, pathname: pathname, validUntil: now() + SIGN_TTL_ANON_MS });
       res.statusCode = 302; res.setHeader('Location', s.url);
-      res.setHeader('Cache-Control', 'private, max-age=120'); res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer');
+      // Média publié demandé SANS compte : réponse identique pour tout visiteur → partagée FILE_CDN_TTL_S secondes par le cache du CDN
+      // (une lecture Firestore par média et par minute au lieu d'une par visiteur). Toute autre réponse reste privée ; un refus n'est jamais mis en cache.
+      res.setHeader('Cache-Control', who.anonymous && grant === 'public'
+        ? 'public, max-age=' + FILE_BROWSER_TTL_S + ', s-maxage=' + FILE_CDN_TTL_S
+        : 'private, max-age=' + FILE_BROWSER_TTL_S);
+      res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer');
       res.end();
     } catch (e) { return fail(res, e, who); }
   }
@@ -212,4 +233,4 @@ function createHandlers(deps) {
   return { upload: upload, sign: sign, remove: remove, file: file };
 }
 
-module.exports = { createHandlers: createHandlers, send: send, _const: { UPLOAD_TOKEN_TTL_MS: UPLOAD_TOKEN_TTL_MS, SIGN_TTL_AUTH_MS: SIGN_TTL_AUTH_MS, SIGN_TTL_ANON_MS: SIGN_TTL_ANON_MS, ORPHAN_WINDOW_MS: ORPHAN_WINDOW_MS, MAX_PATHS: MAX_PATHS } };
+module.exports = { createHandlers: createHandlers, send: send, _const: { UPLOAD_TOKEN_TTL_MS: UPLOAD_TOKEN_TTL_MS, SIGN_TTL_AUTH_MS: SIGN_TTL_AUTH_MS, SIGN_TTL_ANON_MS: SIGN_TTL_ANON_MS, FILE_BROWSER_TTL_S: FILE_BROWSER_TTL_S, FILE_CDN_TTL_S: FILE_CDN_TTL_S, ORPHAN_WINDOW_MS: ORPHAN_WINDOW_MS, MAX_PATHS: MAX_PATHS } };
