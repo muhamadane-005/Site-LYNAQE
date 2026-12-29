@@ -16,7 +16,7 @@ const { doc, setDoc } = req('firebase/firestore')
 // TEST UNIQUEMENT : l'émulateur Firestore charge firestore.rules ; Storage charge storage.rules (firebase.json).
 const RULES = readFileSync(SITE + '/firestore.rules', 'utf8')
 
-const PASS = 'Sim-Test-123', BASE = 'http://localhost:8099/?emulator=1'
+const PASS = 'Sim-Test-123', BASE = 'http://localhost:8099/?emulator=1&storage=firebase'
 let pass = 0, fail = 0
 const ok = (c, label, extra = '') => { c ? pass++ : fail++; console.log((c ? '  ✔ ' : '  ✖ ') + label + (c ? '' : '   → ' + extra)) }
 

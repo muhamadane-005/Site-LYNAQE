@@ -8,7 +8,7 @@ import './lib/sdk-fallback.mjs'
 import { chromium } from 'playwright-core'
 import { admin, createAccount, PW } from './lib/accounts.mjs'
 
-const BASE = 'http://localhost:8099/?emulator=1'
+const BASE = 'http://localhost:8099/?emulator=1&storage=firebase'
 let pass = 0, fail = 0
 const ok = (c, label, extra = '') => { c ? pass++ : fail++; console.log((c ? '  ✔ ' : '  ✖ ') + label + (c ? '' : '   → ' + extra)) }
 const { db } = admin()

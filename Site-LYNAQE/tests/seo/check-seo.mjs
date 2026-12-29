@@ -159,13 +159,22 @@ const top = [...new Set(served.map((f) => f.split('/')[0]))].sort()
 const NEEDED = ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'vercel.json', 'assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']
 ok(NEEDED.every((f) => !ignored(f)), 'index.html, 404.html, robots.txt, sitemap.xml, vercel.json et assets/ restent déployés', NEEDED.filter(ignored).join(','))
 ok(files.filter((f) => f.startsWith('assets/')).every((f) => !ignored(f)), 'aucun fichier de assets/ n’est exclu', files.filter((f) => f.startsWith('assets/') && ignored(f)).slice(0, 3).join(','))
-ok(JSON.stringify(top) === JSON.stringify(['404.html', 'assets', 'index.html', 'robots.txt', 'sitemap.xml', 'vercel.json']), 'seuls ces éléments sont servis à la racine : 404.html, assets, index.html, robots.txt, sitemap.xml, vercel.json', top.join(', '))
-const INTERNES = ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'firestore.indexes.json', '.firebaserc', 'presentation/index.html', 'presentation/package.json', 'create-admin.cjs', 'serviceAccountKey.json.json', 'package.json', '.vercelignore']
+ok(JSON.stringify(top) === JSON.stringify(['404.html', 'api', 'assets', 'index.html', 'package-lock.json', 'package.json', 'robots.txt', 'sitemap.xml', 'vercel.json']), 'seuls ces éléments sont déployés à la racine : 404.html, api (fonctions de stockage), assets, index.html, package.json + package-lock.json (dépendance @vercel/blob), robots.txt, sitemap.xml, vercel.json', top.join(', '))
+const INTERNES = ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'firestore.indexes.json', '.firebaserc', 'presentation/index.html', 'presentation/package.json', 'create-admin.cjs', 'serviceAccountKey.json.json', '.vercelignore']
 ok(INTERNES.filter((f) => files.includes(f)).every(ignored) && INTERNES.every((f) => ignored(f)), 'documentation, tests, scripts, règles/config Firebase, presentation/, clés et .vercelignore sont exclus', INTERNES.filter((f) => !ignored(f)).join(','))
 // Aucune ressource locale référencée par la page ne doit être exclue
 const refs = [...html.matchAll(/(?:src|href)="(?!https?:|#|\/\/|data:|mailto:|tel:)([^"?#]+)"/g)].map((m) => decodeURIComponent(m[1]).replace(/^\//, ''))
 ok(refs.length > 5 && refs.every((r) => !ignored(r)), `les ${refs.length} ressources locales de index.html ne sont pas exclues`, refs.filter(ignored).join(','))
-ok(!/^\/?vercel\.json|^\/?robots|^\/?sitemap|^\/?404|^\/?index\.html|^\/?assets/.test(vi.join('\n')), '.vercelignore ne mentionne pas les fichiers indispensables')
+ok(!/^\/?vercel\.json|^\/?robots|^\/?sitemap|^\/?404|^\/?index\.html|^\/?assets|^\/?api|^\/?package(-lock)?\.json/.test(vi.join('\n')), '.vercelignore ne mentionne pas les fichiers indispensables')
+{
+  const pkg = JSON.parse(await read('package.json')), vj = JSON.parse(await read('vercel.json'))
+  ok(pkg.dependencies && pkg.dependencies['@vercel/blob'] && !pkg.dependencies['firebase-admin'], 'package.json : @vercel/blob en dépendance de production, firebase-admin hors production (devDependencies)', JSON.stringify(pkg.dependencies))
+  ok(/^\d+\.\d+\.\d+$/.test(pkg.dependencies['@vercel/blob']), '@vercel/blob : version exacte (pas de mise à jour surprise)', pkg.dependencies['@vercel/blob'])
+  ok(/--omit=dev/.test(vj.installCommand || ''), 'vercel.json : npm ci --omit=dev (firebase-admin non installé en production)', vj.installCommand)
+  ok(!!(vj.functions && vj.functions['api/**/*.js']), 'vercel.json : durée maximale des fonctions API définie')
+  ok(files.includes('api/blob/upload.js') && files.includes('api/blob/sign.js') && files.includes('api/blob/delete.js') && ['api/blob/upload.js', 'api/blob/sign.js', 'api/blob/delete.js', 'api/_lib/policy.js'].every((f) => !ignored(f)), 'api/ : les trois fonctions de stockage sont déployées')
+  ok(!files.some((f) => /\.env|serviceAccount|\.pem|\.key$/i.test(f) && !ignored(f)), 'aucun fichier secret (.env, clé de service) n’est déployé')
+}
 
 if (LIVE) {
   console.log('\n[8] Production — ' + ORIGIN)
@@ -188,7 +197,7 @@ if (LIVE) {
   ok([301, 307, 308].includes(ht.status) && (ht.headers.get('location') || '').startsWith('https://'), 'HTTP → HTTPS', `${ht.status} ${ht.headers.get('location')}`)
   const nf = await get(ORIGIN + '/page-qui-nexiste-pas-xyz')
   ok(nf.status === 404, 'une adresse inconnue renvoie toujours 404 (pas de règle fourre-tout)', String(nf.status))
-  for (const f of ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'presentation/index.html', 'package.json', '.vercelignore']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 404, '/' + f + ' : non servi (404)', String(a.status)) }
+  for (const f of ['docs/seo/README.md', 'tests/seo/check-seo.mjs', 'scripts/package.json', 'CAHIER_DES_CHARGES.md', 'firestore.rules', 'storage.rules', 'firebase.json', 'presentation/index.html', '.vercelignore']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 404, '/' + f + ' : non servi (404)', String(a.status)) }
   for (const f of ['assets/js/seo.js', 'assets/js/app.js', 'assets/css/layout.css']) { const a = await get(ORIGIN + '/' + f); ok(a.status === 200, '/' + f + ' : 200', String(a.status)) }
 }
 

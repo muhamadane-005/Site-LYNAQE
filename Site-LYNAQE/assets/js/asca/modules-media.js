@@ -29,7 +29,7 @@
     var url = A.safeUrl(m.url), isAdmin = Perm.can(p.role, 'gallery', 'validate', ctx), isSurv = p.role === 'surveillant' && m.cycle === p.cycle;
     var st = m.published ? U.chip('Publié', 'ok') : (m.validated ? (m.consentVerified ? U.chip('Validé · prêt à publier', 'asca') : U.chip('Validé · consentement à vérifier', 'warn')) : U.chip('À valider', 'warn'));
     var thumb = !url ? '<div class="asca-ph"><i class="fas fa-image"></i></div>' :
-      (m.type === 'video' ? '<video src="' + esc(url) + '" controls preload="metadata" playsinline></video>' : '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + esc(url) + '" alt="' + esc(m.caption || m.title || 'Photographie ASCA') + '" loading="lazy" decoding="async"></a>');
+      (m.type === 'video' ? '<video' + LynBlob.attr(url, esc) + ' controls preload="metadata" playsinline></video>' : '<a' + LynBlob.attrHref(url, esc) + ' target="_blank" rel="noopener noreferrer"><img' + LynBlob.attr(url, esc) + ' alt="' + esc(m.caption || m.title || 'Photographie ASCA') + '" loading="lazy" decoding="async"></a>');
     var acts = [];
     if (isAdmin && !m.validated) acts.push('<label class="asca-check"><input type="checkbox" data-consent> Consentement vérifié</label><button type="button" class="asca-b ok" data-act="validate" data-id="' + esc(m._id) + '">Valider</button>');
     if (isAdmin && m.validated && !m.consentVerified) acts.push('<button type="button" class="asca-b ok" data-act="consent" data-id="' + esc(m._id) + '">Confirmer le consentement</button>');
@@ -74,6 +74,7 @@
   };
 
   G.bind = function (root, p, ctx, refresh) {
+    LynBlob.hydrate(root);   // médias privés (Vercel Blob) : adresses signées temporaires demandées avec le compte connecté
     var uid = A.state.user.uid, isAdmin = Perm.can(p.role, 'gallery', 'validate', ctx);
     function find(id) { return G._media.filter(function (m) { return m._id === id; })[0]; }
     var fa = root.querySelector('#g-album'), fs = root.querySelector('#g-status');
@@ -116,8 +117,15 @@
           await D.update(A.COL.MEDIA, m._id, { caption: c.trim().slice(0, 300), updatedAt: D.ts() });
         } else if (act === 'del') {
           if (!window.confirm('Supprimer définitivement ce média ?')) return U.busy(b, false);
-          await D.del(A.COL.MEDIA, m._id);
-          try { await storage.ref(m.storagePath).delete(); } catch (se) { console.warn('ASCA : fichier non supprimé (' + (se.code || se.message) + ')'); }
+          if (!LynBlob.legacy()) {
+            // Vercel Blob : le fichier est supprimé AVANT la fiche (le serveur juge d'après la fiche encore présente : jamais un média publié par un surveillant)
+            var rr = await LynBlob.remove([m.storagePath]);
+            if (rr.failed.length) throw { code: 'blob/forbidden', message: 'Le fichier n’a pas pu être supprimé du stockage (média publié ou droits insuffisants). Rien n’a été supprimé.' };
+            await D.del(A.COL.MEDIA, m._id);
+          } else {   // ── Ancien code Firebase Storage (retour arrière) ──
+            await D.del(A.COL.MEDIA, m._id);
+            try { await storage.ref(m.storagePath).delete(); } catch (se) { console.warn('ASCA : fichier non supprimé (' + (se.code || se.message) + ')'); }
+          }
           await D.audit('media.delete', base, { storagePath: m.storagePath, published: m.published }, null, '');
         }
         refresh();
@@ -153,14 +161,20 @@
           var s = await shrink(f), size = s.blob.size;
           if (size > I.MEDIA_MAX) throw new Error('trop volumineux');
           path = 'asca-media/' + cycle + '/' + id + '/' + I.safeFileName(s.name);
-          var ref = storage.ref(path);
-          await ref.put(s.blob, { contentType: s.type }); uploaded = true;
-          var url = await ref.getDownloadURL();
+          var url;
+          if (!LynBlob.legacy()) {   // Vercel Blob (magasin privé) : chemin final = avec suffixe aléatoire ; adresse stable enregistrée dans la fiche
+            var up = await LynBlob.upload(new File([s.blob], s.name, { type: s.type }), path);
+            path = up.path; url = up.url; uploaded = true;
+          } else {   // ── Ancien code Firebase Storage (retour arrière) ──
+            var ref = storage.ref(path);
+            await ref.put(s.blob, { contentType: s.type }); uploaded = true;
+            url = await ref.getDownloadURL();
+          }
           await D.set(A.COL.MEDIA, id, { title: f.name.replace(/\.[^.]+$/, '').slice(0, 100), caption: caption, albumId: albumId, albumTitle: albumTitle, cycle: cycle, type: I.mediaKind(s.type), contentType: s.type, size: size,
             storagePath: path, url: url, uploadedBy: uid, createdAt: D.ts(), validated: false, consentVerified: false, published: false });
           okN++; line.textContent = '✔ ' + f.name;
         } catch (ex) {
-          if (uploaded) { try { await storage.ref(path).delete(); } catch (x) { /* fichier orphelin : nettoyable par le surveillant */ } }
+          if (uploaded) { if (!LynBlob.legacy()) LynBlob.remove([path]); else { try { await storage.ref(path).delete(); } catch (x) { /* fichier orphelin : nettoyable par le surveillant */ } } }
           failed.push(f.name); line.textContent = '✖ ' + f.name + ' — ' + D.explain(ex);
         }
       }

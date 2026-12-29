@@ -276,7 +276,10 @@ async function exoToggleFav(id) {
 async function exoDocUrl(id, i) {
   var x = (DB.myExercices || []).filter(function (e) { return e._id === id; })[0], d = x && (x.documents || [])[i];
   if (!d) throw new Error('document introuvable');
-  return { url: await storage.ref(d.path).getDownloadURL(), doc: d };
+  if (LynBlob.legacy()) return { url: await storage.ref(d.path).getDownloadURL(), doc: d };       // ── Ancien code Firebase Storage (retour arrière) ──
+  var url = await LynBlob.signed(d.path);                                                          // Vercel Blob (magasin privé) : adresse signée de 10 minutes, droits revérifiés par le serveur
+  if (!url) throw { code: 'blob/forbidden', message: 'document non accessible' };
+  return { url: url, doc: d };
 }
 function exoDocError(e) {
   console.error('Document indisponible :', e.code || e.message);

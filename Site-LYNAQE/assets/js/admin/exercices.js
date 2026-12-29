@@ -225,13 +225,14 @@ async function exoASave() {
   if (f.mode !== 'brouillon' && !scolOk) return exoAError('Les niveaux, séries et classes de l’établissement ne sont pas encore enregistrés : seul un brouillon peut être enregistré.');
 
   ExoA.busy = true; var btn = document.getElementById('exa-save'); if (btn) { btn.disabled = true; btn.textContent = 'Enregistrement…'; }
-  var id = e.id || db.collection('exercices').doc().id, TS = firebase.firestore.FieldValue.serverTimestamp(), documents = ExoA.keep.slice();
+  var id = e.id || db.collection('exercices').doc().id, TS = firebase.firestore.FieldValue.serverTimestamp(), documents = ExoA.keep.slice(), sentNow = [];
   try {
     // 1. Documents : copie des pièces d'un exercice dupliqué, puis téléversement des nouveaux fichiers
-    if (e.dup && documents.length) documents = await exoACopyDocs(documents, uid, id);
+    if (e.dup && documents.length) { documents = await exoACopyDocs(documents, uid, id); sentNow = documents.map(function (d) { return d.path; }); }
     for (var i = 0; i < ExoA.files.length; i++) {
       var file = ExoA.files[i], path = 'exercices/' + uid + '/' + id + '/' + Date.now() + '-' + i + '-' + Exo.safeFileName(file.name);
-      await storage.ref(path).put(file, { contentType: file.type });
+      if (!LynBlob.legacy()) { var up = await LynBlob.upload(file, path); path = up.path; sentNow.push(path); }   // Vercel Blob (magasin privé) : chemin final conservé dans la fiche
+      else await storage.ref(path).put(file, { contentType: file.type });                                      // ── Ancien code Firebase Storage (retour arrière) ──
       documents.push({ name: file.name.slice(0, 120), path: path, size: file.size, contentType: file.type });
     }
     // 2. Document
@@ -265,8 +266,9 @@ async function exoASave() {
     await exoALoad(); exoARefresh(); window.scrollTo({ top: 0 });
   } catch (err) {
     console.error('Enregistrement impossible :', err.code, err.message);
-    var storageErr = /^storage\//.test(err.code || '');
-    exoAError(storageErr ? 'Les documents n’ont pas pu être téléversés' + (err.code === 'storage/unknown' || err.code === 'storage/object-not-found' || err.code === 'storage/bucket-not-found' ? ' : le stockage de fichiers n’est pas encore activé sur ce site. Enregistrez sans document, ou réessayez plus tard.' : ' (' + err.code + ').')
+    if (!LynBlob.legacy() && sentNow.length) LynBlob.remove(sentNow);   // fiche non enregistrée : les fichiers déjà envoyés sont nettoyés (pas d'orphelins)
+    var storageErr = /^(storage|blob)\//.test(err.code || '');
+    exoAError(/^blob\//.test(err.code || '') ? 'Les documents n’ont pas pu être téléversés : ' + err.message : storageErr ? 'Les documents n’ont pas pu être téléversés' + (err.code === 'storage/unknown' || err.code === 'storage/object-not-found' || err.code === 'storage/bucket-not-found' ? ' : le stockage de fichiers n’est pas encore activé sur ce site. Enregistrez sans document, ou réessayez plus tard.' : ' (' + err.code + ').')
       : (err.code === 'permission-denied' ? 'Enregistrement refusé : vérifiez vos droits (compte professeur) et que tous les champs obligatoires sont remplis.' : 'Erreur : ' + err.message));
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-floppy-disk"></i> Enregistrer'; }
   } finally { ExoA.busy = false; }
@@ -276,9 +278,13 @@ async function exoACopyDocs(docs, uid, newId) {
   var out = [], failed = 0;
   for (var i = 0; i < docs.length; i++) {
     try {
-      var url = await storage.ref(docs[i].path).getDownloadURL(), blob = await (await fetch(url)).blob();
+      var legacy = LynBlob.legacy();
+      var url = legacy ? await storage.ref(docs[i].path).getDownloadURL() : await LynBlob.signed(docs[i].path);   // adresse signée temporaire (jamais enregistrée)
+      if (!url) throw new Error('document illisible');
+      var blob = await (await fetch(url)).blob();
       var path = 'exercices/' + uid + '/' + newId + '/' + Date.now() + '-' + i + '-' + Exo.safeFileName(docs[i].name);
-      await storage.ref(path).put(blob, { contentType: docs[i].contentType });
+      if (legacy) await storage.ref(path).put(blob, { contentType: docs[i].contentType });
+      else path = (await LynBlob.upload(new File([blob], docs[i].name, { type: docs[i].contentType }), path)).path;
       out.push({ name: docs[i].name, path: path, size: docs[i].size, contentType: docs[i].contentType });
     } catch (e) { failed++; }
   }
@@ -300,7 +306,8 @@ async function exoADelete(id) {
   var x = exoAById(id); if (!x || !confirmDel('Supprimer définitivement cet exercice' + ((x.documents || []).length ? ' et ses documents' : '') + ' ?')) return;
   try {
     await db.collection('exercices').doc(id).delete();
-    for (var i = 0; i < (x.documents || []).length; i++) { try { await storage.ref(x.documents[i].path).delete(); } catch (e) { /* fichier déjà absent */ } }
+    if (!LynBlob.legacy()) await LynBlob.remove((x.documents || []).map(function (d) { return d.path; }));   // Vercel Blob : suppression contrôlée côté serveur (échec silencieux, comme avant)
+    else for (var i = 0; i < (x.documents || []).length; i++) { try { await storage.ref(x.documents[i].path).delete(); } catch (e) { /* fichier déjà absent */ } }
     toast2('🗑️ Exercice supprimé'); await exoALoad(); exoARefresh();
   } catch (e) { toast2('❌ ' + (e.code === 'permission-denied' ? 'Suppression refusée : un exercice publié ou archivé ne se supprime pas (archivez-le).' : e.message), 'var(--red)'); }
 }

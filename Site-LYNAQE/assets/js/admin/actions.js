@@ -335,7 +335,7 @@ async function addAlbum() {
     var urls = [], total = galFiles.length;
     for (var i = 0; i < total; i++) {
       var file = galFiles[i];
-      var path = 'albums/' + n.replace(/[^a-zA-Z0-9]/g, '_') + '/' + Date.now() + '_' + file.name;
+      var path = 'albums/' + n.replace(/[^a-zA-Z0-9]/g, '_') + '/' + Date.now() + '_' + (LynBlob.legacy() ? file.name : LynBlob.safeName(file.name));
       if (progTxt) progTxt.textContent = 'Envoi image ' + (i + 1) + ' / ' + total + ' : ' + file.name;
       if (progBar) progBar.style.width = Math.round((i / total) * 100) + '%';
       urls.push(await uploadImage(file, path));
@@ -347,14 +347,17 @@ async function addAlbum() {
     data._id = id; DB.albums.unshift(data); galFiles = [];
     renderAlbums(); toast2('📸 Album publié (' + urls.length + ' photo' + (urls.length > 1 ? 's' : '') + ') !'); openPanel('albums-list', null);
   } catch(e) {
-    await fbFail(e, 'envoi des photos');
+    if (!LynBlob.legacy() && urls && urls.length) LynBlob.remove(urls);   // photos déjà envoyées d'un album non enregistré : nettoyage (orphelins)
+    if (e && /^blob\//.test(e.code || '')) toast2('❌ ' + e.message, 'var(--red)'); else await fbFail(e, 'envoi des photos');
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-rocket"></i> Publier l\'album'; }
     if (progWrap) progWrap.style.display = 'none';
   }
 }
 async function delAlbum(id) {
   if (!confirmDel()) return;
+  var alb = DB.albums.filter(function(a) { return a._id === id; })[0];
   var ok = await fbDel('albums', id); if (!ok) return;
+  if (alb && !LynBlob.legacy()) LynBlob.remove([].concat(alb.images || [], alb.img || []));   // nettoyage des fichiers Blob de l'album (adresses d'autre origine ignorées)
   DB.albums = DB.albums.filter(function(a) { return a._id !== id; });
   renderAlbums(); openPanel('albums-list', null);
 }
@@ -512,7 +515,8 @@ function clearGalFiles() {
 }
 
 function uploadImage(file, path) {
-  return new Promise(function(resolve, reject) {
+  if (!LynBlob.legacy()) return LynBlob.upload(file, path).then(function(u) { return u.url; });   // Vercel Blob (magasin privé : albums)
+  return new Promise(function(resolve, reject) {   // ── Ancien code Firebase Storage (retour arrière) ──
     var ref  = storage.ref(path);
     var task = ref.put(file);
     task.on('state_changed', null, reject, function() {

@@ -3,10 +3,10 @@
    Même présentation et même fonctionnement que les champs photo de la page Militaire (militaire-admin.js) :
      ligne 1 : adresse de l'image (https://… ou assets/img/…) ;
      ligne 2 : bouton « Choisir un fichier » + nom du fichier choisi.
-   Les deux méthodes coexistent : si un fichier est choisi, il est téléversé dans Firebase Storage et l'adresse obtenue
-   est enregistrée dans le champ habituel (aucune donnée ni structure nouvelle) ; sinon l'adresse saisie est utilisée telle quelle.
-   Le téléversement réutilise milaUpload() (militaire-admin.js : réduction de l'image, limites, message clair si Storage est
-   indisponible). Les règles Storage n'étant pas modifiées, les fichiers vont dans militaire/photos/<id>/ (Super Admin et Administration).
+   Les deux méthodes coexistent : si un fichier est choisi, il est téléversé dans Vercel Blob (magasin public, via LynBlob) et l'adresse
+   obtenue est enregistrée dans le champ habituel (aucune donnée ni structure nouvelle) ; sinon l'adresse saisie est utilisée telle quelle.
+   Le téléversement réutilise milaUpload() (militaire-admin.js : réduction de l'image, limites, message clair si le stockage est
+   indisponible). Les fichiers vont dans militaire/photos/<id>/ (Super Admin et Administration, comme les règles Storage d'origine).
 ═══════════════════════════════════════════════════════════════════════════ */
 
 var PF = { busy: false };
@@ -17,7 +17,7 @@ function pfPhotoField(id, label, placeholder, hint) {
     '<input id="' + id + '" type="text" maxlength="1000" placeholder="' + escHtml(placeholder || 'https://… ou assets/img/…') + '">' +
     '<div class="mila-file"><input id="' + id + '-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Téléverser une image"></div>' +
     '<div class="mila-hint">' + (hint ? hint + ' ' : '') + 'Collez une adresse (https://…) ou un chemin du site (assets/img/…), ou choisissez un fichier : le fichier choisi remplace l’adresse saisie. ' +
-    'Le téléversement exige que Firebase Storage soit activé sur le projet ; à défaut, utilisez une adresse.</div></div>';
+    'Le fichier est envoyé au stockage du site (images JPEG, PNG, WebP ou GIF).</div></div>';
 }
 
 /** Adresse acceptée : https://, http://, assets/ ou /assets/ (même règle que la page Militaire, jamais javascript: ni data:). */

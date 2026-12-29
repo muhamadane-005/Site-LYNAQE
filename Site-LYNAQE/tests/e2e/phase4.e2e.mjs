@@ -21,7 +21,7 @@ const RULES = fs.readFileSync(SITE + '/firestore.rules', 'utf8').replace("d.url.
 if (!RULES.includes('127.0.0.1')) throw new Error('assouplissement de test non appliqué')
 
 const PASS = 'Sim-Test-123'
-const BASE = 'http://localhost:8099/?emulator=1'
+const BASE = 'http://localhost:8099/?emulator=1&storage=firebase'
 const WEEK = Scoring.weekId(new Date())
 const YEAR = Insights.currentSchoolYear()
 let pass = 0, fail = 0

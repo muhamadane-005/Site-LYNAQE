@@ -90,7 +90,7 @@
       // Une fiche n'est lue que si elle est validée, au consentement vérifié et publiée (règles serveur).
       var docs = sortByDateDesc(r.docs.filter(function (m) { return A.safeUrl(m.url); }), 'publishedAt');
       function fig(m) {
-        var u = esc(A.safeUrl(m.url));
+        var u = esc(LynBlob.display(A.safeUrl(m.url)));   // média privé publié : adresse stable du site (le serveur revérifie published + consentVerified + validated)
         return '<figure>' + (m.type === 'video'
           ? '<video src="' + u + '" controls preload="metadata" playsinline></video>'
           : '<img src="' + u + '" alt="' + esc(m.caption || m.title || 'Photographie ASCA') + '" loading="lazy" decoding="async">') +

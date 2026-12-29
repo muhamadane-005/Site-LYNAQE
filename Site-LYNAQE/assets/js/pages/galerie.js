@@ -69,9 +69,10 @@ function renderAlbums() {
   el.innerHTML = list.map(function(a, i) {
     var img = a.img || DB.albumImgs[i % DB.albumImgs.length];
     return '<div class="acard reveal">' +
-      '<div class="athumb"><img src="' + img + '" alt="' + a.nom + '" loading="lazy"><div class="athumb-ov"><i class="fas fa-expand"></i> Voir l\'album</div></div>' +
+      '<div class="athumb"><img' + LynBlob.attr(img) + ' alt="' + a.nom + '" loading="lazy"><div class="athumb-ov"><i class="fas fa-expand"></i> Voir l\'album</div></div>' +
       '<div class="ainfo2"><div class="aname">' + a.nom + '</div>' +
       '<div class="acnt"><i class="fas fa-calendar" style="margin-right:4px"></i>' + a.date + ' · ' + a.nb + ' photo' + (a.nb > 1 ? 's' : '') + '</div></div></div>';
   }).join('');
+  LynBlob.hydrate(el);   // albums privés (Vercel Blob) : adresses signées temporaires, demandées au serveur avec le compte connecté
   setTimeout(initReveal, 50);
 }

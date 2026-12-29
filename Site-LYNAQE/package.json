@@ -1,0 +1,19 @@
+{
+  "name": "site-lynaqe",
+  "private": true,
+  "description": "Site LYNAQE Kaffrine : site statique + fonctions API Vercel pour le stockage de fichiers (Vercel Blob).",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test:blob": "node --test tests/blob/*.test.js",
+    "test:unit": "node --test tests/asca/*.test.js tests/exercices/*.test.js tests/palmares/*.test.js tests/blob/*.test.js"
+  },
+  "dependencies": {
+    "@vercel/blob": "3.0.1",
+    "@vercel/oidc": "6.0.8"
+  },
+  "devDependencies": {
+    "firebase-admin": "^14.6.0"
+  }
+}

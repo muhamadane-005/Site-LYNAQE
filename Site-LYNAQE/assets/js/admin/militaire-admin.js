@@ -112,7 +112,7 @@ function milaIn(id, v, ph, type, extra) { return '<input id="mila-' + id + '" ty
 function milaFile(id, accept, multiple, label) {
   return '<div class="mila-file"><input id="mila-' + id + '" type="file" accept="' + accept + '"' + (multiple ? ' multiple' : '') + ' aria-label="' + label + '"></div>';
 }
-var MILA_STORAGE_HINT = 'Le téléversement exige que Firebase Storage soit activé sur le projet ; à défaut, collez une adresse (https://…) ou un chemin du site (assets/…).';
+var MILA_STORAGE_HINT = 'Vous pouvez aussi coller une adresse (https://…) ou un chemin du site (assets/…) à la place d’un fichier.';
 function milaForm(kind, x) {
   var dflOrdre = x.ordre != null ? x.ordre : (milaSorted(kind).reduce(function(m, y) { return Math.max(m, y.ordre || 0); }, 0) + 1);
   if (kind === 'chants') {
@@ -172,9 +172,10 @@ document.addEventListener('change', function(e) {
   r.readAsText(f, 'utf-8');
 });
 
-/* ── Téléversement (Firebase Storage) ── */
+/* ── Téléversement (Vercel Blob via LynBlob ; l'ancien code Firebase Storage reste en repli) ── */
 function milaStorageMsg(e) {
   var c = (e && e.code) || '';
+  if (/^blob\//.test(c) && e.message) return e.message;
   if (c === 'storage/unauthorized' || c === 'storage/unauthenticated') return 'Téléversement refusé : droits insuffisants pour ce compte.';
   if (c === 'storage/canceled') return 'Téléversement annulé.';
   return 'Le stockage de fichiers n’est pas disponible sur ce projet Firebase pour le moment (' + (c || (e && e.message) || 'erreur') + '). Collez à la place l’adresse (https://…) ou le chemin (assets/…) du fichier.';
@@ -200,14 +201,22 @@ async function milaUpload(file, rubrique, docId) {
   if (f.size >= lim * 1024 * 1024) throw { code: 'mila/size', message: 'Fichier trop volumineux (' + lim + ' Mo au plus) : ' + file.name };
   var name = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80);
   var path = 'militaire/' + rubrique + '/' + docId + '/' + Date.now() + '-' + name;
-  try {
+  if (!LynBlob.legacy()) {   // Vercel Blob (magasin public) : le chemin FINAL renvoyé (suffixe aléatoire inclus) est celui à conserver
+    try { var up = await LynBlob.upload(f, path); return { url: up.url, path: up.path, name: file.name }; }
+    catch (e) { throw { code: e.code, message: e.message, storage: true }; }
+  }
+  try {   // ── Ancien code Firebase Storage (retour arrière : window.LYNAQE_STORAGE_BACKEND = 'firebase') ──
     if (storage.setMaxUploadRetryTime) storage.setMaxUploadRetryTime(15000);   // échec rapide si le stockage n'est pas activé
     var ref = storage.ref(path);
     await ref.put(f, { contentType: f.type || 'application/octet-stream' });
     return { url: await ref.getDownloadURL(), path: path, name: file.name };
   } catch (e) { if (e && e.code === 'mila/size') throw e; throw { code: e.code, message: milaStorageMsg(e), storage: true }; }
 }
-function milaDropFiles(paths) { (paths || []).filter(Boolean).forEach(function(p) { storage.ref(p).delete().catch(function() { /* fichier déjà absent */ }); }); }
+function milaDropFiles(paths) {
+  paths = (paths || []).filter(Boolean);
+  if (!LynBlob.legacy()) { if (paths.length) LynBlob.remove(paths); return; }   // Vercel Blob : suppression contrôlée côté serveur (échec silencieux, comme avant)
+  paths.forEach(function(p) { storage.ref(p).delete().catch(function() { /* fichier déjà absent */ }); });
+}
 
 /* ── Lecture et validation du formulaire ── */
 function milaFileOf(id) { var e = milaEl(id); return e && e.files && e.files[0] ? e.files[0] : null; }

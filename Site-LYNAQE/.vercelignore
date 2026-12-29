@@ -1,6 +1,7 @@
 # Fichiers exclus du DÉPLOIEMENT Vercel : ils restent dans le dépôt GitHub mais ne sont plus servis publiquement.
-# Le site public n'a besoin que de : index.html, 404.html, robots.txt, sitemap.xml, vercel.json (configuration lue par Vercel) et assets/.
-# ⚠ Ne jamais ajouter ici : vercel.json, robots.txt, sitemap.xml, 404.html, index.html, assets/.
+# Le site public n'a besoin que de : index.html, 404.html, robots.txt, sitemap.xml, vercel.json (configuration lue par Vercel) et assets/,
+# plus les fonctions API de stockage : api/ (code), package.json et package-lock.json (dépendance @vercel/blob installée par Vercel).
+# ⚠ Ne jamais ajouter ici : vercel.json, robots.txt, sitemap.xml, 404.html, index.html, assets/, api/, package.json, package-lock.json.
 # Vérification automatique : node tests/seo/check-seo.mjs (section « Déploiement »).
 
 # Documentation, tests et scripts d'exploitation
@@ -22,8 +23,6 @@
 /functions/
 
 # Outils, sauvegardes, secrets locaux et divers
-/package.json
-/package-lock.json
 /node_modules/
 /backups/
 /Nouveau dossier/

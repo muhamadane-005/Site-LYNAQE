@@ -71,11 +71,14 @@
             btn.disabled = true;
             var ref = x ? VS.col(coll).doc(x._id) : VS.col(coll).doc(), data;
             var image = x && x.image && !(h.querySelector('#vp-ix') && h.querySelector('#vp-ix').checked) ? x.image : '';
-            var file = h.querySelector('#vp-i').files[0];
+            var file = h.querySelector('#vp-i').files[0], uploadedNew = '';
             if (file) {
               if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 5 * 1024 * 1024) { VS.toast('Image refusée : JPEG, PNG ou WebP de 5 Mo au plus.', true); btn.disabled = false; return; }
               var path = 'vs/' + ctx.org + '/' + ref.id + '/' + Date.now() + '-' + file.name.replace(/[^A-Za-z0-9._-]/g, '_').slice(-60);
-              try { var r = storage.ref(path); await r.put(file, { contentType: file.type }); image = await r.getDownloadURL(); } catch (e) { VS.toast('Téléversement impossible : ' + VS.err(e), true); btn.disabled = false; return; }
+              try {
+                if (!LynBlob.legacy()) { var up = await LynBlob.upload(file, path); image = up.url; uploadedNew = up.path; }   // Vercel Blob (magasin public) : droits du coordonnateur / président vérifiés par le serveur
+                else { var r = storage.ref(path); await r.put(file, { contentType: file.type }); image = await r.getDownloadURL(); }   // ── Ancien code Firebase Storage (retour arrière) ──
+              } catch (e) { VS.toast('Téléversement impossible : ' + (/^blob\//.test((e && e.code) || '') ? e.message : VS.err(e)), true); btn.disabled = false; return; }
             }
             var pub = mode === 'draft' ? (x && x.publication === 'retire' ? 'retire' : 'brouillon') : 'publie';
             var publishAt = mode === 'prog' ? pa : (mode === 'now' ? ((x && x.publication === 'publie' && VS.ms(x.publishAt) <= Date.now()) ? x.publishAt : VS.ts()) : (x ? x.publishAt : VS.ts()));
@@ -85,7 +88,8 @@
               var df = VS.fromInput(g('df')); if (df) data.dateFin = df;
             } else Object.assign(data, { contenu: g('c'), categorie: g('k') });
             if (image) data.image = image;
-            try { await ref.set(data); } catch (e) { VS.toast(VS.err(e), true); btn.disabled = false; return; }
+            try { await ref.set(data); } catch (e) { if (uploadedNew) LynBlob.remove([uploadedNew]); VS.toast(VS.err(e), true); btn.disabled = false; return; }   // fiche non enregistrée : l'image envoyée est nettoyée
+            if (!LynBlob.legacy() && x && x.image && x.image !== data.image) LynBlob.remove([x.image]);                              // image remplacée ou retirée : l'ancien fichier Blob est supprimé (autres adresses ignorées)
             close(); VS.toast(mode === 'now' ? 'Publié sur la page publique.' : mode === 'prog' ? 'Publication programmée.' : 'Enregistré.');
             await load(); if (ctx.alive()) draw();
           } }] });

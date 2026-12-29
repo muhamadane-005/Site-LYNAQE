@@ -13,6 +13,11 @@ try { for (const r of JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 
 http.createServer(async (req, res) => {
   try {
     let p = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    // Maquette Vercel Blob (tests uniquement) : les VRAIES fonctions api/blob/* tournent ici, face au Firestore de l'émulateur
+    if (p.startsWith('/api/blob/') || p.startsWith('/_mock-blob/')) {
+      try { await (await import('./lib/blob-mock.mjs')).blobRoute(req, res) } catch (e) { console.error('blob-mock:', e && e.message); if (!res.headersSent) res.writeHead(500); res.end() }
+      return
+    }
     if (REWRITES[p]) p = REWRITES[p]
     if (process.env.NOSEO && p === '/assets/js/seo.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }).end('/* seo.js désactivé (NOSEO=1) : comparaison de non-régression */'); return }
     if (p.endsWith('/')) p += 'index.html'

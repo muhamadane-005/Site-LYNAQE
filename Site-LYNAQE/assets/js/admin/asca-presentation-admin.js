@@ -274,7 +274,11 @@ async function apxStoreImage(file) {
   if (f.size >= 8 * 1024 * 1024) throw { message: 'Fichier trop volumineux (8 Mo au plus).' };
   var name = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'image';
   var path = APX_COL + '/' + apxP().newId('img') + '/' + Date.now() + '-' + name;
-  try {
+  if (!LynBlob.legacy()) {   // Vercel Blob (magasin public) : réservé au rôle asca_contenu, vérifié côté serveur
+    try { var up = await LynBlob.upload(f, path); return { url: up.url, path: up.path }; }
+    catch (e) { throw { message: e.message || 'Envoi impossible : saisissez plutôt l’adresse de l’image.' }; }
+  }
+  try {   // ── Ancien code Firebase Storage (retour arrière) ──
     if (storage.setMaxUploadRetryTime) storage.setMaxUploadRetryTime(15000);   // échec rapide si le stockage n'est pas activé
     var ref = storage.ref(path);
     await ref.put(f, { contentType: f.type || 'image/jpeg' });

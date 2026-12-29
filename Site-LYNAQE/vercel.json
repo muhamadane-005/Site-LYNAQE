@@ -1,4 +1,10 @@
 {
+  "installCommand": "npm ci --omit=dev",
+  "functions": {
+    "api/**/*.js": {
+      "maxDuration": 15
+    }
+  },
   "rewrites": [
     {
       "source": "/palmares",
