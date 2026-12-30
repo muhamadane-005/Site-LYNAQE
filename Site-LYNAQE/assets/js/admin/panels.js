@@ -103,7 +103,7 @@ function buildPanel(id) {
         ? c.slides.map(function(s, i) {
             return '<div class="pub-row"><div><strong>' + escHtml(s.title || '(sans titre)') + '</strong><br>' +
               '<small>' + escHtml(s.label || '') + ' · ' + escHtml(s.img || '') + '</small></div>' +
-              '<button class="btn-d" onclick="delSlide(' + i + ')"><i class="fas fa-trash"></i></button></div>';
+              '<button class="btn-d" onclick="delSlide(' + i + ')" title="Supprimer la diapositive" aria-label="Supprimer la diapositive"><i class="fas fa-trash"></i></button></div>';
           }).join('')
         : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucune diapositive — le slider sera vide.</div>') +
       '<div class="p-form" style="margin-top:12px">' +
@@ -125,7 +125,7 @@ function buildPanel(id) {
               '<button class="btn-s" style="padding:4px 8px" onclick="movePartner(' + i + ',-1)" title="Monter"' + (i === 0 ? ' disabled' : '') + '><i class="fas fa-arrow-up"></i></button>' +
               '<button class="btn-s" style="padding:4px 8px" onclick="movePartner(' + i + ',1)" title="Descendre"' + (i === c.partners.length - 1 ? ' disabled' : '') + '><i class="fas fa-arrow-down"></i></button>' +
               '<button class="btn-s" style="padding:4px 8px" onclick="togglePartnerActif(' + i + ')" title="' + (p.actif === false ? 'Activer' : 'Désactiver') + '"><i class="fas fa-power-off"></i></button>' +
-              '<button class="btn-d" onclick="delPartner(' + i + ')"><i class="fas fa-trash"></i></button>' +
+              '<button class="btn-d" onclick="delPartner(' + i + ')" title="Supprimer le partenaire" aria-label="Supprimer le partenaire"><i class="fas fa-trash"></i></button>' +
               '</div></div>';
           }).join('')
         : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun partenaire — le bandeau sera masqué sur le site.</div>') +
@@ -164,7 +164,7 @@ function buildPanel(id) {
         DB.militaireCorps.map(function(p) {
           return '<tr><td><strong>' + escHtml(p.nom) + '</strong></td><td>' + escHtml(p.grade || '—') + '</td>' +
             '<td>' + escHtml(tierLbl[p.tier] || p.tier) + '</td><td>' + (p.ordre != null ? p.ordre : '—') + '</td>' +
-            '<td><button class="btn-d" onclick="delMilitaireCorps(\'' + p._id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
+            '<td><button class="btn-d" onclick="delMilitaireCorps(\'' + p._id + '\')" title="Supprimer ce membre" aria-label="Supprimer ce membre"><i class="fas fa-trash"></i></button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun membre publié.</div>' +
         (window.__militaireCorpsSeedAvailable
@@ -181,7 +181,7 @@ function buildPanel(id) {
       '<div class="pf-row"><div class="pf-fg"><label>Couleur du badge</label><select id="f-mc-badgeclass"><option value="badge-gold">Or</option><option value="badge-silver">Argent</option><option value="badge-navy">Navy</option><option value="badge-teal">Teal</option></select></div>' +
       '<div class="pf-fg"><label>Ordre d\'affichage</label><input id="f-mc-ordre" type="number" value="' + (DB.militaireCorps.length + 1) + '"></div></div>' +
       '<div class="pf-fg"><label>Photo (chemin ou URL)</label><input id="f-mc-photo" placeholder="assets/img/… (Storage indisponible pour l\'instant)"></div>' +
-      '<div class="btn-row"><button class="btn-p btn-kaki" onclick="addMilitaireCorps()"><i class="fas fa-plus-circle"></i> Ajouter</button></div></div>';
+      '<div class="btn-row"><button class="btn-p btn-kaki" onclick="addMilitaireCorps()"><i class="fas fa-circle-plus"></i> Ajouter</button></div></div>';
   }
 
   /* ── Photos galerie (grille "moderne") ── */
@@ -191,7 +191,7 @@ function buildPanel(id) {
       ? '<div class="p-tbl-wrap"><table class="p-tbl"><thead><tr><th>Titre</th><th>Catégorie</th><th>Ordre</th><th></th></tr></thead><tbody>' +
         DB.galeriePhotos.map(function(p) {
           return '<tr><td><strong>' + escHtml(p.title) + '</strong></td><td>' + escHtml(catLbl[p.cat] || p.cat) + '</td><td>' + (p.ordre != null ? p.ordre : '—') + '</td>' +
-            '<td><button class="btn-d" onclick="delGaleriePhoto(\'' + p._id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
+            '<td><button class="btn-d" onclick="delGaleriePhoto(\'' + p._id + '\')" title="Supprimer la photo" aria-label="Supprimer la photo"><i class="fas fa-trash"></i></button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucune photo publiée.</div>' +
         (window.__galeriePhotosSeedAvailable
@@ -204,7 +204,7 @@ function buildPanel(id) {
       '</select></div></div>' +
       '<div class="pf-fg"><label>Sous-titre</label><input id="f-gp-sub" placeholder="Ex: Excellence académique · LYNAQE Kaffrine"></div>' +
       '<div class="pf-row"><div class="pf-fg"><label>Image (chemin ou URL)</label><input id="f-gp-img" placeholder="assets/img/… (Storage indisponible pour l\'instant)"></div><div class="pf-fg"><label>Ordre d\'affichage</label><input id="f-gp-ordre" type="number" value="' + (DB.galeriePhotos.length + 1) + '"></div></div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addGaleriePhoto()"><i class="fas fa-plus-circle"></i> Ajouter</button></div></div>';
+      '<div class="btn-row"><button class="btn-p" onclick="addGaleriePhoto()"><i class="fas fa-circle-plus"></i> Ajouter</button></div></div>';
   }
 
   /* ── Palmarès ── */
@@ -217,7 +217,7 @@ function buildPanel(id) {
         DB.journal.numeros.map(function(n) {
           return '<tr><td>' + escHtml(n.numero || '') + '</td><td>' + escHtml(n.titre) + '</td><td>' + escHtml(n.date || '') + '</td>' +
             '<td>' + (n.pdfUrl ? '<a href="' + escHtml(n.pdfUrl) + '" target="_blank" style="color:var(--red);font-size:11px"><i class="fas fa-file-pdf"></i> PDF</a>' : '—') + '</td>' +
-            '<td><button class="btn-d" onclick="delJournalNumero(\'' + n._id + '\')"><i class="fas fa-trash"></i></button></td></tr>';
+            '<td><button class="btn-d" onclick="delJournalNumero(\'' + n._id + '\')" title="Supprimer ce numéro" aria-label="Supprimer ce numéro"><i class="fas fa-trash"></i></button></td></tr>';
         }).join('') + '</tbody></table></div>'
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun numéro publié.</div>';
     var actH = DB.journal.actus.length
@@ -229,7 +229,7 @@ function buildPanel(id) {
       '<div class="pf-fg"><label>Titre du numéro</label><input id="f-jtit" placeholder="Ex: L\'excellence au quotidien"></div>' +
       '<div class="pf-fg"><label>Description</label><textarea id="f-jdesc" placeholder="Sommaire, thème principal…"></textarea></div>' +
       '<div class="pf-row"><div class="pf-fg"><label>Lien PDF (URL Drive, etc.)</label><input id="f-jpdf" placeholder="https://drive.google.com/…"></div>' + pfPhotoField('f-jimg', 'Image de couverture (optionnel)', 'https://… ou assets/img/…') + '</div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addJournalNumero()"><i class="fas fa-rocket"></i> Publier ce numéro</button></div></div>' +
+      '<div class="btn-row"><button class="btn-p" onclick="addJournalNumero()"><i class="fas fa-globe"></i> Publier ce numéro</button></div></div>' +
       '<div class="p-sec">Actualités du journal</div><div class="p-form">' + actH +
       '<div class="pf-row" style="margin-top:12px"><div class="pf-fg"><label>Titre</label><input id="f-jatit" placeholder="Ex: Atelier d\'écriture"></div><div class="pf-fg"><label>Tag</label><input id="f-jatag" placeholder="Ex: Atelier, Reportage…"></div></div>' +
       '<div class="pf-fg"><label>Description</label><input id="f-jadesc" placeholder="Courte description…"></div>' +
@@ -249,14 +249,14 @@ function buildPanel(id) {
       : '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun groupe GTD créé.</div>';
     return '<div class="p-title">Gérer les groupes GTD</div><div class="p-sub">' + DB.gtdGroupes.length + ' groupe(s)</div>' + listH +
       '<div class="p-sec">Créer un nouveau groupe</div><div class="p-form">' +
-      '<div class="pf-row"><div class="pf-fg"><label>Nom du groupe</label><input id="f-gnom" placeholder="Ex: GTD1"></div><div class="pf-fg" style="display:flex;flex-direction:column;justify-content:flex-end"><div class="p-alert pa-info" style="margin:0;font-size:11px"><i class="fas fa-info-circle"></i> Seuls le nom, les responsables et les membres sont visibles sur le site public.</div></div></div>' +
+      '<div class="pf-row"><div class="pf-fg"><label>Nom du groupe</label><input id="f-gnom" placeholder="Ex: GTD1"></div><div class="pf-fg" style="display:flex;flex-direction:column;justify-content:flex-end"><div class="p-alert pa-info" style="margin:0;font-size:11px"><i class="fas fa-circle-info"></i> Seuls le nom, les responsables et les membres sont visibles sur le site public.</div></div></div>' +
       '<div class="p-sec" style="font-size:12px;margin-top:6px">Emploi du temps</div>' +
       '<div id="edt-fields">' + buildEdtFields() + '</div>' +
-      '<button type="button" onclick="addEdtRow()" style="font-size:12px;color:var(--blue);background:none;border:none;margin-bottom:14px;font-family:Poppins,sans-serif;padding:4px 0;display:flex;align-items:center;gap:6px"><i class="fas fa-plus-circle"></i> Ajouter un créneau</button>' +
+      '<button type="button" onclick="addEdtRow()" style="font-size:12px;color:var(--blue);background:none;border:none;margin-bottom:14px;font-family:Poppins,sans-serif;padding:4px 0;display:flex;align-items:center;gap:6px"><i class="fas fa-circle-plus"></i> Ajouter un créneau</button>' +
       '<div class="pf-row"><div class="pf-fg"><label>Responsable garçon</label><input id="f-respg" placeholder="Ex: Mouhamadane Fall"></div><div class="pf-fg"><label>Responsable fille</label><input id="f-respf" placeholder="Ex: Fatimata Thiam"></div></div>' +
       '<div class="pf-fg"><label>Membres (6 max) — nom affiché publiquement, et compte élève optionnel pour « Mon GTD »</label><div class="member-inputs" id="member-inputs">' + buildMemberInputs() + '</div></div>' +
       '<div class="p-alert pa-info" style="margin-top:8px"><i class="fas fa-circle-info"></i> Le compte du responsable se crée depuis le panneau <strong>Élèves</strong> (Firebase Authentication + profil), pas ici. Pour qu\'un membre voie ce groupe dans « Mon GTD », liez-le à son compte élève ci-dessus.</div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addGTDGroupe()"><i class="fas fa-plus-circle"></i> Créer le groupe</button></div></div>';
+      '<div class="btn-row"><button class="btn-p" onclick="addGTDGroupe()"><i class="fas fa-circle-plus"></i> Créer le groupe</button></div></div>';
   }
 
   /* ── Messages ── */
@@ -276,7 +276,7 @@ function buildPanel(id) {
     return '<div class="p-title">Albums publiés</div><div class="p-sub">' + DB.albums.length + ' album(s)</div>' +
       (DB.albums.length
         ? '<div class="p-tbl-wrap"><table class="p-tbl"><thead><tr><th>Album</th><th>Date</th><th>Photos</th><th></th></tr></thead><tbody>' +
-          DB.albums.map(function(a) { return '<tr><td>' + a.nom + '</td><td>' + a.date + '</td><td>' + a.nb + '</td><td><button class="btn-d" onclick="delAlbum(\'' + a._id + '\')"><i class="fas fa-trash"></i></button></td></tr>'; }).join('') + '</tbody></table></div>'
+          DB.albums.map(function(a) { return '<tr><td>' + a.nom + '</td><td>' + a.date + '</td><td>' + a.nb + '</td><td><button class="btn-d" onclick="delAlbum(\'' + a._id + '\')" title="Supprimer l’album" aria-label="Supprimer l’album"><i class="fas fa-trash"></i></button></td></tr>'; }).join('') + '</tbody></table></div>'
         : '<div class="p-alert pa-info">Aucun album.</div>');
   }
 
@@ -295,7 +295,7 @@ function buildPanel(id) {
       '<div id="gal-previews" class="gal-previews"></div>' +
       '<button type="button" style="font-size:12px;color:var(--red);background:none;border:none;font-family:Poppins,sans-serif;margin-top:8px;padding:4px 0;display:flex;align-items:center;gap:6px;cursor:pointer" onclick="clearGalFiles()"><i class="fas fa-xmark"></i> Tout effacer</button></div>' +
       '<div id="gal-progress-wrap" style="display:none;margin-top:16px"><div style="font-size:12px;font-weight:700;color:var(--slate);margin-bottom:6px"><i class="fas fa-spinner fa-spin" style="margin-right:6px;color:var(--bll)"></i><span id="gal-progress-txt">Envoi en cours…</span></div><div style="background:var(--border);border-radius:10px;height:6px;overflow:hidden"><div id="gal-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--blue),var(--bll));border-radius:10px;transition:width .3s"></div></div></div>' +
-      '<div class="btn-row" style="margin-top:18px"><button class="btn-p" id="btn-publish-album" onclick="addAlbum()"><i class="fas fa-rocket"></i> Publier l\'album</button><button class="btn-s" onclick="openPanel(\'albums-list\',null)">Annuler</button></div></div>';
+      '<div class="btn-row" style="margin-top:18px"><button class="btn-p" id="btn-publish-album" onclick="addAlbum()"><i class="fas fa-globe"></i> Publier l\'album</button><button class="btn-s" onclick="openPanel(\'albums-list\',null)">Annuler</button></div></div>';
   }
 
   /* ── GTD rapports (responsable) ── */
@@ -319,13 +319,13 @@ function buildPanel(id) {
       '<div class="pf-row"><div class="pf-fg"><label>Date de la séance</label><input id="f-rdate" type="date"></div><div class="pf-fg"><label>Matière</label><select id="f-rmat">' + matOpts + '</select></div></div>' +
       '<div class="pf-fg"><label>Travail effectué</label><input id="f-rtrav" placeholder="Ex: Exercices chapitre 4…"></div>' +
       '<div class="pf-row"><div class="pf-fg"><label>Absents</label><input id="f-rabs" type="number" min="0" max="8" value="0"></div><div class="pf-fg"><label>Observations</label><input id="f-robs" placeholder="Points à revoir…"></div></div>' +
-      '<div class="btn-row"><button class="btn-p" onclick="addRapportGTD()"><i class="fas fa-rocket"></i> Soumettre</button></div></div>';
+      '<div class="btn-row"><button class="btn-p" onclick="addRapportGTD()"><i class="fas fa-paper-plane"></i> Soumettre</button></div></div>';
   }
 
   /* ── FAQ ── */
   if (id === 'faq-admin') {
     return '<div class="p-title">FAQ</div>' +
-      DB.faq.map(function(f) { return '<div class="pub-row"><div><strong>' + f.q + '</strong><br><small>' + f.r.substring(0, 60) + '…</small></div><button class="btn-d" onclick="delFaq(\'' + f._id + '\')"><i class="fas fa-trash"></i></button></div>'; }).join('') +
+      DB.faq.map(function(f) { return '<div class="pub-row"><div><strong>' + f.q + '</strong><br><small>' + f.r.substring(0, 60) + '…</small></div><button class="btn-d" onclick="delFaq(\'' + f._id + '\')" title="Supprimer cette question" aria-label="Supprimer cette question"><i class="fas fa-trash"></i></button></div>'; }).join('') +
       '<div class="p-sec">Ajouter</div><div class="p-form"><div class="pf-fg"><label>Question</label><input id="f-fq" placeholder="Ex: Comment s\'inscrire ?"></div><div class="pf-fg"><label>Réponse</label><textarea id="f-fr"></textarea></div><div class="btn-row"><button class="btn-p" onclick="addFaq()"><i class="fas fa-plus"></i> Ajouter</button></div></div>';
   }
 
@@ -340,7 +340,7 @@ function buildPanel(id) {
       '<div class="p-form" style="margin-bottom:20px">' +
       '<div class="pf-row"><div class="pf-fg"><label>Date</label><input id="f-mdate" placeholder="Ex: 15 mai"></div><div class="pf-fg"><label>Titre</label><input id="f-mtit" placeholder="Ex: Exercice de manœuvres"></div></div>' +
       '<div class="pf-fg"><label>Description</label><input id="f-mdesc"></div>' +
-      '<div class="btn-row"><button class="btn-p btn-kaki" onclick="addMilAgenda()"><i class="fas fa-rocket"></i> Ajouter</button></div></div>' +
+      '<div class="btn-row"><button class="btn-p btn-kaki" onclick="addMilAgenda()"><i class="fas fa-plus"></i> Ajouter</button></div></div>' +
       (DB.militaire.agenda.length
         ? '<div class="p-sec">Agenda publié</div>' +
           DB.militaire.agenda.map(function(e, i) { return '<div class="pub-row"><div><strong>' + e.date + ' — ' + e.tit + '</strong><br><small>' + e.desc + '</small></div><button class="btn-d" onclick="delMilAgenda(' + i + ')">Retirer</button></div>'; }).join('')

@@ -151,7 +151,7 @@
       }
       if (rows && rk.cycle !== 'all') rows = rows.filter(function (r) { return r.cycle === rk.cycle; });
       var table = rows ? U.table(['Rang', 'Classe', 'Cycle', 'Moyenne /20', 'Journées évaluées', 'Évolution', 'Statut'], rows.map(function (r) {
-        var evo = r.evolution == null ? '—' : (r.evolution > 0 ? '<span class="up">▲ +' + r.evolution.toFixed(2) + '</span>' : r.evolution < 0 ? '<span class="down">▼ ' + r.evolution.toFixed(2) + '</span>' : '= 0,00');
+        var evo = r.evolution == null ? '—' : (r.evolution > 0 ? '<span class="up"><i class="fas fa-caret-up" aria-hidden="true"></i> +' + r.evolution.toFixed(2) + '</span>' : r.evolution < 0 ? '<span class="down"><i class="fas fa-caret-down" aria-hidden="true"></i> ' + r.evolution.toFixed(2) + '</span>' : '= 0,00');
         return { cells: [r.rank ? '<strong class="asca-rank">' + r.rank + '</strong>' : '—', '<strong>' + esc(r.classe) + '</strong>', esc(U.CYCLE[r.cycle] || r.cycle || ''), r.average == null ? '—' : Number(r.average).toFixed(2), esc(r.days != null ? r.days : '—'), evo, U.chip(r.status || '', r.status === 'classée' ? 'ok' : 'off')] };
       }), 'Aucune classe à classer') : U.alert('warn', 'Le classement de cette semaine n’a pas encore été publié par l’administration.');
       var canPublish = p.role === 'admin_asca' && rows && rows.some(function (r) { return r.rank; });

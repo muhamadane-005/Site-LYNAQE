@@ -26,7 +26,7 @@ function renderFAQ() {
     return '<div class="faq-item">' +
       '<div class="faq-q" onclick="tFaq(this)">' +
       '<span><i class="fas fa-circle-question" style="color:var(--blue);margin-right:9px"></i>' + f.q + '</span>' +
-      '<span class="fchev">▼</span></div>' +
+      '<span class="fchev"><i class="fas fa-chevron-down" aria-hidden="true"></i></span></div>' +
       '<div class="faq-a">' + f.r + '</div>' +
       '</div>';
   }).join('');

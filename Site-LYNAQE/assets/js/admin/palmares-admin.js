@@ -103,7 +103,7 @@ function palmListHtml() {
         var prizes = f.distinctions.map(function (d, i) {
           var txt = d.distinction + (d.matiere ? ' · ' + d.matiere : '') + (d.niveau ? ' · ' + d.niveau : '');
           return '<span class="bdg bdg-b palm-adm-prize">' + escHtml(txt) +
-            (multi ? '<button type="button" class="palm-adm-x" onclick="delPalmDistinction(\'' + f.key + '\',' + i + ')" title="Supprimer ce prix seulement" aria-label="Supprimer le prix ' + escHtml(d.distinction) + '">×</button>' : '') + '</span>';
+            (multi ? '<button type="button" class="palm-adm-x" onclick="delPalmDistinction(\'' + f.key + '\',' + i + ')" title="Supprimer ce prix seulement" aria-label="Supprimer le prix ' + escHtml(d.distinction) + '"><i class="fas fa-xmark" aria-hidden="true"></i></button>' : '') + '</span>';
         }).join('');
         var shared = sizeOf[f.key] > 1 ? '<br><small class="palm-adm-note"><i class="fas fa-link"></i> Affichée sur une seule carte avec ' + (sizeOf[f.key] - 1) + ' autre(s) fiche(s) du même élève, même année, même concours</small>' : '';
         return '<tr' + (PAD.editId === f.key ? ' class="palm-adm-editing"' : '') + '>' +

@@ -75,7 +75,7 @@ ok(await stored(a) === null, 'aucune préférence écrite sans action de l’uti
 ok(await bg(a, '#mode-public') === 'rgb(255, 255, 255)', 'fond du site public : blanc (thème d’origine)')
 ok(await bg(a, '#topbar') === 'rgb(7, 15, 30)' && await bg(a, '#nav') === 'rgb(10, 22, 40)', 'barre supérieure et navigation : marine d’origine')
 ok((await a.locator('#theme-toggle').getAttribute('aria-label')) === 'Passer au thème sombre', 'nom accessible : « Passer au thème sombre »')
-ok(await a.evaluate(() => { const b = document.getElementById('theme-toggle'); return b.tagName === 'BUTTON' && b.type === 'button' && !b.textContent.trim() && b.querySelectorAll('svg[aria-hidden="true"]').length === 2 }), 'bouton natif, icônes SVG décoratives, aucun texte superflu')
+ok(await a.evaluate(() => { const b = document.getElementById('theme-toggle'); return b.tagName === 'BUTTON' && b.type === 'button' && !b.textContent.trim() && b.querySelectorAll('i.ic-moon[aria-hidden="true"], i.ic-sun[aria-hidden="true"]').length === 2 }), 'bouton natif, icônes décoratives (Font Awesome), aucun texte superflu')
 ok(await a.evaluate(() => { const i = (s) => +getComputedStyle(document.querySelector('#theme-toggle ' + s)).opacity; return i('.ic-moon') === 1 && i('.ic-sun') === 0 }), 'thème clair : la lune est affichée (thème vers lequel on bascule)')
 await a.screenshot({ path: 'shots/dark-A-clair.png', clip: { x: 0, y: 0, width: 1360, height: 140 } })
 

@@ -16,7 +16,7 @@
         var act = data[k].members.filter(function (m) { return m.statut === 'actif'; }), by = {}; act.forEach(function (m) { by[m.niveau] = (by[m.niveau] || 0) + 1; });
         return '<section class="vs-card"><h3>' + VS.orgBadge(k) + ' ' + esc(VS.ORGS[k].nom) + '</h3><p class="vs-muted">' + act.length + ' membre(s) en fonction · ' + (data[k].members.length - act.length) + ' mandat(s) terminé(s)</p><ul class="vs-list">' +
           Object.keys(VS.NIVEAUX).filter(function (n) { return by[n]; }).map(function (n) { return '<li><span>' + esc(VS.NIVEAUX[n]) + '</span><strong>' + by[n] + '</strong></li>'; }).join('') + '</ul>' +
-          (k === 'asco' ? '<label class="vs-lbl" for="vs-ai">Accès du coordonnateur ASCO à la boîte à idées</label><select id="vs-ai"><option value="aucun">Aucun accès</option><option value="lecture">Consultation seule</option><option value="gestion">Consultation et traitement</option></select><button class="btn-p" id="vs-ai-save" type="button"><i class="fas fa-check"></i> Enregistrer</button>' : '') + '</section>';
+          (k === 'asco' ? '<label class="vs-lbl" for="vs-ai">Accès du coordonnateur ASCO à la boîte à idées</label><select id="vs-ai"><option value="aucun">Aucun accès</option><option value="lecture">Consultation seule</option><option value="gestion">Consultation et traitement</option></select><button class="btn-p" id="vs-ai-save" type="button"><i class="fas fa-floppy-disk"></i> Enregistrer</button>' : '') + '</section>';
       }).join('') + '</div>';
     var sel = el.querySelector('#vs-ai'); if (sel) {
       sel.value = data.asco.org.accesIdees || 'aucun';

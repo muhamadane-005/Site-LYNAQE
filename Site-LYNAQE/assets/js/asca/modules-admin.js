@@ -158,7 +158,7 @@
 
   /* ═════════════════ PARAMÈTRES — critères d'évaluation ═════════════════ */
   /** Matrice des permissions (lecture seule) : ce que l'INTERFACE propose à chaque rôle ; les règles du serveur font foi. */
-  var ABBR = { read: ['L', 'Lecture'], create: ['C', 'Création'], update: ['M', 'Modification'], delete: ['S', 'Suppression'], validate: ['V', 'Validation'], publish: ['P', 'Publication'], archive: ['A', 'Archivage'], admin: ['★', 'Administration'] };
+  var ABBR = { read: ['L', 'Lecture'], create: ['C', 'Création'], update: ['M', 'Modification'], delete: ['S', 'Suppression'], validate: ['V', 'Validation'], publish: ['P', 'Publication'], archive: ['A', 'Archivage'], admin: ['<i class="fas fa-star" role="img" aria-label="Administration"></i>', 'Administration'] };   // icône Font Awesome (nom accessible : « Administration »)
   function permissionMatrix() {
     var roles = Object.keys(Perm.ROLES);
     var head = '<tr><th>Module</th>' + roles.map(function (r) { return '<th>' + esc(Perm.ROLES[r].label) + '</th>'; }).join('') + '</tr>';
@@ -172,7 +172,8 @@
         }).join(' ') + '</td>';
       }).join('') + '</tr>';
     }).join('');
-    var legend = Object.keys(ABBR).map(function (a) { return '<span><b>' + ABBR[a][0] + '</b> ' + esc(ABBR[a][1]) + '</span>'; }).join(' · ');
+    // légende : le mot suit déjà le symbole, l'étoile y est donc décorative (sinon « Administration » serait lu deux fois)
+    var legend = Object.keys(ABBR).map(function (a) { return '<span><b>' + (a === 'admin' ? '<i class="fas fa-star" aria-hidden="true"></i>' : ABBR[a][0]) + '</b> ' + esc(ABBR[a][1]) + '</span>'; }).join(' · ');
     return '<section class="asca-panel"><h3>Matrice des permissions</h3>' +
       '<p class="asca-note">Ce tableau décrit ce que l’interface propose à chaque rôle. La sécurité réelle est appliquée par les règles du serveur (Firestore et Storage), qui sont testées scénario par scénario. <strong>* : seulement si la classe est la classe ambassadrice.</strong></p>' +
       '<div class="asca-table-wrap"><table class="asca-table asca-pm">' + '<thead>' + head + '</thead><tbody>' + rows + '</tbody></table></div>' +

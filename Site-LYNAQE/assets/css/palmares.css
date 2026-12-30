@@ -155,10 +155,11 @@ html[data-theme="dark"] #mode-public .palm-close:hover { color: #fff; }
 .palm-adm-year small { font-weight: 500; color: var(--gray-400); font-size: .78rem; }
 .palm-adm-prizes { display: flex; flex-wrap: wrap; gap: 6px; }
 .palm-adm-prize { display: inline-flex; align-items: center; gap: 6px; }
-.palm-adm-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 2px; opacity: .65; }
+.palm-adm-x { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: .7rem; line-height: 1; padding: 0 2px; opacity: .65; }   /* icône fa-xmark */
 .palm-adm-x:hover { opacity: 1; color: var(--red); }
 .palm-adm-note { color: var(--gray-400); }
 .palm-adm-act { white-space: nowrap; }
+.palm-adm-act .btn-s, .palm-adm-act .btn-d { padding: 6px 10px; }   /* Modifier / Supprimer : même taille (comme le tableau des leçons) */
 tr.palm-adm-editing { outline: 1px solid var(--blue-350); outline-offset: -1px; }
 .palm-prizes-h { margin: 14px 0 8px; font-weight: 800; font-size: .86rem; color: var(--gray-200); display: flex; align-items: center; gap: 8px; }
 .palm-row { padding: 10px 12px 2px; margin-bottom: 10px; border: 1px solid var(--border-subtle); border-radius: 10px; }

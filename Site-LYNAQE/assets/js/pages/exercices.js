@@ -183,7 +183,7 @@ function renderGtdExercices() {
   exoMaybeReload();
   var list = (DB.myExercices || []).filter(function (x) { return x.type === 'gtd'; });
   var head = '<div class="stitle"><div class="ic"><i class="fas fa-clipboard-list"></i></div> Exercices des séances GTD</div>';
-  if (!list.length) { cont.innerHTML = head + exoFeedHtml(['gtd']) + exoEmpty('fa-pen-to-square', 'Aucun exercice GTD pour le moment', 'Les exercices préparés par vos professeurs pour les séances de GTD de votre niveau et de votre série apparaîtront ici.'); return; }
+  if (!list.length) { cont.innerHTML = head + exoFeedHtml(['gtd']) + exoEmpty('fa-microscope', 'Aucun exercice GTD pour le moment', 'Les exercices préparés par vos professeurs pour les séances de GTD de votre niveau et de votre série apparaîtront ici.'); return; }
   var s = Exo.gtdSections(list.filter(function (x) { return x.status !== 'archive'; }), new Date(exoNow()));
   var arch = list.filter(function (x) { return x.status === 'archive'; });
   var block = function (title, icon, items) { return items.length ? '<h4 class="exo-h"><i class="fas ' + icon + '"></i> ' + title + ' <span>' + items.length + '</span></h4>' + items.map(exoCardHtml).join('') : ''; };
@@ -199,7 +199,7 @@ function renderExercicesPage() {
   var cont = document.getElementById('exo-page'); if (!cont) return;
   exoMaybeReload();
   var all = (DB.myExercices || []).filter(function (x) { return x.type === 'classe'; });
-  if (!all.length) { cont.innerHTML = exoFeedHtml(['classe']) + exoEmpty('fa-book', 'Aucun exercice pour le moment', 'Les exercices publiés par vos professeurs pour votre classe apparaîtront ici automatiquement.'); return; }
+  if (!all.length) { cont.innerHTML = exoFeedHtml(['classe']) + exoEmpty('fa-pencil', 'Aucun exercice pour le moment', 'Les exercices publiés par vos professeurs pour votre classe apparaîtront ici automatiquement.'); return; }
   var f = ExoUI.filters, opt = function (list, cur, label) { return '<option value="">' + label + '</option>' + list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + escHtml(v) + '</option>'; }).join(''); };
   var filtered = Exo.applyFilters(all, f, DB.myExoFavoris);
   var recent = filtered.filter(function (x) { return x.status !== 'archive'; }), arch = filtered.filter(function (x) { return x.status === 'archive'; });

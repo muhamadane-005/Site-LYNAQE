@@ -115,10 +115,10 @@ function apxBar() {
     '<div class="apx-actions">' +
     '<button type="button" class="btn-s" id="apx-save" onclick="apxSave()"' + (busy || !dirty ? ' disabled' : '') + '>' + (APX.busy === 'save' ? '<i class="fas fa-spinner fa-spin"></i> Enregistrement…' : '<i class="fas fa-floppy-disk"></i> Enregistrer les modifications') + '</button>' +
     '<button type="button" class="btn-s" id="apx-preview" onclick="apxSetMode(\'' + (preview ? 'edit' : 'preview') + '\')"' + (busy ? ' disabled' : '') + '>' + (preview ? '<i class="fas fa-pen-to-square"></i> Retour à l’édition' : '<i class="fas fa-eye"></i> Aperçu') + '</button>' +
-    '<button type="button" class="btn-p" id="apx-publish" onclick="apxAskPublish()"' + (busy ? ' disabled' : '') + '>' + (APX.busy === 'publish' ? '<i class="fas fa-spinner fa-spin"></i> Publication…' : '<i class="fas fa-rocket"></i> Publier') + '</button>' +
+    '<button type="button" class="btn-p" id="apx-publish" onclick="apxAskPublish()"' + (busy ? ' disabled' : '') + '>' + (APX.busy === 'publish' ? '<i class="fas fa-spinner fa-spin"></i> Publication…' : '<i class="fas fa-globe"></i> Publier') + '</button>' +
     '</div>' +
     (APX.confirmPub ? '<div class="apx-confirm" role="alertdialog" aria-label="Confirmer la publication"><div><strong>Publier cette version ?</strong> Elle remplace immédiatement la version actuelle sur la page publique « Présentation » (' + (dirty ? 'vos modifications non enregistrées seront aussi enregistrées' : 'le brouillon est déjà enregistré') + ').</div>' +
-      '<div class="apx-confirm-btns"><button type="button" class="btn-p" id="apx-publish-ok" onclick="apxPublish()"><i class="fas fa-rocket"></i> Oui, publier</button><button type="button" class="btn-s" onclick="APX.confirmPub=false;apxRender()">Annuler</button></div></div>' : '') +
+      '<div class="apx-confirm-btns"><button type="button" class="btn-p" id="apx-publish-ok" onclick="apxPublish()"><i class="fas fa-globe"></i> Oui, publier</button><button type="button" class="btn-s" onclick="APX.confirmPub=false;apxRender()">Annuler</button></div></div>' : '') +
     '</div>';
 }
 

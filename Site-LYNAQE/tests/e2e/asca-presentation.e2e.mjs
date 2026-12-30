@@ -62,12 +62,15 @@ const LEGACY = (await (async () => {
   const O = ['Promouvoir le civisme.', 'Améliorer la propreté de l’établissement.', 'Développer la discipline.', 'Encourager la responsabilité collective.', 'Valoriser les initiatives des élèves.', 'Améliorer le cadre scolaire.', 'Développer l’engagement citoyen.', 'Encourager l’excellence comportementale.']
   return '<div class="asca-prose"><h2>Le programme ASCA LYNAQE</h2><p class="asca-lead">« La citoyenneté s’organise, l’excellence se construit. »</p><p><strong>ASCA</strong> — Classe Ambassadrice de la Semaine à la Citoyenneté Active — concerne les élèves du collège et du lycée du LYNAQE.</p><p>Chaque semaine, une classe est désignée comme <strong>classe ambassadrice</strong>. Elle reçoit des responsabilités particulières et participe activement à la promotion des valeurs citoyennes. Parallèlement, toutes les classes participent aux évaluations communes.</p><h3>Nos objectifs</h3><ul class="asca-checks">' + O.map((o) => '<li><i class="fas fa-check"></i> ' + esc(o) + '</li>').join('') + '</ul></div>'
 })())
+// Le script d'accessibilité (assets/js/icons-a11y.js) ajoute aria-hidden="true" aux icônes décoratives après le rendu :
+// seul cet attribut des icônes Font Awesome est ignoré pour comparer la page à l'ancienne version écrite en dur.
+const sansA11y = (h) => h.replace(/(<i class="[^"]*\bfa-[^"]*") aria-hidden="true"/g, '$1')
 
 /* ═════════════ A. Première installation : la page publique garde son contenu d'origine ═════════════ */
 console.log('[A] Page publique — aucun contenu dans Firestore : contenu d’origine, identique à l’ancienne page')
 const vis = await open()
 let html = await visit(vis)
-ok(html.includes(LEGACY), 'rendu identique, au caractère près, à l’ancienne page écrite en dur', html.slice(0, 200))
+ok(sansA11y(html).includes(LEGACY), 'rendu identique, au caractère près, à l’ancienne page écrite en dur', html.slice(0, 200))
 ok(await vis.locator('#asca-public-body li:has(i.fa-check)').count() === 8 && (await vis.locator('#asca-public-body h2').innerText()) === 'Le programme ASCA LYNAQE', '8 objectifs et titre d’origine affichés')
 const tabs = await vis.$$eval('.asca-tabs a', (a) => a.map((x) => x.textContent.trim()))
 ok(tabs.length === 8 && tabs[0] === 'Présentation' && tabs[1] === 'Classe ambassadrice' && tabs[7] === 'Classements', 'navigation publique ASCA inchangée (8 onglets, « Présentation » en premier)', tabs.join('|'))
@@ -166,7 +169,7 @@ const br = await fsGet('asca-presentation', 'brouillon')
 ok(!!br && br.contenu.titre === 'Le programme ASCA — édition 2026' && br.contenu.sections.length === 3 && br.updatedBy === cU.uid, 'brouillon enregistré dans asca-presentation/brouillon (titre, 3 sections, auteur)', JSON.stringify(br).slice(0, 200))
 ok(await fsGet('asca-presentation', 'publie') === null, 'rien n’est publié')
 html = await visit(vis)
-ok(html.includes(LEGACY), 'les visiteurs voient toujours la version d’origine (brouillon invisible)')
+ok(sansA11y(html).includes(LEGACY), 'les visiteurs voient toujours la version d’origine (brouillon invisible)')
 // changements non enregistrés conservés en changeant de panneau
 await ed.fill('#apx-titre', 'Titre en cours de frappe'); await panel(ed, 'Paramètres de sécurité'); await panel(ed, 'Présentation')
 ok(await ed.locator('#apx-titre').inputValue() === 'Titre en cours de frappe' && /non enregistrées/.test(await state(ed)), 'modifications non enregistrées conservées en changeant de panneau (aucune perte silencieuse)')

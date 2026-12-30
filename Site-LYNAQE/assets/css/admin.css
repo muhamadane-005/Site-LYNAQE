@@ -223,6 +223,8 @@
   border-left: 3px solid;
   display: flex; align-items: flex-start; gap: var(--sp-2); font-weight: 500;
 }
+/* Icône d'en-tête d'alerte : même hauteur de ligne que le texte, pour être centrée sur la première ligne (Font Awesome impose line-height: 1) */
+.p-alert > i { line-height: inherit; }
 .pa-info { background: rgba(59,130,246,.08); color: var(--blue-200); border-color: var(--blue-350); }
 .pa-ok   { background: rgba(34,197,94,.08); color: #86efac; border-color: var(--green); }
 .pa-warn { background: var(--brown-dim); color: var(--brown-350); border-color: var(--brown-500); }

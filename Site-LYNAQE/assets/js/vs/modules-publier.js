@@ -26,7 +26,7 @@
             return '<tr data-id="' + esc(x._id) + '"><td data-l="Titre">' + (x.image ? '<img class="vs-thumb" src="' + esc(x.image) + '" alt="" loading="lazy"> ' : '') + '<strong>' + esc(x.titre) + '</strong>' + (isAct ? '<div class="vs-muted">' + VS.badge(VS.ACT_STATUTS[x.statut] || x.statut, x.statut === 'en_cours' ? 'green' : x.statut === 'terminee' ? 'gray' : 'blue') + '</div>' : '') + '</td>' +
               '<td data-l="' + (isAct ? 'Période' : 'Catégorie') + '">' + (isAct ? esc(VS.date(x.dateDebut) + (x.dateFin ? ' → ' + VS.date(x.dateFin) : '')) : esc(x.categorie || '—')) + '</td><td data-l="Publication">' + VS.badge(ps[0], ps[1]) + '</td>' +
               '<td data-l="Actions" class="vs-row-actions"><button class="btn-s" data-k="edit"><i class="fas fa-pen"></i> Modifier</button>' +
-              (x.publication === 'publie' ? '<button class="btn-s" data-k="retire"><i class="fas fa-eye-slash"></i> Retirer</button>' : '<button class="btn-p" data-k="publish"><i class="fas fa-bullhorn"></i> Publier</button>') +
+              (x.publication === 'publie' ? '<button class="btn-s" data-k="retire"><i class="fas fa-eye-slash"></i> Retirer</button>' : '<button class="btn-p" data-k="publish"><i class="fas fa-globe"></i> Publier</button>') +
               (x.publication === 'brouillon' ? '<button class="btn-d" data-k="del" aria-label="Supprimer le brouillon"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>';
           }).join('') + '</tbody></table></div>' : VS.empty('Aucune ' + ONE + ' pour le moment.', isAct ? 'fa-person-running' : 'fa-newspaper'));
         el.querySelector('[data-a="new"]').addEventListener('click', function () { form(null); });
@@ -63,7 +63,7 @@
           '<div class="pf-fg" id="vp-pr" style="display:' + (ps === 'prog' ? 'block' : 'none') + '"><label for="vp-pa">Date et heure de publication</label><input id="vp-pa" type="datetime-local" value="' + esc(ps === 'prog' ? VS.toInput(v.publishAt) : VS.toInput(new Date(Date.now() + 3600000))) + '"></div></fieldset></div>';
         var d = VS.dialog({ title: x ? 'Modifier' : (isAct ? 'Nouvelle activité' : 'Nouvelle information'), wide: true, body: body, actions: [
           { label: 'Annuler', cls: 'btn-s', fn: function (h, close) { close(); } },
-          { label: '<i class="fas fa-check"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close, btn) {
+          { label: '<i class="fas fa-floppy-disk"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close, btn) {
             var g = function (k) { return (h.querySelector('#vp-' + k) || { value: '' }).value.trim(); };
             if (!g('t')) { VS.toast('Le titre est obligatoire.', true); return; }
             var mode = h.querySelector('input[name="vp-p"]:checked').value, pa = VS.fromInput(g('pa'));
@@ -139,7 +139,7 @@
       VS.dialog({ title: 'Proposition reçue le ' + (i.date || VS.date(i.createdAt)), wide: true, body: '<div class="vs-fiche"><p class="vs-muted">' + esc(i.cls || 'Anonyme') + (i.cat ? ' · ' + esc(i.cat) : '') + '</p><div class="vs-text">' + VS.nl(i.txt || '') + '</div>' +
         (i.traiteLe ? '<p class="vs-muted">Dernier traitement : ' + VS.date(i.traiteLe, true) + (i.traitePar ? '' : '') + '</p>' : '') + (i.note && !canManage ? '<h4 class="vs-h4">Note de suivi</h4><div class="vs-text">' + VS.nl(i.note) + '</div>' : '') + '</div>' +
         (canManage ? '<div class="vs-form"><label class="vs-lbl" for="vi-s">État de traitement</label><select id="vi-s">' + Object.keys(VS.IDEE_STATUTS).map(function (k) { return '<option value="' + k + '"' + (s === k ? ' selected' : '') + '>' + VS.IDEE_STATUTS[k] + '</option>'; }).join('') + '</select><label class="vs-lbl" for="vi-n">Note de suivi (interne)</label><textarea id="vi-n" rows="3" maxlength="1000">' + esc(i.note || '') + '</textarea></div>' : ''),
-        actions: [{ label: 'Fermer', cls: 'btn-s', fn: function (h, close) { close(); } }].concat(canManage ? [{ label: '<i class="fas fa-check"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
+        actions: [{ label: 'Fermer', cls: 'btn-s', fn: function (h, close) { close(); } }].concat(canManage ? [{ label: '<i class="fas fa-floppy-disk"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
           var upd = { statut: h.querySelector('#vi-s').value, traitePar: ctx.uid, traiteLe: VS.ts(), note: h.querySelector('#vi-n').value.trim() };
           await VS.col('idees').doc(i._id).update(upd); close(); VS.toast('État enregistré.'); await load(); if (ctx.alive()) draw();
         } }] : []) });

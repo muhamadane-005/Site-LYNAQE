@@ -120,7 +120,7 @@ function exoAListPanel(type) {
   var cur = ExoA.tab[type], shown = mine.filter(function (x) { return cur === 'tous' || exoAEffective(x) === cur; });
   var title = type === 'gtd' ? 'Exercices GTD' : 'Exercices de classe';
   return '<div class="p-title">' + title + '</div><div class="p-sub">' + (type === 'gtd' ? 'Préparez à l’avance les séances de GTD : l’exercice apparaît dans l’espace GTD des élèves du niveau et de la série choisis.' : 'Publiez des exercices pour une ou plusieurs classes.') + '</div>' + EXO_PAPER +
-    '<div class="btn-row" style="margin-bottom:12px"><button class="btn-p" onclick="exoAOpenForm(\'' + type + '\')"><i class="fas fa-plus-circle"></i> ' + (type === 'gtd' ? 'Nouvel exercice GTD' : 'Nouvel exercice de classe') + '</button></div>' +
+    '<div class="btn-row" style="margin-bottom:12px"><button class="btn-p" onclick="exoAOpenForm(\'' + type + '\')"><i class="fas fa-circle-plus"></i> ' + (type === 'gtd' ? 'Nouvel exercice GTD' : 'Nouvel exercice de classe') + '</button></div>' +
     '<div class="exa-tabs">' + tabs.map(function (t) { return '<button class="' + (cur === t[0] ? 'on' : '') + '" onclick="exoATab(\'' + type + '\',\'' + t[0] + '\')">' + t[1] + ' (' + cnt(t[0]) + ')</button>'; }).join('') + '</div>' +
     (!ExoA.loaded ? '<div class="p-alert pa-info"><i class="fas fa-spinner fa-spin"></i> Chargement…</div>' : (shown.map(exoAItem).join('') || '<div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Aucun exercice dans cette catégorie.</div>'));
 }
@@ -308,7 +308,7 @@ async function exoADelete(id) {
     await db.collection('exercices').doc(id).delete();
     if (!LynBlob.legacy()) await LynBlob.remove((x.documents || []).map(function (d) { return d.path; }));   // Vercel Blob : suppression contrôlée côté serveur (échec silencieux, comme avant)
     else for (var i = 0; i < (x.documents || []).length; i++) { try { await storage.ref(x.documents[i].path).delete(); } catch (e) { /* fichier déjà absent */ } }
-    toast2('Exercice supprimé', null, 'fa-trash-can'); await exoALoad(); exoARefresh();
+    toast2('Exercice supprimé', null, 'fa-trash'); await exoALoad(); exoARefresh();
   } catch (e) { toast2((e.code === 'permission-denied' ? 'Suppression refusée : un exercice publié ou archivé ne se supprime pas (archivez-le).' : e.message), 'var(--red)', 'fa-circle-xmark'); }
 }
 
@@ -358,8 +358,8 @@ function exoACalPanel() {
   var s = Exo.gtdSections(gtd.filter(function (x) { return x.status !== 'archive'; }), new Date(exoANow())), arch = gtd.filter(function (x) { return exoAEffective(x) === 'archive'; });
   var prog = gtd.filter(function (x) { return exoAEffective(x) === 'programme'; }), brouillons = gtd.filter(function (x) { return x.status === 'brouillon'; });
   var sec = function (t, l) { return l.length ? '<div class="p-sec">' + t + ' (' + l.length + ')</div>' + l.map(exoAItem).join('') : ''; };
-  return head + '<div class="btn-row" style="margin:0 0 10px;align-items:center"><button class="btn-s" onclick="exoACalMove(-1)"><i class="fas fa-chevron-left"></i></button><strong style="min-width:150px;text-align:center;text-transform:capitalize">' +
-    escHtml(first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</strong><button class="btn-s" onclick="exoACalMove(1)"><i class="fas fa-chevron-right"></i></button></div>' +
+  return head + '<div class="btn-row" style="margin:0 0 10px;align-items:center"><button class="btn-s" onclick="exoACalMove(-1)" title="Mois précédent" aria-label="Mois précédent"><i class="fas fa-chevron-left"></i></button><strong style="min-width:150px;text-align:center;text-transform:capitalize">' +
+    escHtml(first.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) + '</strong><button class="btn-s" onclick="exoACalMove(1)" title="Mois suivant" aria-label="Mois suivant"><i class="fas fa-chevron-right"></i></button></div>' +
     '<div class="exa-cal">' + cells + '</div><div class="p-alert pa-info"><i class="fas fa-circle-info"></i> Sur le calendrier : <strong>marron</strong> = séance dont l’exercice est publié ; <strong>bleu</strong> = publication programmée ; les brouillons figurent dans la liste ci-dessous.</div>' +
     sec('Séances de la semaine', s.semaine) + sec('Prochaines séances', s.prochaines) + sec('Publications programmées', prog) + sec('Brouillons', brouillons) + sec('Séances passées', s.anciennes) + sec('Archivés', arch);
 }

@@ -45,7 +45,7 @@
     { id: 'stats',            label: 'Statistiques',             icon: 'fa-chart-column',     phase: 4, desc: 'Indicateurs et graphiques du programme.' },
     { id: 'audit',            label: 'Journal d’audit',          icon: 'fa-clipboard-list',   phase: 5, desc: 'Traçabilité des opérations sensibles ; non modifiable par les utilisateurs.' },
     { id: 'settings',         label: 'Paramètres',               icon: 'fa-gear',             phase: 5, desc: 'Intitulés et coefficients des critères, formule de la note finale, permissions.' },
-    { id: 'security',         label: 'Paramètres de sécurité',   icon: 'fa-user-shield',      phase: 5, desc: 'Votre identifiant de connexion et votre code PIN.' }
+    { id: 'security',         label: 'Paramètres de sécurité',   icon: 'fa-user-lock',        phase: 5, desc: 'Votre identifiant de connexion et votre code PIN.' }
   ];
 
   /** Modules effectivement développés (le reste est présenté honnêtement comme « à venir »). */

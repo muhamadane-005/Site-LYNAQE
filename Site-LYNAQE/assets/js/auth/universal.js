@@ -289,7 +289,7 @@
       '<div class="uauth-card"><h3><i class="fas fa-key"></i> Modifier mon ' + (sa ? 'code (PIN ou mot de passe)' : 'mot de passe') + '</h3><div id="' + p + '-err" class="al-err" role="alert"></div>' +
       pw('old', 'Code ou mot de passe actuel', 'current-password', '') + pw('new', 'Nouveau ' + (sa ? 'code' : 'mot de passe'), 'new-password', '') + pw('conf', 'Confirmer le nouveau ' + (sa ? 'code' : 'mot de passe'), 'new-password', '') +
       '<p class="uauth-note">' + hint + '</p>' +
-      '<button class="al-btn" id="' + p + '-go" type="button"><i class="fas fa-check"></i> Enregistrer</button></div>' +
+      '<button class="al-btn" id="' + p + '-go" type="button"><i class="fas fa-floppy-disk"></i> Enregistrer</button></div>' +
       '</div>';
     var q = function (k) { return document.getElementById(p + '-' + k); };
     box.querySelectorAll('[data-eye="' + p + '"]').forEach(function (b) { b.addEventListener('click', function () { var inp = b.parentNode.querySelector('input'), show = inp.type === 'password'; inp.type = show ? 'text' : 'password'; b.firstChild.className = show ? 'fas fa-eye-slash' : 'fas fa-eye'; }); });

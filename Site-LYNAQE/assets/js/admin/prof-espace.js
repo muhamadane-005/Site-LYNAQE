@@ -70,7 +70,7 @@ function prDash() {
     : '<p class="pd-empty">' + ((me.emploiDuTemps || []).length ? 'Aucun cours prévu aujourd’hui (' + prTodayName().toLowerCase() + ').' : 'Votre emploi du temps n’a pas encore été renseigné par l’administration.') + '</p>';
 
   return '<div class="p-title">Tableau de bord</div><div class="p-sub">' + escHtml(me.nom || 'Professeur') + ' — vos exercices, vos classes et vos prochaines séances</div>' + alerts +
-    '<div class="btn-row pd-actions"><button class="btn-p" onclick="exoAOpenForm(\'classe\')"><i class="fas fa-plus-circle"></i> Nouvel exercice de classe</button> <button class="btn-s" onclick="exoAOpenForm(\'gtd\')"><i class="fas fa-microscope"></i> Nouvel exercice GTD</button></div>' +
+    '<div class="btn-row pd-actions"><button class="btn-p" onclick="exoAOpenForm(\'classe\')"><i class="fas fa-circle-plus"></i> Nouvel exercice de classe</button> <button class="btn-s" onclick="exoAOpenForm(\'gtd\')"><i class="fas fa-microscope"></i> Nouvel exercice GTD</button></div>' +
     stats +
     '<div class="pd-grid">' +
       prCard('fa-people-roof', 'Mes classes', '<div class="pd-chips">' + prChips(classes, 'Aucune classe affectée') + '</div>' + (classes.length ? '<a class="pd-link" onclick="openPanel(\'pr-classes\', prLink(\'pr-classes\'))">Voir les élèves <i class="fas fa-arrow-right"></i></a>' : '')) +
@@ -96,7 +96,7 @@ function prClassesPanel() {
     var body = '<div class="pd-meta">' + [niv ? '<span><i class="fas fa-layer-group"></i> ' + escHtml(niv) + '</span>' : '', serie ? '<span><i class="fas fa-flask"></i> Série ' + escHtml(serie) + '</span>' : '',
         '<span><i class="fas fa-users"></i> ' + (list ? list.length + ' élève(s)' : 'effectif non chargé') + '</span>', '<span><i class="fas fa-bullhorn"></i> ' + live + ' publié(s)</span>', prog ? '<span><i class="fas fa-clock"></i> ' + prog + ' programmé(s)</span>' : ''].filter(Boolean).join('') + '</div>' +
       '<div class="btn-row"><button class="btn-s" onclick="prToggle(decodeURIComponent(\'' + q + '\'))"><i class="fas fa-' + (open ? 'chevron-up' : 'list') + '"></i> ' + (open ? 'Masquer' : 'Voir') + ' les élèves</button> ' +
-      '<button class="btn-s" onclick="exoAOpenForm(\'classe\')"><i class="fas fa-plus-circle"></i> Nouvel exercice</button></div>';
+      '<button class="btn-s" onclick="exoAOpenForm(\'classe\')"><i class="fas fa-circle-plus"></i> Nouvel exercice</button></div>';
     if (open) body += prRoster(c, list);
     if (exos.length) body += '<div class="pd-sub2">Exercices de cette classe</div><ul class="pd-list">' + exos.slice(0, 6).map(prRow).join('') + '</ul>';
     return prCard('fa-chalkboard', escHtml(c) + (Exo.isFA(c) ? ' <span class="sco-tag" title="Regroupement pédagogique du niveau">FA</span>' : ''), body);

@@ -175,7 +175,7 @@
         '<label class="vs-lbl" for="vs-note">Note (facultatif)</label><input id="vs-note" maxlength="500" value="' + esc(existing && existing.note || '') + '"></div>';
       var d = VS.dialog({ title: existing ? 'Modifier la fonction' : 'Affecter un élève à ' + VS.ORGS[ctx.org].sigle, body: body, actions: [
         { label: 'Annuler', cls: 'btn-s', fn: function (h, close) { close(); } },
-        { label: '<i class="fas fa-check"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
+        { label: '<i class="fas fa-floppy-disk"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
           if (!picked) { VS.toast('Choisissez un élève dans la liste.', true); return; }
           var f = fns.filter(function (x) { return x.cle === h.querySelector('#vs-fns').value; })[0], free = h.querySelector('#vs-free').value.trim();
           var label = f.libre ? (free || f.label) : f.label;
@@ -234,7 +234,7 @@
         '<label class="vs-lbl">Fonctions disponibles <span class="vs-muted">— le niveau détermine les droits (Président, Vice-présidents, Ministre, Autre)</span></label><div id="vs-fnrows">' + rows() + '</div>' +
         '<button type="button" class="btn-s" id="vs-addfn"><i class="fas fa-plus"></i> Ajouter une fonction</button></div>', actions: [
         { label: 'Annuler', cls: 'btn-s', fn: function (h, close) { close(); } },
-        { label: '<i class="fas fa-check"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
+        { label: '<i class="fas fa-floppy-disk"></i> Enregistrer', cls: 'btn-p', fn: async function (h, close) {
           var out = [];
           h.querySelectorAll('.vs-fnrow').forEach(function (r, i) {
             var l = r.querySelector('.vs-fn-l').value.trim(); if (!l) return;

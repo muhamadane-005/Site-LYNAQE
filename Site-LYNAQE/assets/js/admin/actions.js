@@ -349,7 +349,7 @@ async function addAlbum() {
   } catch(e) {
     if (!LynBlob.legacy() && urls && urls.length) LynBlob.remove(urls);   // photos déjà envoyées d'un album non enregistré : nettoyage (orphelins)
     if (e && /^blob\//.test(e.code || '')) toast2(e.message, 'var(--red)', 'fa-circle-xmark'); else await fbFail(e, 'envoi des photos');
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-rocket"></i> Publier l\'album'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-globe"></i> Publier l\'album'; }
     if (progWrap) progWrap.style.display = 'none';
   }
 }
@@ -383,7 +383,7 @@ async function delGTD(gid) {
   if (!confirmDel('Supprimer ce groupe et tous ses rapports ?')) return;
   var ok = await fbDel('gtd', gid); if (!ok) return;
   DB.gtdGroupes = DB.gtdGroupes.filter(function(g) { return g.id !== gid; });
-  toast2('Groupe supprimé', null, 'fa-trash-can'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
+  toast2('Groupe supprimé', null, 'fa-trash'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
 }
 async function addRapportGTD() {
   var g = DB.gtdGroupes.find(function(x) { return x.id === cGtdId; }); if (!g) return;

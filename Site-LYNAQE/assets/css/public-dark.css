@@ -21,8 +21,9 @@
 }
 .theme-toggle:hover { background: rgba(59,130,246,.14); color: var(--brown-300); }
 .theme-toggle:active { transform: scale(.92); }
-.theme-toggle svg {
-  grid-area: 1 / 1; width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+/* Icônes Font Awesome lune / soleil superposées dans la même cellule de grille (même famille que les autres icônes du site) */
+.theme-toggle .ic-moon, .theme-toggle .ic-sun {
+  grid-area: 1 / 1; width: 19px; height: 19px; display: grid; place-items: center; font-size: 16px; line-height: 1;
   transition: transform .5s var(--ease-spring), opacity .3s var(--ease-smooth);
 }
 /* Thème clair : la lune est affichée (c'est le thème vers lequel on bascule) ; thème sombre : le soleil */
@@ -51,7 +52,7 @@ html.theme-switching #mode-public *::before, html.theme-switching #mode-public *
   transition: background-color .42s ease, color .42s ease, border-color .42s ease, box-shadow .42s ease, fill .42s ease, stroke .42s ease, outline-color .42s ease !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  .theme-toggle, .theme-toggle svg { transition: none !important; }
+  .theme-toggle, .theme-toggle .ic-moon, .theme-toggle .ic-sun { transition: none !important; }
   html.theme-switching body, html.theme-switching #topbar, html.theme-switching #topbar *,
   html.theme-switching #mode-public, html.theme-switching #mode-public *,
   html.theme-switching #mode-public *::before, html.theme-switching #mode-public *::after { transition: none !important; }

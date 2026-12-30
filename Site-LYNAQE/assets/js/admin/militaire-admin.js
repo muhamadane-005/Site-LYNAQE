@@ -104,7 +104,7 @@ function milaListAndForm(id) {
     '<div class="p-form">' + milaForm(kind, editing || {}) + '<div class="mila-err" id="mila-err" role="alert"></div>' +
     '<div class="btn-row"><button class="btn-s" type="button" onclick="milaPreview(\'' + kind + '\')"><i class="fas fa-eye"></i> Aperçu</button>' +
     '<button class="btn-s mila-save" type="button" onclick="milaSave(\'' + kind + '\',false)"><i class="fas fa-file-pen"></i> Enregistrer en brouillon</button>' +
-    '<button class="btn-p btn-kaki mila-save" type="button" onclick="milaSave(\'' + kind + '\',true)"><i class="fas fa-bullhorn"></i> Publier</button>' +
+    '<button class="btn-p btn-kaki mila-save" type="button" onclick="milaSave(\'' + kind + '\',true)"><i class="fas fa-globe"></i> Publier</button>' +
     '<span id="mila-saving" style="display:none;color:var(--gray-400);font-size:12px;align-self:center"><span class="mp-spin"></span> Enregistrement…</span></div></div>';
 }
 function milaFg(label, inner, hint, forId) { return '<div class="pf-fg"><label' + (forId ? ' for="mila-' + forId + '"' : '') + '>' + label + '</label>' + inner + (hint ? '<div class="mila-hint">' + hint + '</div>' : '') + '</div>'; }
@@ -327,7 +327,7 @@ async function milaDelete(id, docId) {
   milaDropFiles([x.audioPath, x.fichierPath, x.imagePath, x.affichePath, x.storagePath]);
   MILA.data[cfg.kind] = MILA.data[cfg.kind].filter(function(y) { return y._id !== docId; });
   if (MILA.editing[cfg.kind] === docId) MILA.editing[cfg.kind] = null;
-  milaDone(); toast2('Supprimé', null, 'fa-trash-can'); milaRefresh(id);
+  milaDone(); toast2('Supprimé', null, 'fa-trash'); milaRefresh(id);
 }
 
 /* ── Aperçu avant publication (même rendu que la page publique) ── */

@@ -27,12 +27,12 @@ var BASE_ROLES = {
       { id: 'mil-events',          ico: 'fas fa-flag',           lbl: 'Cérémonies militaires' },
       { id: 'mil-photos',          ico: 'fas fa-images',         lbl: 'Galerie militaire'  },
       { id: 'boite-admin',         ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
-      { id: 'idees-list',          ico: 'fas fa-list',           lbl: 'Idées reçues'       },
+      { id: 'idees-list',          ico: 'fas fa-inbox',          lbl: 'Idées reçues'       },
       { id: 'contacts-list',       ico: 'fas fa-envelope-open-text', lbl: 'Messages de contact' },
       { id: 'prof-manage',         ico: 'fas fa-chalkboard-user', lbl: 'Professeurs'        },
       { id: 'resp-manage',         ico: 'fas fa-user-gear',      lbl: 'Administration et ASCA' },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   // Administration : mêmes droits de gestion que le Super Admin sur les contenus, les annonces et les fiches élèves ; JAMAIS de gestion de comptes
@@ -60,7 +60,7 @@ var BASE_ROLES = {
       { id: 'mil-photos',          ico: 'fas fa-images',         lbl: 'Galerie militaire'  },
       { id: 'boite-admin',         ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
       { id: 'scolarite-manage',    ico: 'fas fa-layer-group',    lbl: 'Niveaux, séries, classes' },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   galerie: {
@@ -72,7 +72,7 @@ var BASE_ROLES = {
       { id: 'albums-list',   ico: 'fas fa-images',          lbl: 'Mes albums'       },
       { id: 'albums-new',    ico: 'fas fa-cloud-arrow-up',  lbl: 'Publier un album' },
       { id: 'photos-manage', ico: 'fas fa-camera-retro',    lbl: 'Photos (grille)'  },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   lecon: {
@@ -81,9 +81,9 @@ var BASE_ROLES = {
     badgeStyle: 'background:rgba(16,185,129,.15);color:#065f46',
     init: 'RL',
     menu: [
-      { id: 'lecons-list', ico: 'fas fa-list',        lbl: 'Leçons publiées'  },
-      { id: 'lecons-new',  ico: 'fas fa-plus-circle', lbl: 'Nouvelle leçon'   },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'lecons-list', ico: 'fas fa-book-open',   lbl: 'Leçons publiées'  },
+      { id: 'lecons-new',  ico: 'fas fa-circle-plus', lbl: 'Nouvelle leçon'   },
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   gtd: {
@@ -92,9 +92,9 @@ var BASE_ROLES = {
     badgeStyle: 'background:rgba(232,160,32,.18);color:#92400e',
     init: 'G',
     menu: [
-      { id: 'gtd-rapports-list',  ico: 'fas fa-list',        lbl: 'Nos rapports'     },
-      { id: 'gtd-rapport-new',    ico: 'fas fa-plus-circle', lbl: 'Déposer un rapport' },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'gtd-rapports-list',  ico: 'fas fa-file-lines',  lbl: 'Nos rapports'     },
+      { id: 'gtd-rapport-new',    ico: 'fas fa-circle-plus', lbl: 'Déposer un rapport' },
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   // Coordonnateur Vie scolaire (GOSCO et/ou ASCO selon users.orgs) : espace privé de coordination
@@ -112,7 +112,7 @@ var BASE_ROLES = {
       { id: 'vs-activites',  ico: 'fas fa-person-running', lbl: 'Activités'          },
       { id: 'vs-infos',      ico: 'fas fa-bullhorn',       lbl: 'Informations'       },
       { id: 'vs-idees',      ico: 'fas fa-lightbulb',      lbl: 'Boîte à idées'      },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   // Superadministrateur ASCA : gère UNIQUEMENT le contenu de la page publique « Présentation » de l'ASCA (aucun autre panneau ; règles Firestore/Storage identiques)
@@ -123,7 +123,7 @@ var BASE_ROLES = {
     init: 'SA',
     menu: [
       { id: 'asca-presentation', ico: 'fas fa-flag',        lbl: 'Page « Présentation »' },
-      { id: 'securite',          ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite',          ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   },
   // Professeur : exercices de classe, exercices GTD, banque personnelle, calendrier (module « Exercices et devoirs »)
@@ -140,7 +140,7 @@ var BASE_ROLES = {
       { id: 'ex-gtd',    ico: 'fas fa-microscope',     lbl: 'Exercices GTD'       },
       { id: 'ex-banque', ico: 'fas fa-box-archive',    lbl: 'Ma banque'           },
       { id: 'ex-cal',    ico: 'fas fa-calendar-days',  lbl: 'Calendrier et historique' },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ]
   }
 };
@@ -153,9 +153,9 @@ function getGtdRole(g) {
     badgeStyle: 'background:rgba(232,160,32,.18);color:#92400e',
     init: g.nom.replace('GTD', 'G'),
     menu: [
-      { id: 'gtd-rapports-list',  ico: 'fas fa-list',        lbl: 'Nos rapports'     },
-      { id: 'gtd-rapport-new',    ico: 'fas fa-plus-circle', lbl: 'Déposer un rapport' },
-      { id: 'securite', ico: 'fas fa-user-shield', lbl: 'Paramètres de sécurité' }
+      { id: 'gtd-rapports-list',  ico: 'fas fa-file-lines',  lbl: 'Nos rapports'     },
+      { id: 'gtd-rapport-new',    ico: 'fas fa-circle-plus', lbl: 'Déposer un rapport' },
+      { id: 'securite', ico: 'fas fa-user-lock', lbl: 'Paramètres de sécurité' }
     ],
     gtdId: g.id
   };
@@ -228,7 +228,7 @@ function applyAdminMode(m) {
   var hd = document.getElementById('adm-hd-title');
   var coordVs = ADM_SESSION && (ADM_SESSION.role === 'vie_scolaire' || ADM_SESSION.role === 'asca_contenu');   // titre propre à leur espace
   if (hd && !coordVs) hd.innerHTML = prof ? '<i class="fas fa-chalkboard-user"></i> Espace Professeur — LYNAQE Kaffrine'
-                              : '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
+                              : '<i class="fas fa-briefcase"></i> Administration — LYNAQE Kaffrine';
   var demo = document.getElementById('al-demo');
   if (demo) demo.style.display = prof ? 'none' : '';
   var err = document.getElementById('al-err');
@@ -319,7 +319,7 @@ function setupAdminDashboard(roleId, gtdId) {
   var hd = document.getElementById('adm-hd-title');
   if (hd && cRole === 'vie_scolaire') hd.innerHTML = '<i class="fas fa-landmark"></i> Vie scolaire — LYNAQE Kaffrine';
   else if (hd && cRole === 'asca_contenu') hd.innerHTML = '<i class="fas fa-flag"></i> ASCA — Contenu public — LYNAQE Kaffrine';
-  else if (hd && window.CURRENT_MODE === 'admin') hd.innerHTML = '<i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine';
+  else if (hd && window.CURRENT_MODE === 'admin') hd.innerHTML = '<i class="fas fa-briefcase"></i> Administration — LYNAQE Kaffrine';
   if (window.VSHost && VSHost.onDashboard) VSHost.onDashboard();
 
   openPanel(r.menu[0].id, nav.querySelector('.sb-link'));

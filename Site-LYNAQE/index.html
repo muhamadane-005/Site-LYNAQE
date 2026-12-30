@@ -187,7 +187,7 @@
     <div class="ms-menu" id="ms-espace">
       <button class="ms-btn" id="btn-espace" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ms-drop" onclick="toggleEspaceMenu(event)"><i class="fas fa-door-open"></i> Espace <i class="fas fa-chevron-down ms-caret"></i></button>
       <div class="ms-drop" id="ms-drop" aria-label="Espaces du site">
-        <button class="ms-item" id="btn-admin" type="button" onclick="setMode('admin')"><i class="fas fa-lock"></i> Administration</button>
+        <button class="ms-item" id="btn-admin" type="button" onclick="setMode('admin')"><i class="fas fa-briefcase"></i> Administration</button>
         <button class="ms-item" id="btn-eleve" type="button" onclick="setMode('eleve')"><i class="fas fa-graduation-cap"></i> Élève</button>
         <button class="ms-item" id="btn-prof"  type="button" onclick="setMode('prof')"><i class="fas fa-chalkboard-user"></i> Professeur</button>
         <button class="ms-item" id="btn-asca"  type="button" onclick="setMode('asca')"><i class="fas fa-award"></i> ASCA</button>
@@ -195,8 +195,8 @@
     </div>
     <!-- Thème clair / sombre du site public (assets/js/theme.js ; masqué dans les espaces privés) -->
     <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer au thème sombre" title="Thème sombre">
-      <svg class="ic-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>
-      <svg class="ic-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>
+      <i class="fas fa-moon ic-moon" aria-hidden="true"></i>
+      <i class="fas fa-sun ic-sun" aria-hidden="true"></i>
     </button>
   </div>
 </div>
@@ -611,10 +611,10 @@
 
   <div class="fbot">
     <div class="fbot-social">
-      <a class="fsoc-btn instagram" id="soc-instagram" href="https://www.instagram.com/lynaqe_kaffrine" target="_blank" rel="noopener" title="Instagram"><i class="fab fa-instagram"></i></a>
-      <a class="fsoc-btn tiktok"    id="soc-tiktok"    href="https://www.tiktok.com/@lynaqe_kaffrine"   target="_blank" rel="noopener" title="TikTok"><i class="fab fa-tiktok"></i></a>
-      <a class="fsoc-btn youtube"   id="soc-youtube"   href="https://www.youtube.com/@lynaqe_kaffrine"  target="_blank" rel="noopener" title="YouTube"><i class="fab fa-youtube"></i></a>
-      <a class="fsoc-btn facebook"  id="soc-facebook"  href="https://www.facebook.com/lynaqe.kaffrine"  target="_blank" rel="noopener" title="Facebook"><i class="fab fa-facebook-f"></i></a>
+      <a class="fsoc-btn instagram" id="soc-instagram" href="https://www.instagram.com/lynaqe_kaffrine" target="_blank" rel="noopener" title="Instagram" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+      <a class="fsoc-btn tiktok"    id="soc-tiktok"    href="https://www.tiktok.com/@lynaqe_kaffrine"   target="_blank" rel="noopener" title="TikTok" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+      <a class="fsoc-btn youtube"   id="soc-youtube"   href="https://www.youtube.com/@lynaqe_kaffrine"  target="_blank" rel="noopener" title="YouTube" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+      <a class="fsoc-btn facebook"  id="soc-facebook"  href="https://www.facebook.com/lynaqe.kaffrine"  target="_blank" rel="noopener" title="Facebook" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
     </div>
   </div>
   <div class="fbot">Site officiel du LYNAQE — Km 15, Kaffrine, Sénégal</div>
@@ -679,9 +679,9 @@
       <div class="en-item active" onclick="showPage('eleve-accueil', this)"><i class="fas fa-house"></i> Mon espace</div>
       <div class="en-item" onclick="showPage('gtd', this)"><i class="fas fa-microscope"></i> GTD<span class="en-badge" id="en-badge-gtd"></span></div>
       <div class="en-item" onclick="showPage('galerie', this)"><i class="fas fa-images"></i> Galerie</div>
-      <div class="en-item" onclick="showPage('exercices', this)"><i class="fas fa-book-open"></i> Exercices<span class="en-badge" id="en-badge-exo"></span></div>
+      <div class="en-item" onclick="showPage('exercices', this)"><i class="fas fa-pencil"></i> Exercices<span class="en-badge" id="en-badge-exo"></span></div>
       <div class="en-item" onclick="showPage('programme', this)"><i class="fas fa-list-check"></i> Mon programme</div>
-      <div class="en-item" onclick="showPage('securite', this)"><i class="fas fa-user-shield"></i> Paramètres de sécurité</div>
+      <div class="en-item" onclick="showPage('securite', this)"><i class="fas fa-user-lock"></i> Paramètres de sécurité</div>
       <div class="en-logout" onclick="doLogout()"><i class="fas fa-right-from-bracket"></i> Déconnexion</div>
       </div>
     </div>
@@ -722,7 +722,7 @@
           <!-- Section galerie moderne -->
           <section class="galerie-section">
             <div class="section-header">
-              <span class="eyebrow">✦ Notre Mémoire Collective</span>
+              <span class="eyebrow"><i class="fas fa-images" aria-hidden="true"></i> Notre Mémoire Collective</span>
               <h2>La <span>Galerie</span> LYNAQE Kaffrine</h2>
               <div class="divider"></div>
             </div>
@@ -748,7 +748,7 @@
 
           <!-- Lightbox -->
           <div class="lightbox" id="lightbox">
-            <button class="lightbox-close" id="lbClose">✕</button>
+            <button class="lightbox-close" id="lbClose" aria-label="Fermer" title="Fermer"><i class="fas fa-xmark" aria-hidden="true"></i></button>
             <img id="lbImg" src="" alt="">
             <div class="lightbox-caption">
               <strong id="lbTitle"></strong>
@@ -781,7 +781,7 @@
           <div class="ph-bg" style="background-image:url('assets/img/campus.jpg')"></div>
           <div class="ph-ov"></div><div class="ph-orb"></div>
           <div class="ph-c">
-            <div class="ph-badge"><i class="fas fa-book-open"></i> Travail scolaire</div>
+            <div class="ph-badge"><i class="fas fa-pencil"></i> Travail scolaire</div>
             <h2>Exercices</h2>
             <p>Les exercices de vos professeurs pour votre classe — à réaliser sur papier</p>
           </div>
@@ -846,7 +846,7 @@
   <!-- Dashboard -->
   <div id="adm-dash" style="display:none">
     <div class="adm-header">
-      <div class="adm-hd-title" id="adm-hd-title"><i class="fas fa-shield-halved"></i> Administration — LYNAQE Kaffrine</div>
+      <div class="adm-hd-title" id="adm-hd-title"><i class="fas fa-briefcase"></i> Administration — LYNAQE Kaffrine</div>
       <div id="adm-role-chip" class="adm-role-chip"></div>
     </div>
     <div class="adm-dashboard">
@@ -920,6 +920,7 @@
 <!-- Données et utilitaires (ordre important) -->
 <script src="assets/js/store.js"></script>
 <script src="assets/js/utils.js"></script>
+<script src="assets/js/icons-a11y.js"></script>
 <script src="assets/js/auth/universal.js"></script>
 <script src="assets/js/auth/accounts.js"></script>
 <script src="assets/js/nav.js"></script>

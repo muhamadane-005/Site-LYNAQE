@@ -26,8 +26,8 @@
 .exo-card.flash { box-shadow: 0 0 0 2px var(--brown-400); }
 .exo-card > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px var(--sp-4); cursor: pointer; list-style: none; color: var(--gray-100); }
 .exo-card > summary::-webkit-details-marker { display: none; }
-.exo-card > summary::after { content: '\25BE'; margin-left: auto; color: var(--gray-500); }
-.exo-card[open] > summary::after { content: '\25B4'; }
+.exo-card > summary::after { content: '\f078'; font-family: 'Font Awesome 6 Free'; font-weight: 900; font-size: .7rem; margin-left: auto; color: var(--gray-500); }   /* chevron Font Awesome (fa-chevron-down) */
+.exo-card[open] > summary::after { content: '\f077'; }   /* fa-chevron-up */
 .exo-badge { padding: 2px 9px; border-radius: var(--r-xs); font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .exo-badge.cl { background: rgba(59,130,246,.14); color: var(--blue-200); }
 .exo-badge.gtd { background: var(--brown-dim); color: var(--brown-300); }
