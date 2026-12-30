@@ -72,5 +72,5 @@ async function submitContact() {
 
   document.getElementById('ct-nom').value = '';
   document.getElementById('ct-msg').value = '';
-  toast2('✅ Message envoyé ! La direction vous répondra si nécessaire.');
+  toast2('Message envoyé ! La direction vous répondra si nécessaire.', null, 'fa-circle-check');
 }

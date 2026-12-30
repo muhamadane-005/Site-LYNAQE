@@ -68,7 +68,7 @@
         body = list;
       }
       var title = cal.view === 'month' ? anchor.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : cal.view === 'week' ? 'Semaine ' + U.fmtWeek(S.weekId(anchor)) : U.fmtDay(cal.anchor);
-      var tb = '<div class="asca-cal-bar"><div>' + U.btn('◀', 'prev') + ' ' + U.btn('Aujourd’hui', 'today') + ' ' + U.btn('▶', 'next') + '</div><strong class="asca-cal-title">' + esc(title) + '</strong><div class="asca-seg">' +
+      var tb = '<div class="asca-cal-bar"><div>' + U.btn('', 'prev', { icon: 'fa-chevron-left', aria: 'Période précédente' }) + ' ' + U.btn('Aujourd’hui', 'today') + ' ' + U.btn('', 'next', { icon: 'fa-chevron-right', aria: 'Période suivante' }) + '</div><strong class="asca-cal-title">' + esc(title) + '</strong><div class="asca-seg">' +
         ['day', 'week', 'month'].map(function (v) { return '<button type="button" data-act="view" data-id="' + v + '" class="' + (cal.view === v ? 'on' : '') + '">' + { day: 'Jour', week: 'Semaine', month: 'Mois' }[v] + '</button>'; }).join('') + '</div></div>';
       var legend = '<p class="asca-legend"><span class="asca-ev commune">Tâche commune</span> <span class="asca-ev asca">Activité / tâche spécifique ASCA</span></p>';
       var form = canCreate ? '<form class="asca-form" id="ev-form" novalidate><h3 id="ev-title">Ajouter une activité</h3><input type="hidden" id="f-editing" value=""><div class="asca-grid">' +

@@ -14,7 +14,7 @@ function renderMyGTD() {
   if (!groups.length) {
     cont.innerHTML =
       '<div class="empty-state">' +
-        '<div class="empty-icon">🔬</div>' +
+        '<div class="empty-icon"><i class="fas fa-microscope" aria-hidden="true"></i></div>' +
         '<div class="empty-title">Aucun groupe GTD</div>' +
         '<div class="empty-txt">Vous n\'êtes actuellement affecté à aucun GTD. Contactez l\'administration si vous pensez qu\'il s\'agit d\'une erreur.</div>' +
       '</div>';
@@ -42,8 +42,8 @@ function renderMyGTD() {
 
       '<div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#e6edf3">Responsables</div>' +
       '<div class="chips" style="margin-bottom:14px">' +
-        (grp.respG ? '<span class="chip r">👦 ' + escHtml(grp.respG) + '</span>' : '') +
-        (grp.respF ? '<span class="chip r">👧 ' + escHtml(grp.respF) + '</span>' : '') +
+        (grp.respG ? '<span class="chip r"><i class="fas fa-person" aria-hidden="true"></i><span class="sr-only">Responsable garçons : </span> ' + escHtml(grp.respG) + '</span>' : '') +
+        (grp.respF ? '<span class="chip r"><i class="fas fa-person-dress" aria-hidden="true"></i><span class="sr-only">Responsable filles : </span> ' + escHtml(grp.respF) + '</span>' : '') +
       '</div>' +
 
       '<div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#e6edf3">Membres</div>' +

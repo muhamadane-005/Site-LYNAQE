@@ -8,7 +8,7 @@
    - Le classement ne repose QUE sur les critères communs comparables (aucune autre donnée n'entre ici).
    - Seules les évaluations VALIDÉES comptent pour le classement.
 
-   ⚠️ Ces fonctions calculent une valeur « proposée » côté navigateur. Le calcul officiel côté serveur
+   ATTENTION : ces fonctions calculent une valeur « proposée » côté navigateur. Le calcul officiel côté serveur
    (Cloud Functions) viendra avec le plan Blaze ; en attendant, rien de calculé n'est jamais STOCKÉ
    (aucune surface de falsification) : le classement est recalculé à l'affichage à partir de données verrouillées.
 ═══════════════════════════════════════════ */

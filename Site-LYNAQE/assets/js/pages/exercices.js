@@ -144,7 +144,7 @@ async function exoMarkSeen() {
   try {
     await db.collection('exercices-prefs').doc(currentStudent.uid).set({ lastSeen: firebase.firestore.FieldValue.serverTimestamp() });
     DB.myExoSeen = exoNow(); exoRerender();
-  } catch (e) { toast2('❌ ' + (e.code === 'unavailable' ? 'Pas de connexion : réessayez plus tard.' : 'Impossible d’enregistrer.'), 'var(--red)'); }
+  } catch (e) { toast2((e.code === 'unavailable' ? 'Pas de connexion : réessayez plus tard.' : 'Impossible d’enregistrer.'), 'var(--red)', 'fa-circle-xmark'); }
 }
 
 /** Carte d'un exercice : titre, matière, professeur, niveau, série, consignes, documents, dates. */
@@ -175,7 +175,7 @@ function exoCardHtml(x) {
       '<p class="exo-paper"><i class="fas fa-pen"></i> Travail à réaliser sur papier et à remettre directement à votre professeur.</p>' +
     '</div></details>';
 }
-function exoEmpty(icon, title, txt) { return '<div class="empty-state"><div class="empty-icon">' + icon + '</div><div class="empty-title">' + escHtml(title) + '</div><div class="empty-txt">' + escHtml(txt) + '</div></div>'; }
+function exoEmpty(icon, title, txt) { return '<div class="empty-state"><div class="empty-icon"><i class="fas ' + icon + '" aria-hidden="true"></i></div><div class="empty-title">' + escHtml(title) + '</div><div class="empty-txt">' + escHtml(txt) + '</div></div>'; }
 
 /* ───────── Espace GTD existant : séances préparées par les professeurs ───────── */
 function renderGtdExercices() {
@@ -183,7 +183,7 @@ function renderGtdExercices() {
   exoMaybeReload();
   var list = (DB.myExercices || []).filter(function (x) { return x.type === 'gtd'; });
   var head = '<div class="stitle"><div class="ic"><i class="fas fa-clipboard-list"></i></div> Exercices des séances GTD</div>';
-  if (!list.length) { cont.innerHTML = head + exoFeedHtml(['gtd']) + exoEmpty('📝', 'Aucun exercice GTD pour le moment', 'Les exercices préparés par vos professeurs pour les séances de GTD de votre niveau et de votre série apparaîtront ici.'); return; }
+  if (!list.length) { cont.innerHTML = head + exoFeedHtml(['gtd']) + exoEmpty('fa-pen-to-square', 'Aucun exercice GTD pour le moment', 'Les exercices préparés par vos professeurs pour les séances de GTD de votre niveau et de votre série apparaîtront ici.'); return; }
   var s = Exo.gtdSections(list.filter(function (x) { return x.status !== 'archive'; }), new Date(exoNow()));
   var arch = list.filter(function (x) { return x.status === 'archive'; });
   var block = function (title, icon, items) { return items.length ? '<h4 class="exo-h"><i class="fas ' + icon + '"></i> ' + title + ' <span>' + items.length + '</span></h4>' + items.map(exoCardHtml).join('') : ''; };
@@ -199,7 +199,7 @@ function renderExercicesPage() {
   var cont = document.getElementById('exo-page'); if (!cont) return;
   exoMaybeReload();
   var all = (DB.myExercices || []).filter(function (x) { return x.type === 'classe'; });
-  if (!all.length) { cont.innerHTML = exoFeedHtml(['classe']) + exoEmpty('📚', 'Aucun exercice pour le moment', 'Les exercices publiés par vos professeurs pour votre classe apparaîtront ici automatiquement.'); return; }
+  if (!all.length) { cont.innerHTML = exoFeedHtml(['classe']) + exoEmpty('fa-book', 'Aucun exercice pour le moment', 'Les exercices publiés par vos professeurs pour votre classe apparaîtront ici automatiquement.'); return; }
   var f = ExoUI.filters, opt = function (list, cur, label) { return '<option value="">' + label + '</option>' + list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + escHtml(v) + '</option>'; }).join(''); };
   var filtered = Exo.applyFilters(all, f, DB.myExoFavoris);
   var recent = filtered.filter(function (x) { return x.status !== 'archive'; }), arch = filtered.filter(function (x) { return x.status === 'archive'; });
@@ -269,7 +269,7 @@ async function exoToggleFav(id) {
   try {
     await db.collection('exercices-favoris').doc(currentStudent.uid).set({ ids: ids, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
     DB.myExoFavoris = ids; ExoUI.open = id; exoRerender();
-  } catch (e) { toast2('❌ Impossible d’enregistrer le favori.', 'var(--red)'); }
+  } catch (e) { toast2('Impossible d’enregistrer le favori.', 'var(--red)', 'fa-circle-xmark'); }
 }
 
 /* ───────── Documents : aperçu et téléchargement (adresse résolue à l'ouverture, sous contrôle des règles Storage) ───────── */
@@ -283,7 +283,7 @@ async function exoDocUrl(id, i) {
 }
 function exoDocError(e) {
   console.error('Document indisponible :', e.code || e.message);
-  toast2('❌ Document momentanément indisponible' + (e.code === 'storage/object-not-found' || e.code === 'storage/unknown' ? ' (le stockage de fichiers n’est peut-être pas encore activé).' : '.'), 'var(--red)');
+  toast2('Document momentanément indisponible' + (e.code === 'storage/object-not-found' || e.code === 'storage/unknown' ? ' (le stockage de fichiers n’est peut-être pas encore activé).' : '.'), 'var(--red)', 'fa-circle-xmark');
 }
 async function exoDownload(id, i) {
   try { var r = await exoDocUrl(id, i); var a = document.createElement('a'); a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.download = r.doc.name; document.body.appendChild(a); a.click(); a.remove(); }

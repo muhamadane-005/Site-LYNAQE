@@ -48,7 +48,7 @@
   };
   VS.fromInput = function (v) { if (!v) return null; var d = new Date(v); return isNaN(d.getTime()) ? null : firebase.firestore.Timestamp.fromDate(d); };
   VS.initials = function (nom) { return String(nom || '?').split(/\s+/).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase(); };
-  VS.toast = function (msg, bad) { if (typeof toast2 === 'function') toast2((bad ? '❌ ' : '✅ ') + msg, bad ? 'var(--red)' : undefined); };
+  VS.toast = function (msg, bad) { if (typeof toast2 === 'function') toast2(msg, bad ? 'var(--red)' : undefined, bad ? 'fa-circle-xmark' : 'fa-circle-check'); };
   VS.err = function (e) {
     var c = e && e.code || '';
     if (c === 'permission-denied') return 'Action refusée : votre compte n’a pas ce droit pour cette organisation.';

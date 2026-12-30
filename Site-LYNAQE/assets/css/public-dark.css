@@ -152,6 +152,7 @@ html[data-theme="dark"] #mode-public .map-container { border-color: #0d1a2e; out
 /* Militaire */
 html[data-theme="dark"] #page-militaire { --mil-card: #0d1a2e; --mil-line: rgba(96,165,250,.5); }
 html[data-theme="dark"] #mode-public .hero-emblem { border-color: #0d1a2e; box-shadow: 0 0 0 3px var(--kt-brand-l), 0 10px 26px rgba(0,0,0,.5); }
+html[data-theme="dark"] #mode-public .hero-emblem .fas { color: #93c5fd; }
 
 /* ═════════════════ 4. Accueil : présentation, messages de la direction, équipes ═════════════════ */
 html[data-theme="dark"] #mode-public .inst-card { background: var(--surface-1); }

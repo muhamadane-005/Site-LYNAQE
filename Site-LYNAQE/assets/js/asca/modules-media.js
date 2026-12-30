@@ -11,6 +11,16 @@
   var ms = function (v) { return W.toMs(v); };
   var MAX_SIDE = 1920;
 
+  /** Ligne du journal d'envoi : icône Font Awesome + texte brut (le nom du fichier n'est jamais interprété comme du HTML). */
+  function logLine(line, icon, text) {
+    line.textContent = '';
+    var ic = document.createElement('i');
+    ic.className = 'fas ' + icon;
+    ic.setAttribute('aria-hidden', 'true');
+    line.appendChild(ic);
+    line.appendChild(document.createTextNode(' ' + text));
+  }
+
   /** Réduit une image (JPEG/PNG/WebP) à 1920 px et la ré-encode en JPEG ; renvoie le fichier d'origine si impossible. */
   async function shrink(file) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return { blob: file, type: file.type, name: file.name };
@@ -155,7 +165,7 @@
       U.busy(btn, true); log.innerHTML = ''; U.msg(form, '', '');
       var okN = 0, failed = [];
       for (var i = 0; i < files.length; i++) {
-        var f = files[i], line = document.createElement('div'); line.textContent = '⏳ ' + f.name + '…'; log.appendChild(line);
+        var f = files[i], line = document.createElement('div'); logLine(line, 'fa-hourglass-half', f.name + '…'); log.appendChild(line);
         var id = db.collection(A.COL.MEDIA).doc().id, path = '', uploaded = false;
         try {
           var s = await shrink(f), size = s.blob.size;
@@ -172,10 +182,10 @@
           }
           await D.set(A.COL.MEDIA, id, { title: f.name.replace(/\.[^.]+$/, '').slice(0, 100), caption: caption, albumId: albumId, albumTitle: albumTitle, cycle: cycle, type: I.mediaKind(s.type), contentType: s.type, size: size,
             storagePath: path, url: url, uploadedBy: uid, createdAt: D.ts(), validated: false, consentVerified: false, published: false });
-          okN++; line.textContent = '✔ ' + f.name;
+          okN++; logLine(line, 'fa-check', f.name);
         } catch (ex) {
           if (uploaded) { if (!LynBlob.legacy()) LynBlob.remove([path]); else { try { await storage.ref(path).delete(); } catch (x) { /* fichier orphelin : nettoyable par le surveillant */ } } }
-          failed.push(f.name); line.textContent = '✖ ' + f.name + ' — ' + D.explain(ex);
+          failed.push(f.name); logLine(line, 'fa-xmark', f.name + ' — ' + D.explain(ex));
         }
       }
       if (okN) await D.audit('media.upload', A.COL.MEDIA, null, { count: okN, cycle: cycle }, '');

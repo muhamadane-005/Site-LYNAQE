@@ -4,13 +4,23 @@
 var galleryGrid = document.getElementById('galleryGrid');
 var currentGalleryFilter = 'all';
 
+/* Icône Font Awesome de chaque catégorie (badge des photos). Les libellés enregistrés avant le passage aux icônes
+   commencent par un emoji ou « ✦ » : ce préfixe est retiré à l'affichage (les données Firestore ne sont pas modifiées). */
+var GAL_CAT_ICON = { solidarite: 'fa-handshake', apercu: 'fa-star', remises: 'fa-trophy', sport: 'fa-futbol', culture: 'fa-masks-theater', vie: 'fa-book' };
+function galBadgeIcon(cat) {
+  return Object.prototype.hasOwnProperty.call(GAL_CAT_ICON, cat) ? '<i class="fas ' + GAL_CAT_ICON[cat] + '" aria-hidden="true"></i> ' : '';
+}
+function galBadgeText(label) {
+  return String(label || '').replace(/^(?:[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2190-\u21FF\u2300-\u23FF\u2460-\u27BF\u2B00-\u2BFF\uFE0F\u200D]|\s)+/, '');
+}
+
 function renderGallery(filter) {
   if (filter !== undefined) currentGalleryFilter = filter;
   if (!galleryGrid) return;
   galleryGrid.innerHTML = '';
 
   if (!DB.galeriePhotos.length) {
-    galleryGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span>📷</span><strong>Aucune photo publiée</strong></div>';
+    galleryGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span><i class="fas fa-camera" aria-hidden="true"></i></span><strong>Aucune photo publiée</strong></div>';
     return;
   }
 
@@ -20,7 +30,7 @@ function renderGallery(filter) {
     div.innerHTML =
       '<img src="' + escHtml(item.img) + '" alt="' + escHtml(item.title) + '" loading="lazy"/>' +
       '<div class="overlay">' +
-      '<span class="overlay-badge ' + escHtml(item.badge || '') + '">' + escHtml(item.label || '') + '</span>' +
+      '<span class="overlay-badge ' + escHtml(item.badge || '') + '">' + galBadgeIcon(item.cat) + escHtml(galBadgeText(item.label)) + '</span>' +
       '<div class="overlay-title">' + escHtml(item.title) + '</div>' +
       '<div class="overlay-sub">'   + escHtml(item.sub || '') + '</div>' +
       '</div>';
@@ -65,7 +75,7 @@ function renderAlbums() {
   q = q.toLowerCase();
   var list = DB.albums.filter(function(a) { return !q || a.nom.toLowerCase().includes(q) || a.date.toLowerCase().includes(q); });
   var el   = document.getElementById('galerie-pub');
-  if (!list.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span>📷</span><strong>Aucun album</strong></div>'; return; }
+  if (!list.length) { el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span><i class="fas fa-camera" aria-hidden="true"></i></span><strong>Aucun album</strong></div>'; return; }
   el.innerHTML = list.map(function(a, i) {
     var img = a.img || DB.albumImgs[i % DB.albumImgs.length];
     return '<div class="acard reveal">' +

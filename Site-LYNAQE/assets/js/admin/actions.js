@@ -26,14 +26,14 @@ async function saveSiteConfig() {
   var ok = await fbSet('config', 'site', data); if (!ok) return;
   DB.siteConfig = Object.assign({}, DB.siteConfig, data);
   renderSiteConfig();
-  toast2('✅ Paramètres du site mis à jour !');
+  toast2('Paramètres du site mis à jour !', null, 'fa-circle-check');
 }
 
 /* ── Diapositives du slider d'accueil (config/site.slides) ── */
 async function addSlide() {
   var label = gv('f-sl-label'), icon = gv('f-sl-icon') || 'fas fa-star',
       title = gv('f-sl-title'), sub = gv('f-sl-sub');
-  if (!pfHasPhoto('f-sl-img') || !title) { toast2('❌ Image et titre obligatoires', 'var(--red)'); return; }
+  if (!pfHasPhoto('f-sl-img') || !title) { toast2('Image et titre obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   if (PF.busy) return; PF.busy = true;
   var ph = await pfPhotoResolve('f-sl-img', 'slide');   // adresse saisie OU fichier téléversé (Storage)
   if (!ph.ok) { PF.busy = false; return; }
@@ -49,7 +49,7 @@ async function addSlide() {
 
   DB.siteConfig.slides = slides;
   renderSlider();
-  toast2('✅ Diapositive ajoutée !');
+  toast2('Diapositive ajoutée !', null, 'fa-circle-check');
   openPanel('site-config', document.querySelector('.sb-link.active'));
 }
 
@@ -71,7 +71,7 @@ async function delSlide(i) {
 /* ── Partenaires (bandeau au-dessus du pied de page, config/site.partners) ── */
 async function addPartner() {
   var name = gv('f-pt-name'), url = gv('f-pt-url'), desc = gv('f-pt-desc');
-  if (!name || !pfHasPhoto('f-pt-logo')) { toast2('❌ Nom et logo obligatoires', 'var(--red)'); return; }
+  if (!name || !pfHasPhoto('f-pt-logo')) { toast2('Nom et logo obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   if (PF.busy) return; PF.busy = true;
   var ph = await pfPhotoResolve('f-pt-logo', 'partenaire');   // adresse saisie OU fichier téléversé (Storage)
   if (!ph.ok) { PF.busy = false; return; }
@@ -87,7 +87,7 @@ async function addPartner() {
 
   DB.siteConfig.partners = partners;
   renderPartners();
-  toast2('✅ Partenaire ajouté !');
+  toast2('Partenaire ajouté !', null, 'fa-circle-check');
   openPanel('site-config', document.querySelector('.sb-link.active'));
 }
 
@@ -141,14 +141,14 @@ async function saveStats() {
   var ok = await fbSet('config', 'stats', data); if (!ok) return;
   DB.stats = data;
   renderAccueil();
-  toast2('✅ Chiffres clés mis à jour !');
+  toast2('Chiffres clés mis à jour !', null, 'fa-circle-check');
 }
 
 /* ── Corps militaire (organigramme) ── */
 window.__militaireCorpsSeedAvailable = true; // À retirer une fois l'import effectué et vérifié
 async function addMilitaireCorps() {
   var nom = gv('f-mc-nom'), grade = gv('f-mc-grade'), tier = gv('f-mc-tier');
-  if (!nom || !tier) { toast2('❌ Nom et groupe obligatoires', 'var(--red)'); return; }
+  if (!nom || !tier) { toast2('Nom et groupe obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   var data = {
     nom: nom, grade: grade, role: gv('f-mc-role'), description: gv('f-mc-desc'),
     tier: tier, badgeLabel: gv('f-mc-badge') || grade, badgeClass: gv('f-mc-badgeclass') || 'badge-navy',
@@ -158,7 +158,7 @@ async function addMilitaireCorps() {
   };
   var id = await fbAdd('militaire-corps', data); if (!id) return;
   data._id = id; DB.militaireCorps.push(data);
-  renderMilitaireCorps(); toast2('🛡️ Membre ajouté !'); openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
+  renderMilitaireCorps(); toast2('Membre ajouté !', null, 'fa-shield-halved'); openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
 }
 async function delMilitaireCorps(id) {
   if (!confirmDel()) return;
@@ -167,7 +167,7 @@ async function delMilitaireCorps(id) {
   renderMilitaireCorps(); openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
 }
 async function seedMilitaireCorps() {
-  if (DB.militaireCorps.length) { toast2('❌ Déjà des membres publiés — import annulé', 'var(--red)'); return; }
+  if (DB.militaireCorps.length) { toast2('Déjà des membres publiés — import annulé', 'var(--red)', 'fa-circle-xmark'); return; }
   var seed = [
     { nom:'Colonel Cheikhna Dieng', grade:'Colonel', role:"Autorité Suprême de l'Encadrement Militaire", description:"Il a autorité sur l'ensemble du personnel militaire. Il supervise toutes les opérations, la discipline générale et la stratégie d'encadrement du LYNAQE Kaffrine.", tier:'autorite-supreme', badgeLabel:'MILITAIRE', badgeClass:'badge-gold', ordre:1, photo:'assets/img/Colonel.jpg' },
     { nom:'Commandant Mamadou Bassirou Ndao', grade:'Commandant', role:'Responsable des Forces', description:'Bras droit du Colonel et manager opérationnel de toutes les forces militaires du lycée. Il planifie et coordonne les actions sur le terrain.', tier:'responsable-forces', badgeLabel:'MILITAIRE', badgeClass:'badge-silver', ordre:1, photo:'assets/img/Colonel.jpg' },
@@ -196,7 +196,7 @@ async function seedMilitaireCorps() {
   });
   try {
     await batch.commit();
-    toast2('✅ Import terminé — ' + seed.length + ' membres importés');
+    toast2('Import terminé — ' + seed.length + ' membres importés', null, 'fa-circle-check');
     await loadFromFirestore();
     openPanel('militaire-corps-admin', document.querySelector('.sb-link.active'));
     renderMilitaireCorps();
@@ -209,9 +209,9 @@ async function seedMilitaireCorps() {
 window.__galeriePhotosSeedAvailable = true; // À retirer une fois l'import effectué et vérifié
 async function addGaleriePhoto() {
   var title = gv('f-gp-title'), cat = gv('f-gp-cat'), img = gv('f-gp-img');
-  if (!title || !img) { toast2('❌ Titre et image obligatoires', 'var(--red)'); return; }
+  if (!title || !img) { toast2('Titre et image obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   var badgeMap = { solidarite:'badge-solidarite', apercu:'badge-apercu', remises:'badge-remises', sport:'badge-sport', culture:'badge-culture', vie:'badge-vie' };
-  var labelMap = { solidarite:'🤝 Solidarité & Dons', apercu:'✦ Aperçu LYNAQE', remises:'🏆 Remises de Prix', sport:'⚽ Sport', culture:'🎭 Culture', vie:'📚 Vie Scolaire' };
+  var labelMap = { solidarite:'Solidarité & Dons', apercu:'Aperçu LYNAQE', remises:'Remises de Prix', sport:'Sport', culture:'Culture', vie:'Vie Scolaire' };
   var data = {
     title: title, sub: gv('f-gp-sub'), cat: cat, img: img,
     badge: badgeMap[cat] || '', label: labelMap[cat] || '',
@@ -220,7 +220,7 @@ async function addGaleriePhoto() {
   };
   var id = await fbAdd('galerie-photos', data); if (!id) return;
   data._id = id; DB.galeriePhotos.push(data);
-  renderGallery('all'); toast2('📸 Photo ajoutée !'); openPanel('photos-manage', document.querySelector('.sb-link.active'));
+  renderGallery('all'); toast2('Photo ajoutée !', null, 'fa-camera'); openPanel('photos-manage', document.querySelector('.sb-link.active'));
 }
 async function delGaleriePhoto(id) {
   if (!confirmDel()) return;
@@ -229,27 +229,27 @@ async function delGaleriePhoto(id) {
   renderGallery('all'); openPanel('photos-manage', document.querySelector('.sb-link.active'));
 }
 async function seedGaleriePhotos() {
-  if (DB.galeriePhotos.length) { toast2('❌ Déjà des photos publiées — import annulé', 'var(--red)'); return; }
+  if (DB.galeriePhotos.length) { toast2('Déjà des photos publiées — import annulé', 'var(--red)', 'fa-circle-xmark'); return; }
   var seed = [
-    { cat:'solidarite', badge:'badge-solidarite', label:'🤝 Solidarité & Dons', title:'On apprend aussi la tendresse', sub:'Action sociale · LYNAQE Kaffrine 2024/2025', img:'assets/img/dons 1.jpg' },
-    { cat:'solidarite', badge:'badge-solidarite', label:'🤝 Solidarité & Dons', title:'Distribution de fournitures scolaires', sub:'Don aux élèves défavorisés · 2024', img:'assets/img/dons.jpg' },
-    { cat:'solidarite', badge:'badge-solidarite', label:'🤝 Solidarité & Dons', title:'Collecte solidaire inter-classes', sub:'Vie associative · LYNAQE Kaffrine 2025', img:'assets/img/visite des mamans.jpeg' },
-    { cat:'apercu', badge:'badge-apercu', label:'✦ Aperçu LYNAQE', title:"Le Lycée d'Excellence de Kaffrine", sub:"Vue d'ensemble · Campus 2024", img:'assets/img/campus.jpg' },
-    { cat:'apercu', badge:'badge-apercu', label:'✦ Aperçu LYNAQE', title:'Nos salles de classe modernes', sub:'Infrastructure · LYNAQE Kaffrine', img:'assets/img/apercu.jpg' },
-    { cat:'apercu', badge:'badge-apercu', label:'✦ Aperçu LYNAQE', title:'Bibliothèque et espace de lecture', sub:'Ressources éducatives · 2024', img:'assets/img/terrain de sport.jpg' },
-    { cat:'apercu', badge:'badge-apercu', label:'✦ Aperçu LYNAQE', title:'Salle informatique équipée', sub:'Technologies · LYNAQE Kaffrine 2025', img:'assets/img/equipe robotique.png' },
-    { cat:'remises', badge:'badge-remises', label:'🏆 Remises de Prix', title:'Cérémonie de remise des prix 2024', sub:'Excellence académique · LYNAQE Kaffrine', img:'assets/img/4 avril.jpeg' },
-    { cat:'remises', badge:'badge-remises', label:'🏆 Remises de Prix', title:'Palmarès annuel des meilleurs élèves', sub:'Distinction · 2024/2025', img:'assets/img/lecon de vie.jpg' },
-    { cat:'remises', badge:'badge-remises', label:'🏆 Remises de Prix', title:'Les lauréats du concours national', sub:'Fierté · LYNAQE Kaffrine 2025', img:'assets/img/encardrants.jpeg' },
-    { cat:'sport', badge:'badge-sport', label:'⚽ Sport', title:'Finale inter-lycées de football', sub:'Tournoi régional · Kaffrine 2024', img:'assets/img/interclasse equipe 1.jpg' },
-    { cat:'sport', badge:'badge-sport', label:'⚽ Sport', title:'Équipe féminine de basketball', sub:'USSU · LYNAQE Kaffrine 2024', img:'assets/img/equipe filles.jpg' },
-    { cat:'sport', badge:'badge-sport', label:'⚽ Sport', title:'Cross-country scolaire annuel', sub:'Athlétisme · 2025', img:'assets/img/interclasse 2025.jpg' },
-    { cat:'culture', badge:'badge-culture', label:'🎭 Culture', title:'Soirée culturelle et artistique', sub:'Arts & traditions · LYNAQE Kaffrine 2024', img:'assets/img/culture peulhs.jpg' },
-    { cat:'culture', badge:'badge-culture', label:'🎭 Culture', title:'Concours de poésie et déclamation', sub:'Lettres · 2024/2025', img:'assets/img/Civisme et citoyenneté 2.jpg' },
-    { cat:'culture', badge:'badge-culture', label:'🎭 Culture', title:'Exposition arts plastiques', sub:'Créativité · LYNAQE Kaffrine', img:'assets/img/les wolofs.jpg' },
-    { cat:'vie', badge:'badge-vie', label:'📚 Vie Scolaire', title:'Rentrée scolaire 2024/2025', sub:'Accueil des nouveaux élèves · Kaffrine', img:"assets/img/l'arrivée des secondes.jpeg" },
-    { cat:'vie', badge:'badge-vie', label:'📚 Vie Scolaire', title:'Séance de révision collective', sub:'Travail en groupe · 2025', img:'assets/img/S1A+S1B.jpeg' },
-    { cat:'vie', badge:'badge-vie', label:'📚 Vie Scolaire', title:'Cours de sciences en laboratoire', sub:'SVT / Physique · LYNAQE Kaffrine', img:'assets/img/science.jpg' }
+    { cat:'solidarite', badge:'badge-solidarite', label:'Solidarité & Dons', title:'On apprend aussi la tendresse', sub:'Action sociale · LYNAQE Kaffrine 2024/2025', img:'assets/img/dons 1.jpg' },
+    { cat:'solidarite', badge:'badge-solidarite', label:'Solidarité & Dons', title:'Distribution de fournitures scolaires', sub:'Don aux élèves défavorisés · 2024', img:'assets/img/dons.jpg' },
+    { cat:'solidarite', badge:'badge-solidarite', label:'Solidarité & Dons', title:'Collecte solidaire inter-classes', sub:'Vie associative · LYNAQE Kaffrine 2025', img:'assets/img/visite des mamans.jpeg' },
+    { cat:'apercu', badge:'badge-apercu', label:'Aperçu LYNAQE', title:"Le Lycée d'Excellence de Kaffrine", sub:"Vue d'ensemble · Campus 2024", img:'assets/img/campus.jpg' },
+    { cat:'apercu', badge:'badge-apercu', label:'Aperçu LYNAQE', title:'Nos salles de classe modernes', sub:'Infrastructure · LYNAQE Kaffrine', img:'assets/img/apercu.jpg' },
+    { cat:'apercu', badge:'badge-apercu', label:'Aperçu LYNAQE', title:'Bibliothèque et espace de lecture', sub:'Ressources éducatives · 2024', img:'assets/img/terrain de sport.jpg' },
+    { cat:'apercu', badge:'badge-apercu', label:'Aperçu LYNAQE', title:'Salle informatique équipée', sub:'Technologies · LYNAQE Kaffrine 2025', img:'assets/img/equipe robotique.png' },
+    { cat:'remises', badge:'badge-remises', label:'Remises de Prix', title:'Cérémonie de remise des prix 2024', sub:'Excellence académique · LYNAQE Kaffrine', img:'assets/img/4 avril.jpeg' },
+    { cat:'remises', badge:'badge-remises', label:'Remises de Prix', title:'Palmarès annuel des meilleurs élèves', sub:'Distinction · 2024/2025', img:'assets/img/lecon de vie.jpg' },
+    { cat:'remises', badge:'badge-remises', label:'Remises de Prix', title:'Les lauréats du concours national', sub:'Fierté · LYNAQE Kaffrine 2025', img:'assets/img/encardrants.jpeg' },
+    { cat:'sport', badge:'badge-sport', label:'Sport', title:'Finale inter-lycées de football', sub:'Tournoi régional · Kaffrine 2024', img:'assets/img/interclasse equipe 1.jpg' },
+    { cat:'sport', badge:'badge-sport', label:'Sport', title:'Équipe féminine de basketball', sub:'USSU · LYNAQE Kaffrine 2024', img:'assets/img/equipe filles.jpg' },
+    { cat:'sport', badge:'badge-sport', label:'Sport', title:'Cross-country scolaire annuel', sub:'Athlétisme · 2025', img:'assets/img/interclasse 2025.jpg' },
+    { cat:'culture', badge:'badge-culture', label:'Culture', title:'Soirée culturelle et artistique', sub:'Arts & traditions · LYNAQE Kaffrine 2024', img:'assets/img/culture peulhs.jpg' },
+    { cat:'culture', badge:'badge-culture', label:'Culture', title:'Concours de poésie et déclamation', sub:'Lettres · 2024/2025', img:'assets/img/Civisme et citoyenneté 2.jpg' },
+    { cat:'culture', badge:'badge-culture', label:'Culture', title:'Exposition arts plastiques', sub:'Créativité · LYNAQE Kaffrine', img:'assets/img/les wolofs.jpg' },
+    { cat:'vie', badge:'badge-vie', label:'Vie Scolaire', title:'Rentrée scolaire 2024/2025', sub:'Accueil des nouveaux élèves · Kaffrine', img:"assets/img/l'arrivée des secondes.jpeg" },
+    { cat:'vie', badge:'badge-vie', label:'Vie Scolaire', title:'Séance de révision collective', sub:'Travail en groupe · 2025', img:'assets/img/S1A+S1B.jpeg' },
+    { cat:'vie', badge:'badge-vie', label:'Vie Scolaire', title:'Cours de sciences en laboratoire', sub:'SVT / Physique · LYNAQE Kaffrine', img:'assets/img/science.jpg' }
   ];
   var batch = db.batch();
   seed.forEach(function(p, i) {
@@ -258,7 +258,7 @@ async function seedGaleriePhotos() {
   });
   try {
     await batch.commit();
-    toast2('✅ Import terminé — ' + seed.length + ' photos importées');
+    toast2('Import terminé — ' + seed.length + ' photos importées', null, 'fa-circle-check');
     await loadFromFirestore();
     openPanel('photos-manage', document.querySelector('.sb-link.active'));
     renderGallery('all');
@@ -276,7 +276,7 @@ async function saveMessages() {
   DB.proviseur  = { nom: pn, msg: pm };
   DB.commandant = { nom: cn, msg: cm };
   renderAccueil();
-  toast2('✅ Messages mis à jour !');
+  toast2('Messages mis à jour !', null, 'fa-circle-check');
 }
 
 /* ── Palmarès : voir palmares-admin.js (addPalmares, delPalmares, delPalmDistinction, exportPalmaresPDF…) ── */
@@ -285,7 +285,7 @@ async function saveMessages() {
 
 async function addJournalNumero() {
   var num = gv('f-jnum'), tit = gv('f-jtit'), dat = gv('f-jdate'), desc = gv('f-jdesc'), pdf = gv('f-jpdf');
-  if (!tit) { toast2('❌ Titre obligatoire', 'var(--red)'); return; }
+  if (!tit) { toast2('Titre obligatoire', 'var(--red)', 'fa-circle-xmark'); return; }
   if (PF.busy) return; PF.busy = true;
   var ph = await pfPhotoResolve('f-jimg', 'journal');   // couverture facultative : adresse saisie OU fichier téléversé (Storage)
   if (!ph.ok) { PF.busy = false; return; }
@@ -294,7 +294,7 @@ async function addJournalNumero() {
   var id = await fbAdd('journal-numeros', data); PF.busy = false;
   if (!id) { pfDiscard(ph.path); return; }
   data._id = id; DB.journal.numeros.unshift(data);
-  renderJournal(); toast2('📰 Numéro publié !'); openPanel('journal-admin', null);
+  renderJournal(); toast2('Numéro publié !', null, 'fa-newspaper'); openPanel('journal-admin', null);
 }
 async function delJournalNumero(id) {
   if (!confirmDel()) return;
@@ -308,7 +308,7 @@ async function addJournalActu() {
   DB.journal.actus.unshift({ titre: tit, tag: tag || 'Actu', desc });
   var ok = await fbSet('config', 'journal', { actus: DB.journal.actus });
   if (!ok) { DB.journal.actus.shift(); return; }
-  renderJournal(); toast2('📣 Actualité ajoutée !'); openPanel('journal-admin', null);
+  renderJournal(); toast2('Actualité ajoutée !', null, 'fa-bullhorn'); openPanel('journal-admin', null);
 }
 async function delJournalActu(i) {
   if (!confirmDel()) return;
@@ -323,8 +323,8 @@ async function delJournalActu(i) {
 /* ── Albums ── */
 async function addAlbum() {
   var n = gv('f-anom'), d = gv('f-adate');
-  if (!n) { toast2('❌ Nom obligatoire', 'var(--red)'); return; }
-  if (!galFiles.length) { toast2('❌ Sélectionnez au moins une image', 'var(--red)'); return; }
+  if (!n) { toast2('Nom obligatoire', 'var(--red)', 'fa-circle-xmark'); return; }
+  if (!galFiles.length) { toast2('Sélectionnez au moins une image', 'var(--red)', 'fa-circle-xmark'); return; }
   var btn = document.getElementById('btn-publish-album');
   if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi…'; }
   var progWrap = document.getElementById('gal-progress-wrap');
@@ -345,10 +345,10 @@ async function addAlbum() {
     var data = { nom: n, date: d || '2025', nb: urls.length, img: urls[0], images: urls, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
     var id = await fbAdd('albums', data); if (!id) throw new Error('Échec Firestore');
     data._id = id; DB.albums.unshift(data); galFiles = [];
-    renderAlbums(); toast2('📸 Album publié (' + urls.length + ' photo' + (urls.length > 1 ? 's' : '') + ') !'); openPanel('albums-list', null);
+    renderAlbums(); toast2('Album publié (' + urls.length + ' photo' + (urls.length > 1 ? 's' : '') + ') !', null, 'fa-camera'); openPanel('albums-list', null);
   } catch(e) {
     if (!LynBlob.legacy() && urls && urls.length) LynBlob.remove(urls);   // photos déjà envoyées d'un album non enregistré : nettoyage (orphelins)
-    if (e && /^blob\//.test(e.code || '')) toast2('❌ ' + e.message, 'var(--red)'); else await fbFail(e, 'envoi des photos');
+    if (e && /^blob\//.test(e.code || '')) toast2(e.message, 'var(--red)', 'fa-circle-xmark'); else await fbFail(e, 'envoi des photos');
     if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-rocket"></i> Publier l\'album'; }
     if (progWrap) progWrap.style.display = 'none';
   }
@@ -365,10 +365,10 @@ async function delAlbum(id) {
 /* ── GTD ── */
 async function addGTDGroupe() {
   var nom = gv('f-gnom'), rg = gv('f-respg'), rf = gv('f-respf');
-  if (!nom || !rg || !rf) { toast2('❌ Nom et responsables obligatoires', 'var(--red)'); return; }
+  if (!nom || !rg || !rf) { toast2('Nom et responsables obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   var edt = [];
   for (var i = 0; i < edtCount; i++) { var j = gv('edt-jour-' + i), m = gv('edt-mat-' + i); if (j && m) edt.push({ jour: j, mat: m }); }
-  if (!edt.length) { toast2('❌ Ajoutez au moins un créneau', 'var(--red)'); return; }
+  if (!edt.length) { toast2('Ajoutez au moins un créneau', 'var(--red)', 'fa-circle-xmark'); return; }
   var membres = [], membreUids = [];
   for (var k = 0; k < 6; k++) {
     var mb = gv('mbr-' + k); if (mb) membres.push(mb);
@@ -377,22 +377,22 @@ async function addGTDGroupe() {
   var data = { nom, edt, respG: rg, respF: rf, membres, membreUids, rapports: [] };
   var id = await fbAdd('gtd', data); if (!id) return;
   data.id = id; DB.gtdGroupes.push(data);
-  toast2('🔬 Groupe "' + nom + '" créé !'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
+  toast2('Groupe "' + nom + '" créé !', null, 'fa-microscope'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
 }
 async function delGTD(gid) {
   if (!confirmDel('Supprimer ce groupe et tous ses rapports ?')) return;
   var ok = await fbDel('gtd', gid); if (!ok) return;
   DB.gtdGroupes = DB.gtdGroupes.filter(function(g) { return g.id !== gid; });
-  toast2('🗑️ Groupe supprimé'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
+  toast2('Groupe supprimé', null, 'fa-trash-can'); openPanel('gtd-manage', document.querySelector('.sb-link.active'));
 }
 async function addRapportGTD() {
   var g = DB.gtdGroupes.find(function(x) { return x.id === cGtdId; }); if (!g) return;
   var dt = gv('f-rdate'), mt = gv('f-rmat'), tr = gv('f-rtrav'), ab = gv('f-rabs');
-  if (!dt || !tr) { toast2('❌ Date et travail obligatoires', 'var(--red)'); return; }
+  if (!dt || !tr) { toast2('Date et travail obligatoires', 'var(--red)', 'fa-circle-xmark'); return; }
   var rp = { date: new Date(dt).toLocaleDateString('fr-FR'), mat: mt, trav: tr, abs: ab || '0' };
   g.rapports.unshift(rp);
   var ok = await fbSet('gtd', g.id, g); if (!ok) { g.rapports.shift(); return; }
-  toast2('📋 Rapport soumis !'); openPanel('gtd-rapports-list', document.querySelector('.sb-link.active'));
+  toast2('Rapport soumis !', null, 'fa-clipboard-check'); openPanel('gtd-rapports-list', document.querySelector('.sb-link.active'));
 }
 
 /* ── FAQ ── */
@@ -401,7 +401,7 @@ async function addFaq() {
   var data = { q, r, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
   var id = await fbAdd('faq', data); if (!id) return;
   data._id = id; DB.faq.push(data);
-  renderFAQ(); toast2('❓ Question ajoutée !'); openPanel('faq-admin', null);
+  renderFAQ(); toast2('Question ajoutée !', null, 'fa-circle-question'); openPanel('faq-admin', null);
 }
 async function delFaq(id) {
   if (!confirmDel()) return;
@@ -415,14 +415,14 @@ async function saveMilStats() {
   var s1 = parseInt(gv('f-ms1')) || 0, s2 = parseInt(gv('f-ms2')) || 0, s3 = parseInt(gv('f-ms3')) || 0;
   DB.militaire.stats = { exercices: s1, heures: s2, ceremonies: s3 };
   var ok = await fbSet('config', 'militaire', { stats: DB.militaire.stats, agenda: DB.militaire.agenda }); if (!ok) return;
-  renderMilitaire(); toast2('⚔️ Chiffres mis à jour !'); openPanel('militaire-admin', null);
+  renderMilitaire(); toast2('Chiffres mis à jour !', null, 'fa-shield-halved'); openPanel('militaire-admin', null);
 }
 async function addMilAgenda() {
   var d = gv('f-mdate'), t = gv('f-mtit'), desc = gv('f-mdesc'); if (!d || !t) return;
   DB.militaire.agenda.push({ date: d, tit: t, desc: desc || '' });
   var ok = await fbSet('config', 'militaire', { stats: DB.militaire.stats, agenda: DB.militaire.agenda });
   if (!ok) { DB.militaire.agenda.pop(); return; }
-  renderMilitaire(); toast2('📅 Événement ajouté !'); openPanel('militaire-admin', null);
+  renderMilitaire(); toast2('Événement ajouté !', null, 'fa-calendar-plus'); openPanel('militaire-admin', null);
 }
 async function delMilAgenda(i) {
   if (!confirmDel()) return;
@@ -463,7 +463,7 @@ async function toggleBoite() {
   DB.boiteIdees.ouverte = !DB.boiteIdees.ouverte;
   var ok = await fbSet('config', 'boite', { ouverte: DB.boiteIdees.ouverte });
   if (!ok) { DB.boiteIdees.ouverte = !DB.boiteIdees.ouverte; return; }
-  renderBanner(); toast2(DB.boiteIdees.ouverte ? '💡 Boîte ouverte !' : '🔒 Boîte fermée.'); openPanel('boite-admin', null);
+  renderBanner(); toast2(DB.boiteIdees.ouverte ? 'Boîte ouverte !' : 'Boîte fermée.', null, DB.boiteIdees.ouverte ? 'fa-lightbulb' : 'fa-lock'); openPanel('boite-admin', null);
 }
 
 /* ── Élèves (students/{uid} + users/{uid}.role='eleve') ── */

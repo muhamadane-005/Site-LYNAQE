@@ -357,6 +357,7 @@ body:has(> #mode-public:not([style*="none"])) #topbar .ms-drop { border-radius: 
 #mode-public .corps-hero h1, #mode-public .corps-hero h2 { letter-spacing: .04em; color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; background: none; -webkit-text-fill-color: var(--kt-title); text-shadow: none; }
 #mode-public .corps-hero .subtitle { color: var(--kt-text); }
 #mode-public .hero-emblem { display: grid; place-items: center; width: clamp(78px, 11vw, 100px); height: clamp(78px, 11vw, 100px); margin: 0 auto 18px; border-radius: 50%; background: var(--kt-brand-xl); border: 4px solid #fff; box-shadow: 0 0 0 3px var(--kt-brand-l), 0 10px 26px rgba(26,86,219,.28); font-size: clamp(2.2rem, 5vw, 3rem); filter: none; animation: none; }
+#mode-public .hero-emblem .fas { color: var(--kt-brand); }
 #mode-public .gold-bar { height: 8px; width: 64px; background: var(--kt-sep) no-repeat center / contain; border-radius: 0; }
 #mode-public .chapter h2, #mode-public .group-label h3 { color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; }
 #mode-public .card-name, #mode-public .chef-name { color: var(--kt-title); font-family: var(--kt-font-title); font-weight: 800; }

@@ -64,7 +64,7 @@ async function exoALoad() {
     ExoA.items = s.docs.map(function (d) { return Object.assign({ _id: d.id }, d.data()); })
       .sort(function (a, b) { return Math.max(Exo.toMs(b.updatedAt), Exo.toMs(b.createdAt)) - Math.max(Exo.toMs(a.updatedAt), Exo.toMs(a.createdAt)); });
     ExoA.loaded = true;
-  } catch (e) { console.error('Erreur chargement exercices :', e.code, e.message); ExoA.items = []; ExoA.loaded = true; toast2('❌ Chargement impossible : ' + (e.code === 'permission-denied' ? 'droits insuffisants (compte professeur ?)' : e.message), 'var(--red)'); }
+  } catch (e) { console.error('Erreur chargement exercices :', e.code, e.message); ExoA.items = []; ExoA.loaded = true; toast2('Chargement impossible : ' + (e.code === 'permission-denied' ? 'droits insuffisants (compte professeur ?)' : e.message), 'var(--red)', 'fa-circle-xmark'); }
 }
 function exoARefresh() { if (currentPanelId && /^(ex-|pr-|scolarite-manage)/.test(currentPanelId)) { document.getElementById('adm-main').innerHTML = buildPanel(currentPanelId); if (currentPanelId === 'scolarite-manage' && typeof scoAfterRender === 'function') scoAfterRender(); } }
 
@@ -141,7 +141,7 @@ function exoACloseForm() { ExoA.edit = null; ExoA.files = []; ExoA.keep = []; ex
 function exoADuplicate(id) {
   var src = exoAById(id); if (!src) return;
   exoAGo({ type: src.type, id: null, src: src, dup: true });
-  toast2('📋 Exercice dupliqué : choisissez les nouveaux destinataires, puis enregistrez.');
+  toast2('Exercice dupliqué : choisissez les nouveaux destinataires, puis enregistrez.', null, 'fa-copy');
 }
 
 function exoAFormPanel() {
@@ -206,7 +206,7 @@ function exoAAddFiles(list) {
 }
 function exoARemoveFile(i) { ExoA.files.splice(i, 1); document.getElementById('exa-files').innerHTML = exoAFilesHtml(); }
 function exoARemoveDoc(i) { ExoA.keep.splice(i, 1); document.getElementById('exa-files').innerHTML = exoAFilesHtml(); }
-function exoAError(msg) { var el = document.getElementById('exa-err'); if (!el) return toast2('❌ ' + msg, 'var(--red)'); el.style.display = msg ? 'block' : 'none'; el.innerHTML = msg ? '<i class="fas fa-circle-exclamation"></i> ' + escHtml(msg) : ''; if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+function exoAError(msg) { var el = document.getElementById('exa-err'); if (!el) return toast2(msg, 'var(--red)', 'fa-circle-xmark'); el.style.display = msg ? 'block' : 'none'; el.innerHTML = msg ? '<i class="fas fa-circle-exclamation"></i> ' + escHtml(msg) : ''; if (msg) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
 
 /* ───────── Enregistrement ───────── */
 async function exoASave() {
@@ -261,7 +261,7 @@ async function exoASave() {
       if (status === 'archive' && !doc.archivedAt) doc.archivedAt = TS;
     } else { doc.revision = 1; doc.createdAt = TS; doc.updatedAt = TS; }
     await db.collection('exercices').doc(id).set(doc);
-    toast2(f.mode === 'brouillon' ? '💾 Brouillon enregistré' : (mode === 'programme' ? '🕒 Publication programmée' : '✅ Exercice enregistré'));
+    toast2(f.mode === 'brouillon' ? 'Brouillon enregistré' : (mode === 'programme' ? 'Publication programmée' : 'Exercice enregistré'), null, f.mode === 'brouillon' ? 'fa-floppy-disk' : (mode === 'programme' ? 'fa-clock' : 'fa-circle-check'));
     ExoA.edit = null; ExoA.files = []; ExoA.keep = [];
     await exoALoad(); exoARefresh(); window.scrollTo({ top: 0 });
   } catch (err) {
@@ -288,28 +288,28 @@ async function exoACopyDocs(docs, uid, newId) {
       out.push({ name: docs[i].name, path: path, size: docs[i].size, contentType: docs[i].contentType });
     } catch (e) { failed++; }
   }
-  if (failed) toast2('⚠️ ' + failed + ' document(s) n’ont pas pu être copiés : rajoutez-les si besoin.', 'var(--red)');
+  if (failed) toast2(failed + ' document(s) n’ont pas pu être copiés : rajoutez-les si besoin.', 'var(--red)', 'fa-triangle-exclamation');
   return out;
 }
 
 /* ───────── Archiver, remettre en ligne, supprimer ───────── */
-async function exoAUpdate(id, fields, okMsg) {
+async function exoAUpdate(id, fields, okMsg, okIcon) {
   var x = exoAById(id); if (!x) return;
   try {
     await db.collection('exercices').doc(id).update(Object.assign({ revision: (x.revision || 1) + 1, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, fields));
-    toast2(okMsg); await exoALoad(); exoARefresh();
-  } catch (e) { toast2('❌ ' + (e.code === 'permission-denied' ? 'Action refusée.' : e.message), 'var(--red)'); }
+    toast2(okMsg, null, okIcon); await exoALoad(); exoARefresh();
+  } catch (e) { toast2((e.code === 'permission-denied' ? 'Action refusée.' : e.message), 'var(--red)', 'fa-circle-xmark'); }
 }
-function exoAArchive(id) { if (!confirmDel('Archiver cet exercice ? Il reste conservé (documents compris) et consultable dans les archives des élèves.')) return; exoAUpdate(id, { status: 'archive', archivedAt: firebase.firestore.FieldValue.serverTimestamp() }, '📦 Exercice archivé'); }
-function exoAUnarchive(id) { exoAUpdate(id, { status: 'publie', modifiedAt: firebase.firestore.FieldValue.serverTimestamp() }, '↩️ Exercice remis en ligne'); }
+function exoAArchive(id) { if (!confirmDel('Archiver cet exercice ? Il reste conservé (documents compris) et consultable dans les archives des élèves.')) return; exoAUpdate(id, { status: 'archive', archivedAt: firebase.firestore.FieldValue.serverTimestamp() }, 'Exercice archivé', 'fa-box-archive'); }
+function exoAUnarchive(id) { exoAUpdate(id, { status: 'publie', modifiedAt: firebase.firestore.FieldValue.serverTimestamp() }, 'Exercice remis en ligne', 'fa-rotate-left'); }
 async function exoADelete(id) {
   var x = exoAById(id); if (!x || !confirmDel('Supprimer définitivement cet exercice' + ((x.documents || []).length ? ' et ses documents' : '') + ' ?')) return;
   try {
     await db.collection('exercices').doc(id).delete();
     if (!LynBlob.legacy()) await LynBlob.remove((x.documents || []).map(function (d) { return d.path; }));   // Vercel Blob : suppression contrôlée côté serveur (échec silencieux, comme avant)
     else for (var i = 0; i < (x.documents || []).length; i++) { try { await storage.ref(x.documents[i].path).delete(); } catch (e) { /* fichier déjà absent */ } }
-    toast2('🗑️ Exercice supprimé'); await exoALoad(); exoARefresh();
-  } catch (e) { toast2('❌ ' + (e.code === 'permission-denied' ? 'Suppression refusée : un exercice publié ou archivé ne se supprime pas (archivez-le).' : e.message), 'var(--red)'); }
+    toast2('Exercice supprimé', null, 'fa-trash-can'); await exoALoad(); exoARefresh();
+  } catch (e) { toast2((e.code === 'permission-denied' ? 'Suppression refusée : un exercice publié ou archivé ne se supprime pas (archivez-le).' : e.message), 'var(--red)', 'fa-circle-xmark'); }
 }
 
 /* ───────── Banque personnelle ───────── */
@@ -394,6 +394,6 @@ async function exoAScolApply() {
     }
     var c = Exo.buildScolarite(st);
     await db.collection('config').doc('scolarite').set({ niveaux: c.niveaux, classes: c.classes, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-    toast2('✅ Configuration enregistrée'); await exoALoadScol(); exoARefresh();
-  } catch (e) { toast2('❌ ' + e.message, 'var(--red)'); }
+    toast2('Configuration enregistrée', null, 'fa-circle-check'); await exoALoadScol(); exoARefresh();
+  } catch (e) { toast2(e.message, 'var(--red)', 'fa-circle-xmark'); }
 }

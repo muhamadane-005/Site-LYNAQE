@@ -395,6 +395,13 @@
   background: var(--surface-2); box-shadow: var(--shadow-glow-blue);
 }
 .sbar input::placeholder { color: var(--gray-500); }
+.sbar { position: relative; }
+.sbar .sbar-ic {   /* icône de recherche, centrée sur la hauteur du champ (sa marge basse est exclue) */
+  position: absolute; left: 16px; top: 0; bottom: var(--sp-6);
+  display: flex; align-items: center;
+  color: var(--gray-500); font-size: var(--text-sm); pointer-events: none;
+}
+.sbar .sbar-ic + input { padding-left: 42px; }
 .agrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

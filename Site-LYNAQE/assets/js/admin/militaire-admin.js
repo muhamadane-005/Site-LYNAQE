@@ -166,7 +166,7 @@ document.addEventListener('change', function(e) {
     if (txt.length > 20000) { milaErr('Les paroles dépassent 20 000 caractères.'); return; }
     var ta = milaEl('paroles'); if (!ta) return;
     if (ta.value.trim() && !window.confirm('Remplacer les paroles déjà saisies par le contenu du fichier ?')) { t.value = ''; return; }
-    ta.value = txt; milaErr(''); toast2('📄 Paroles importées depuis « ' + f.name + ' »');
+    ta.value = txt; milaErr(''); toast2('Paroles importées depuis « ' + f.name + ' »', null, 'fa-file-import');
   };
   r.onerror = function() { milaErr('Lecture du fichier impossible.'); };
   r.readAsText(f, 'utf-8');
@@ -295,7 +295,7 @@ async function milaSave(kind, publier) {
       if (edId) MILA.data[kind] = MILA.data[kind].map(function(x) { return x._id === docId ? local : x; }); else (MILA.data[kind] = MILA.data[kind] || []).push(local);
     }
     MILA.editing[kind] = null; milaDone();
-    toast2(publier ? '✅ Publié : visible sur la page Militaire' : '📝 Enregistré en brouillon (non visible du public)');
+    toast2(publier ? 'Publié : visible sur la page Militaire' : 'Enregistré en brouillon (non visible du public)', null, publier ? 'fa-circle-check' : 'fa-pen-to-square');
     milaBusy(false); milaRefresh(id);
   } catch (e) {
     milaBusy(false); milaDropFiles(created);
@@ -309,14 +309,14 @@ function milaCancel(id) { MILA.editing[MILA_CFG[id].kind] = null; milaRefresh(id
 async function milaToggle(id, docId) {
   var cfg = MILA_CFG[id], x = (MILA.data[cfg.kind] || []).filter(function(y) { return y._id === docId; })[0]; if (!x || MILA.busy) return;
   var next = !x.publie;
-  if (next && cfg.kind === 'chants' && !x.paroles && !x.audioUrl) { toast2('❌ Ajoutez les paroles ou un audio avant de publier', 'var(--red)'); return; }
+  if (next && cfg.kind === 'chants' && !x.paroles && !x.audioUrl) { toast2('Ajoutez les paroles ou un audio avant de publier', 'var(--red)', 'fa-circle-xmark'); return; }
   if (!await fbMerge(cfg.coll, docId, { publie: next, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })) return;
-  x.publie = next; milaDone(); toast2(next ? '✅ Publié' : '🙈 Dépublié (repassé en brouillon)'); milaRefresh(id);
+  x.publie = next; milaDone(); toast2(next ? 'Publié' : 'Dépublié (repassé en brouillon)', null, next ? 'fa-circle-check' : 'fa-eye-slash'); milaRefresh(id);
 }
 async function fbMerge(col, docId, data) {
   fbSaving(true);
   try { await db.collection(col).doc(docId).set(data, { merge: true }); return true; }
-  catch (e) { toast2('❌ ' + (await UAuth.explainAsync(e, 'rubrique militaire')), 'var(--red)'); return false; }
+  catch (e) { toast2((await UAuth.explainAsync(e, 'rubrique militaire')), 'var(--red)', 'fa-circle-xmark'); return false; }
   finally { fbSaving(false); }
 }
 async function milaDelete(id, docId) {
@@ -327,7 +327,7 @@ async function milaDelete(id, docId) {
   milaDropFiles([x.audioPath, x.fichierPath, x.imagePath, x.affichePath, x.storagePath]);
   MILA.data[cfg.kind] = MILA.data[cfg.kind].filter(function(y) { return y._id !== docId; });
   if (MILA.editing[cfg.kind] === docId) MILA.editing[cfg.kind] = null;
-  milaDone(); toast2('🗑️ Supprimé'); milaRefresh(id);
+  milaDone(); toast2('Supprimé', null, 'fa-trash-can'); milaRefresh(id);
 }
 
 /* ── Aperçu avant publication (même rendu que la page publique) ── */
@@ -410,7 +410,7 @@ async function milaCorpsSave() {
     DB.militaireCorps.sort(function(a, b) { return (a.ordre || 0) - (b.ordre || 0); });
     MILA.corpsEditing = null; milaBusy(false);
     if (typeof renderMilitaireDash === 'function') renderMilitaireDash();
-    toast2(ed ? '✅ Membre modifié' : '🛡️ Membre ajouté'); milaRefresh('militaire-corps-admin');
+    toast2(ed ? 'Membre modifié' : 'Membre ajouté', null, ed ? 'fa-circle-check' : 'fa-shield-halved'); milaRefresh('militaire-corps-admin');
   } catch (e) {
     milaBusy(false); milaDropFiles(uploaded);
     milaErr(e && e.storage ? e.message : e && e.code === 'permission-denied' ? 'Enregistrement refusé : ' + (await UAuth.explainAsync(e, 'corps militaire')) : (e && e.message) || 'Enregistrement impossible.');

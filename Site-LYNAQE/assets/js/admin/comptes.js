@@ -215,7 +215,7 @@ async function cptSubmit() {
     if (e) {
       if (cptCanAccounts()) await Accounts.update(e.uid, e.type, prof);
       else await cptSaveStudentFiche(e.uid, prof);                 // rôle « administration » : fiche élève seulement
-      toast2('✅ Compte modifié'); CPT.editing = null;
+      toast2('Compte modifié', null, 'fa-circle-check'); CPT.editing = null;
     } else {
       var type = document.getElementById('c-type').value, email = document.getElementById('c-email').value.trim(), pass = document.getElementById('c-pass').value;
       var r = await Accounts.create({ type: type, email: email, password: pass, sendReset: document.getElementById('c-reset').checked, profil: prof });
@@ -237,13 +237,13 @@ async function cptAct(act, uid) {
     if (act === 'toggle') {
       if (cptCanAccounts()) await Accounts.setActive(uid, c.type, c.actif === false);
       else await db.collection('students').doc(uid).update({ actif: c.actif === false, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      toast2(c.actif === false ? '✅ Compte réactivé' : '🔒 Compte désactivé'); await cptLoad(CPT.id);
+      toast2(c.actif === false ? 'Compte réactivé' : 'Compte désactivé', null, c.actif === false ? 'fa-circle-check' : 'fa-lock'); await cptLoad(CPT.id);
     } else if (act === 'reset') {
       if (!confirm('Envoyer à ' + (c.email || 'cette personne') + ' un e-mail de réinitialisation du mot de passe ?')) return;
-      await Accounts.sendReset(c.email); toast2('📧 E-mail de réinitialisation envoyé');
+      await Accounts.sendReset(c.email); toast2('E-mail de réinitialisation envoyé', null, 'fa-envelope');
     } else if (act === 'edit') { cptEdit(c); }
     else if (act === 'detail') { cptDetail(c); }
-  } catch (ex) { toast2('❌ ' + await UAuth.explainAsync(ex, 'gestion de compte'), 'var(--red)'); }
+  } catch (ex) { toast2(await UAuth.explainAsync(ex, 'gestion de compte'), 'var(--red)', 'fa-circle-xmark'); }
 }
 function cptEdit(c) {
   var u = c.user || {}, s = c.student || {}, a = c.asca || {}, profil;
@@ -278,7 +278,7 @@ function cptBulk() {
     '<div class="pf-fg"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpt-bulk-reset" checked> Envoyer à chacun un e-mail pour choisir son mot de passe</label></div>' +
     '<div class="btn-row"><input type="file" id="cpt-bulk-file" accept=".csv,text/csv" onchange="cptBulkFile(this)"> <button class="btn-p" id="cpt-bulk-go" onclick="cptBulkRun()"><i class="fas fa-users-gear"></i> Créer les comptes</button></div><div id="cpt-bulk-prog" class="uauth-note"></div></div>';
 }
-function cptBulkFile(el) { var f = el.files[0]; if (!f) return; if (f.size > 1024 * 1024) { toast2('❌ Fichier trop volumineux (1 Mo maximum)', 'var(--red)'); return; } var r = new FileReader(); r.onload = function () { document.getElementById('cpt-bulk-text').value = String(r.result).replace(/^﻿/, ''); }; r.readAsText(f, 'utf-8'); }
+function cptBulkFile(el) { var f = el.files[0]; if (!f) return; if (f.size > 1024 * 1024) { toast2('Fichier trop volumineux (1 Mo maximum)', 'var(--red)', 'fa-circle-xmark'); return; } var r = new FileReader(); r.onload = function () { document.getElementById('cpt-bulk-text').value = String(r.result).replace(/^﻿/, ''); }; r.readAsText(f, 'utf-8'); }
 function cptBulkParse(text) {
   var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim(); }); if (lines.length < 2) return { rows: [], errors: ['Le fichier doit contenir une ligne d’en-têtes et au moins un élève.'] };
   var d = lines[0].split(';').length >= lines[0].split(',').length ? ';' : ',';
@@ -334,5 +334,5 @@ function cptEdtSync() {
     CPT.edt = CPT.edt.map(function (c, i) { return { jour: val('c-edt-' + i + '-jour'), debut: val('c-edt-' + i + '-debut'), fin: val('c-edt-' + i + '-fin'), matiere: val('c-edt-' + i + '-matiere'), classe: val('c-edt-' + i + '-classe'), salle: val('c-edt-' + i + '-salle') }; });
   return CPT.edt.slice();
 }
-function cptEdtAdd() { cptEdtSync(); if (CPT.edt.length >= 60) return toast2('❌ 60 créneaux au plus', 'var(--red)'); CPT.edt.push({ jour: 'Lundi', debut: '08:00', fin: '10:00', matiere: '', classe: '', salle: '' }); document.getElementById('c-edt-box').innerHTML = cptEdtRows(); }
+function cptEdtAdd() { cptEdtSync(); if (CPT.edt.length >= 60) return toast2('60 créneaux au plus', 'var(--red)', 'fa-circle-xmark'); CPT.edt.push({ jour: 'Lundi', debut: '08:00', fin: '10:00', matiere: '', classe: '', salle: '' }); document.getElementById('c-edt-box').innerHTML = cptEdtRows(); }
 function cptEdtDel(i) { cptEdtSync(); CPT.edt.splice(i, 1); document.getElementById('c-edt-box').innerHTML = cptEdtRows(); }

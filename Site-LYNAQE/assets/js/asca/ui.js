@@ -34,9 +34,11 @@
       rows.map(function (r) { return '<tr' + (r.attrs ? ' ' + r.attrs : '') + '>' + r.cells.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   };
 
+  /* o.icon : icône avant le libellé ; o.iconEnd : icône après ; o.aria : nom accessible (obligatoire si le libellé est vide). */
   U.btn = function (label, act, o) {
     o = o || {};
-    return '<button type="button" class="asca-b ' + (o.kind || '') + '" data-act="' + act + '"' + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + (o.disabled ? ' disabled' : '') + '>' + (o.icon ? '<i class="fas ' + o.icon + '"></i> ' : '') + esc(label) + '</button>';
+    return '<button type="button" class="asca-b ' + (o.kind || '') + '" data-act="' + act + '"' + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + (o.aria ? ' aria-label="' + esc(o.aria) + '" title="' + esc(o.aria) + '"' : '') + (o.disabled ? ' disabled' : '') + '>' +
+      (o.icon ? '<i class="fas ' + o.icon + '"></i>' + (label ? ' ' : '') : '') + esc(label) + (o.iconEnd ? (label ? ' ' : '') + '<i class="fas ' + o.iconEnd + '"></i>' : '') + '</button>';
   };
 
   U.alert = function (kind, html) { return '<div class="asca-note-box ' + kind + '" role="' + (kind === 'err' ? 'alert' : 'status') + '">' + html + '</div>'; };

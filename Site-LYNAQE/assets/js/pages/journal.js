@@ -5,7 +5,7 @@ function renderJournal() {
   if (!el) return;
 
   if (!DB.journal.numeros.length) {
-    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span>📰</span><strong>Aucun numéro publié</strong><small>Le premier numéro apparaîtra ici.</small></div>';
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span><i class="fas fa-newspaper" aria-hidden="true"></i></span><strong>Aucun numéro publié</strong><small>Le premier numéro apparaîtra ici.</small></div>';
   } else {
     el.innerHTML = DB.journal.numeros.map(function(n, i) {
       var coverH = n.img

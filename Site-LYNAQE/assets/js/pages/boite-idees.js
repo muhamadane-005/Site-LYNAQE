@@ -13,7 +13,7 @@ async function submitIdee() {
   var cls  = gv('bi-cls');
   var anon = document.getElementById('bi-anon').checked;
 
-  if (!txt) { toast2('❌ Écrivez votre idée avant d\'envoyer.', 'var(--red)'); return; }
+  if (!txt) { toast2('Écrivez votre idée avant d\'envoyer.', 'var(--red)', 'fa-circle-xmark'); return; }
 
   var idea = {
     txt: txt, cat: cat,
@@ -29,5 +29,5 @@ async function submitIdee() {
   DB.boiteIdees.idees.unshift(idea);
   closeBiModal();
   document.getElementById('bi-txt').value = '';
-  toast2('💡 Votre idée a été envoyée !');
+  toast2('Votre idée a été envoyée !', null, 'fa-lightbulb');
 }

@@ -51,7 +51,7 @@
           (locked && validate ? '<div class="asca-corr" hidden><label class="asca-fld wide"><span>Justification de la correction *</span><input type="text" data-k="justification" maxlength="200"></label>' + U.btn('Enregistrer la correction', 'save-correction', { id: c._id, icon: 'fa-floppy-disk', kind: 'primary' }) + '</div>' : '') + '</section>';
       }).join('');
 
-      var bar = '<div class="asca-cal-bar"><div>' + U.btn('◀ Jour précédent', 'prev') + ' ' + U.btn('Aujourd’hui', 'today') + ' ' + U.btn('Jour suivant ▶', 'next') + '</div>' +
+      var bar = '<div class="asca-cal-bar"><div>' + U.btn('Jour précédent', 'prev', { icon: 'fa-chevron-left' }) + ' ' + U.btn('Aujourd’hui', 'today') + ' ' + U.btn('Jour suivant', 'next', { iconEnd: 'fa-chevron-right' }) + '</div>' +
         '<div class="asca-fld"><label for="ev-date">Journée évaluée</label><input type="date" id="ev-date" value="' + date + '"></div></div>';
       return '<h2>Évaluations</h2><p class="asca-lead">' + esc(U.fmtDay(date)) + ' · ' + esc(U.fmtWeek(S.weekId(S.parseKey(date)))) + '</p>' +
         U.alert('info', '<i class="fas fa-circle-info"></i> Cinq critères communs notés sur 20 (critères version <strong>' + cfg.version + '</strong>). Une journée doit être <strong>complète</strong> pour être validée. Une évaluation validée est verrouillée.' + (canEnter ? '' : ' Vous consultez en lecture seule.')) +

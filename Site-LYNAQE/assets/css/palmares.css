@@ -99,11 +99,21 @@ html.palm-lock, html.palm-lock body { overflow: hidden; }
 #mode-public .palm-prize.or  .palm-prize-ic { background: var(--kt-gold-xl); }
 #mode-public .palm-prize.arg .palm-prize-ic { background: #f1f3f7; }
 #mode-public .palm-prize.bro .palm-prize-ic { background: #fdf0e6; }
+/* Icônes Font Awesome des distinctions : médaille or / argent / bronze, fa-award pour les autres (mentions, prix spéciaux) */
+#mode-public .palm-prize-ic .fas { color: var(--kt-brand); }
+#mode-public .palm-prize.or  .palm-prize-ic .fas { color: #b8860b; }
+#mode-public .palm-prize.arg .palm-prize-ic .fas { color: #7b8494; }
+#mode-public .palm-prize.bro .palm-prize-ic .fas { color: #b0652a; }
 #mode-public .palm-prize-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 #mode-public .palm-prize-tx strong { font-size: 1.02rem; font-weight: 800; color: var(--kt-title); overflow-wrap: anywhere; }
 #mode-public .palm-prize-sub { font-size: .86rem; color: var(--kt-muted); }
 html[data-theme="dark"] #mode-public .palm-prize.arg .palm-prize-ic { background: rgba(148, 163, 184, .16); }
 html[data-theme="dark"] #mode-public .palm-prize.bro .palm-prize-ic { background: rgba(216, 146, 90, .16); }
+/* Icônes des distinctions sur pastille sombre : mêmes teintes que les badges du thème sombre (public-dark.css) */
+html[data-theme="dark"] #mode-public .palm-prize-ic .fas { color: #93c5fd; }
+html[data-theme="dark"] #mode-public .palm-prize.or  .palm-prize-ic .fas { color: #f0c96a; }
+html[data-theme="dark"] #mode-public .palm-prize.arg .palm-prize-ic .fas { color: #cbd5e1; }
+html[data-theme="dark"] #mode-public .palm-prize.bro .palm-prize-ic .fas { color: #f0b48a; }
 html[data-theme="dark"] #mode-public .palm-close:hover { color: #fff; }
 
 /* Apparition en cascade du contenu (après l'agrandissement de la carte) et disparition rapide à la fermeture */

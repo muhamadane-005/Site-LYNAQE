@@ -5,7 +5,7 @@
    Firebase Authentication identifie par e-mail. Un identifiant scolaire (ex. matricule « LYN-2026-0001 »)
    est transformé en e-mail technique : « lyn-2026-0001@asca.lynaqe.sn ».
    - Un identifiant contenant « @ » est pris tel quel (adresse réelle).
-   - Le domaine est configurable (EMAIL_DOMAIN). ⚠️ Ces adresses ne reçoivent pas de courrier : la
+   - Le domaine est configurable (EMAIL_DOMAIN). ATTENTION : ces adresses ne reçoivent pas de courrier : la
      réinitialisation de mot de passe par e-mail est donc impossible pour les comptes techniques ; elle se
      fait par un administrateur (voir docs/asca/ARCHITECTURE.md).
 ═══════════════════════════════════════════ */

@@ -140,6 +140,7 @@ a  { text-decoration: none; color: inherit; }
   backdrop-filter: blur(12px);
 }
 .toast.show { opacity: 1; transform: translateY(0) scale(1); }
+.toast-ic { margin-right: .5em; }   /* icône Font Awesome du message (couleur = bordure, posée par toast2) */
 
 /* ── Indicateur sauvegarde ── */
 .fb-saving {

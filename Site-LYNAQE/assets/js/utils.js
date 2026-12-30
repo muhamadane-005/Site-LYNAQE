@@ -3,10 +3,21 @@
 ═══════════════════════════════════════════ */
 
 /* ── UI helpers ── */
-function toast2(msg, col) {
+/* Notification brève. icon (facultatif) : icône Font Awesome placée avant le message, ex. 'fa-circle-check'.
+   Le message est inséré en texte brut (aucune interprétation HTML). */
+function toast2(msg, col, icon) {
   var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.borderLeftColor = col || 'var(--bll)';
+  var accent = col || 'var(--bll)';
+  t.textContent = '';
+  if (icon) {
+    var ic = document.createElement('i');
+    ic.className = 'fas ' + icon + ' toast-ic';
+    ic.setAttribute('aria-hidden', 'true');
+    ic.style.color = accent;
+    t.appendChild(ic);
+  }
+  t.appendChild(document.createTextNode(msg == null ? '' : String(msg)));
+  t.style.borderLeftColor = accent;
   t.classList.add('show');
   setTimeout(function() { t.classList.remove('show'); }, 3200);
 }
@@ -78,7 +89,7 @@ async function fbFail(e, op) {
   var msg;
   if (window.UAuth && UAuth.explainAsync) msg = await UAuth.explainAsync(e, op);
   else { console.error('[LYNAQE] Erreur Firebase (' + op + ') :', e); msg = e && e.message ? e.message : 'Erreur inconnue'; }
-  toast2('❌ ' + msg, 'var(--red)');
+  toast2(msg, 'var(--red)', 'fa-circle-xmark');
 }
 
 async function fbSet(col, docId, data) {

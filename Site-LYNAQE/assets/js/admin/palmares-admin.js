@@ -52,7 +52,7 @@ function palmRenumber() {
 function palmAddRow() {
   var box = document.getElementById('palm-rows'); if (!box) return;
   var n = box.querySelectorAll('.palm-row').length;
-  if (n >= LynPalmares.MAX_DISTINCTIONS) { toast2('❌ Vingt prix au maximum par fiche', 'var(--red)'); return; }
+  if (n >= LynPalmares.MAX_DISTINCTIONS) { toast2('Vingt prix au maximum par fiche', 'var(--red)', 'fa-circle-xmark'); return; }
   box.insertAdjacentHTML('beforeend', palmRowHtml(n, { distinction: DISTINCTIONS[0], matiere: '', niveau: '' }));
   /* le nouveau prix reprend les listes avec leur 1re valeur : l'administrateur n'a qu'à choisir */
   palmRenumber();
@@ -61,7 +61,7 @@ function palmAddRow() {
 
 function palmDelRow(btn) {
   var box = document.getElementById('palm-rows'); if (!box) return;
-  if (box.querySelectorAll('.palm-row').length < 2) { toast2('❌ Une fiche doit garder au moins un prix', 'var(--red)'); return; }
+  if (box.querySelectorAll('.palm-row').length < 2) { toast2('Une fiche doit garder au moins un prix', 'var(--red)', 'fa-circle-xmark'); return; }
   var row = btn.closest('.palm-row'); if (row) row.parentNode.removeChild(row);
   palmRenumber();
 }
@@ -216,7 +216,7 @@ function palmApplyLocal(p, data, dists) {
 async function addPalmares() {
   var form = palmReadForm();
   var v = LynPalmares.validate(form);
-  if (!v.ok) { toast2('❌ ' + v.error, 'var(--red)'); return; }
+  if (!v.ok) { toast2(v.error, 'var(--red)', 'fa-circle-xmark'); return; }
 
   if (PF.busy) return; PF.busy = true;
   var ph = await pfPhotoResolve('f-pimg', 'palmares');   // photo facultative : adresse saisie OU fichier téléversé (Storage)
@@ -246,7 +246,7 @@ async function addPalmares() {
     palmApplyLocal(editing, data, f.distinctions);
     PAD.editId = null;
     renderPalmares();
-    toast2('✅ Fiche mise à jour');
+    toast2('Fiche mise à jour', null, 'fa-circle-check');
     palmRefresh();
     return;
   }
@@ -259,7 +259,7 @@ async function addPalmares() {
   data._id = id;
   DB.palmares.unshift(data);
   renderPalmares();
-  toast2('🏆 Distinction publiée sur la page Palmarès !');
+  toast2('Distinction publiée sur la page Palmarès !', null, 'fa-trophy');
   palmRefresh();
 }
 
@@ -277,7 +277,7 @@ async function delPalmares(id) {
 async function delPalmDistinction(id, idx) {
   var p = palmDocById(id); if (!p) return;
   var list = LynPalmares.distinctionsOf(p);
-  if (list.length < 2) { toast2('❌ C\'est le seul prix de la fiche : supprimez la fiche entière', 'var(--red)'); return; }
+  if (list.length < 2) { toast2('C\'est le seul prix de la fiche : supprimez la fiche entière', 'var(--red)', 'fa-circle-xmark'); return; }
   var d = list[idx]; if (!d) return;
   if (!confirmDel('Supprimer le prix « ' + d.distinction + (d.matiere ? ' · ' + d.matiere : '') + ' » de cette fiche ? Les autres prix sont conservés.')) return;
   list.splice(idx, 1);
@@ -287,11 +287,11 @@ async function delPalmDistinction(id, idx) {
   palmApplyLocal(p, data, f.distinctions);
   if (PAD.editId === id) PAD.editId = null;
   renderPalmares(); palmRefresh();
-  toast2('✅ Prix supprimé de la fiche');
+  toast2('Prix supprimé de la fiche', null, 'fa-circle-check');
 }
 
 async function exportPalmaresPDF() {
-  if (!DB.palmares.length) { toast2('❌ Rien à exporter', 'var(--red)'); return; }
+  if (!DB.palmares.length) { toast2('Rien à exporter', 'var(--red)', 'fa-circle-xmark'); return; }
 
   try {
     const { jsPDF } = window.jspdf;
@@ -342,9 +342,9 @@ async function exportPalmaresPDF() {
     }
 
     doc.save('Palmares_LYNAQE_Kaffrine.pdf');
-    toast2('✅ PDF généré avec succès !');
+    toast2('PDF généré avec succès !', null, 'fa-circle-check');
   } catch (e) {
     console.error(e);
-    toast2('❌ Erreur lors de la génération du PDF', 'var(--red)');
+    toast2('Erreur lors de la génération du PDF', 'var(--red)', 'fa-circle-xmark');
   }
 }

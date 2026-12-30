@@ -220,7 +220,7 @@ function lecaBusy(on) { LECA.busy = on; var b = lecaEl('lec-save'); if (b) b.dis
 
 async function lecaSave() {
   if (LECA.busy) return;
-  if (!lecaAllowed()) { toast2('❌ Action réservée au Super Admin', 'var(--red)'); return; }
+  if (!lecaAllowed()) { toast2('Action réservée au Super Admin', 'var(--red)', 'fa-circle-xmark'); return; }
   var r = lecaCollect();
   lecaShowErrors(r.errors);
   if (r.errors.length) return;
@@ -247,7 +247,7 @@ async function lecaSave() {
     LECA.notice = 'Leçon « ' + escHtml(d.titre) + ' » enregistrée. ' + (future ? 'Elle est <b>programmée</b> : elle sera visible sur le site le ' + escHtml(leconDateFr(d.datePub)) + '.' : 'Elle est <b>publiée</b> sur la page « Leçon de vie ».');
     LECA.mode = 'list'; LECA.editId = null;
     renderLecons(); lecaRender();
-    toast2(future ? '🗓️ Leçon programmée' : '📖 Leçon publiée');
+    toast2(future ? 'Leçon programmée' : 'Leçon publiée', null, future ? 'fa-calendar-days' : 'fa-book-open');
   } catch (e) {
     lecaBusy(false);
     if (typeof fbFail === 'function') await fbFail(e, 'enregistrement de la leçon');

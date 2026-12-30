@@ -173,13 +173,13 @@ function leconFileName(l) {
 }
 function exportLecon(id) {
   var l = DB.lecons.filter(function(x) { return x._id === id; })[0];
-  if (!l) { toast2('❌ Leçon introuvable', 'var(--red)'); return; }
+  if (!l) { toast2('Leçon introuvable', 'var(--red)', 'fa-circle-xmark'); return; }
   var blob = new Blob(['﻿' + leconExportString(l)], { type: 'text/plain;charset=utf-8' });
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = leconFileName(l);
   document.body.appendChild(a); a.click();
   setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-  toast2('📄 Texte exporté');
+  toast2('Texte exporté', null, 'fa-file-export');
 }
 
 /* ── Page publique : cartes larges empilées verticalement ── */
@@ -190,7 +190,7 @@ function renderLecons() {
     .sort(function(a, b) { return leconSortKey(b) < leconSortKey(a) ? -1 : leconSortKey(b) > leconSortKey(a) ? 1 : 0; });
 
   if (!list.length) {
-    el.innerHTML = '<div class="empty"><span>📖</span><strong>Aucune leçon publiée' + (lF ? ' pour ce thème' : '') + ' pour le moment</strong><small>Les leçons apparaîtront ici dès leur publication.</small></div>';
+    el.innerHTML = '<div class="empty"><span><i class="fas fa-book-open" aria-hidden="true"></i></span><strong>Aucune leçon publiée' + (lF ? ' pour ce thème' : '') + ' pour le moment</strong><small>Les leçons apparaîtront ici dès leur publication.</small></div>';
     return;
   }
 

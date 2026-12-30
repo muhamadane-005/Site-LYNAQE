@@ -12,10 +12,10 @@ var palmYear   = '';     // année choisie ('' = toutes ; LynPalmares.NO_YEAR = 
 var PALM = { fiches: [] };
 var PALM_UI = { ov: null, card: null, closing: false, onKey: null };
 
-var PALM_EMOJI = { or: '🥇', arg: '🥈', bro: '🥉', hon: '🏅' };
+var PALM_MEDAL_ICON = { or: 'fa-medal', arg: 'fa-medal', bro: 'fa-medal', hon: 'fa-award' };   // icônes Font Awesome ; couleurs : palmares.css (.palm-prize.<classe> .palm-prize-ic)
 
 function getMedalClass(dist) { return LynPalmares.medalClass(dist); }
-function getMedalEmoji(cls)  { return PALM_EMOJI[cls] || PALM_EMOJI.hon; }
+function getMedalIcon(cls)   { return '<i class="fas ' + (PALM_MEDAL_ICON[cls] || PALM_MEDAL_ICON.hon) + '"></i>'; }
 
 function palmPlural(n, un, plusieurs) { return n + ' ' + (n > 1 ? plusieurs : un); }
 
@@ -99,7 +99,7 @@ function renderPalmGrid() {
 
   if (!list.length) {
     var filtered = !!(palmYear || palmFilter);
-    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span>🏆</span>' +
+    el.innerHTML = '<div class="empty" style="grid-column:1/-1"><span><i class="fas fa-trophy" aria-hidden="true"></i></span>' +
       '<strong>' + (filtered ? 'Aucun palmarès pour cette sélection' : 'Aucun palmarès publié') + '</strong>' +
       '<small>' + (filtered ? 'Choisissez une autre année ou « Toutes les années ».' : 'Les distinctions apparaîtront ici dès leur publication.') + '</small></div>';
     return;
@@ -164,7 +164,7 @@ function palmDetailHtml(f) {
     var mc = LynPalmares.medalClass(d.distinction);
     var sub = [d.matiere, d.niveau].filter(Boolean).map(escHtml).join('<span class="palm-meta-sep">·</span>');
     return '<li class="palm-prize ' + mc + '" style="animation-delay:' + (0.22 + i * .07) + 's">' +
-      '<span class="palm-prize-ic" aria-hidden="true">' + getMedalEmoji(mc) + '</span>' +
+      '<span class="palm-prize-ic" aria-hidden="true">' + getMedalIcon(mc) + '</span>' +
       '<span class="palm-prize-tx"><strong>' + escHtml(d.distinction) + '</strong>' + (sub ? '<span class="palm-prize-sub">' + sub + '</span>' : '') + '</span></li>';
   }).join('');
   return '<div class="palm-detail" role="dialog" aria-modal="true" aria-labelledby="palm-d-name" tabindex="-1" data-key="' + escHtml(f.key) + '">' +

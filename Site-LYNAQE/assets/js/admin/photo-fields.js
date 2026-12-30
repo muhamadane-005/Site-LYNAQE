@@ -38,17 +38,17 @@ function pfHasPhoto(id) { return !!(gv(id) || pfFile(id)); }
 async function pfPhotoResolve(id, prefix) {
   var f = pfFile(id), typed = gv(id);
   if (!f) {
-    if (typed && !pfUrlOk(typed)) { toast2('❌ L’adresse de l’image doit commencer par https:// ou assets/', 'var(--red)'); return { ok: false, url: '', path: '' }; }
+    if (typed && !pfUrlOk(typed)) { toast2('L’adresse de l’image doit commencer par https:// ou assets/', 'var(--red)', 'fa-circle-xmark'); return { ok: false, url: '', path: '' }; }
     return { ok: true, url: typed, path: '' };
   }
-  if (typeof milaUpload !== 'function') { toast2('❌ Téléversement indisponible : saisissez une adresse', 'var(--red)'); return { ok: false, url: '', path: '' }; }
+  if (typeof milaUpload !== 'function') { toast2('Téléversement indisponible : saisissez une adresse', 'var(--red)', 'fa-circle-xmark'); return { ok: false, url: '', path: '' }; }
   try {
-    toast2('⏳ Envoi de l’image…');
+    toast2('Envoi de l’image…', null, 'fa-hourglass-half');
     var docId = (prefix || 'site') + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     var up = await milaUpload(f, 'photos', docId);
     return { ok: true, url: up.url, path: up.path };
   } catch (e) {
-    toast2('❌ ' + ((e && e.message) || 'Téléversement impossible'), 'var(--red)');
+    toast2(((e && e.message) || 'Téléversement impossible'), 'var(--red)', 'fa-circle-xmark');
     return { ok: false, url: '', path: '' };
   }
 }

@@ -44,6 +44,7 @@ async function login(page, email, secret) {
 const dashReady = (page) => until(page, () => document.getElementById('adm-dash').style.display === 'block', null, 60000)
 const loginError = async (page) => { await page.waitForTimeout(2500); return (await page.locator('#al-err').innerText().catch(() => '')).trim() }
 const toastText = async (page) => { await until(page, () => document.getElementById('toast').classList.contains('show') && document.getElementById('toast').textContent.length > 0, null, 15000); return page.locator('#toast').innerText() }
+const toastIcon = (page) => page.evaluate(() => { const i = document.querySelector('#toast .toast-ic'); return i ? i.className : '' })   // icône Font Awesome du message
 const getDoc = async (path) => { const s = await db.doc(path).get(); return s.exists ? s.data() : null }
 const reload = async (page) => { await page.evaluate(() => firebase.auth().signOut()); await page.waitForTimeout(500) }
 
@@ -54,8 +55,8 @@ ok(await dashReady(sa), 'connexion du Super Administrateur par e-mail + PIN')
 await sa.click('.sb-link:has-text("Paramètres du site")'); await sa.waitForSelector('#f-site-tel')
 await sa.fill('#f-site-tel', '78 000 11 22'); await sa.fill('#f-site-sign', 'Lycée Nation Armée — test'); await sa.fill('#f-site-adresse', 'Km 15, Kaffrine')
 await sa.click('button:has-text("Enregistrer")')
-const t1 = await toastText(sa)
-ok(/Paramètres du site mis à jour/.test(t1) && !/❌/.test(t1), 'le message de réussite apparaît', t1)
+const t1 = await toastText(sa), ic1 = await toastIcon(sa)
+ok(/Paramètres du site mis à jour/.test(t1) && /fa-circle-check/.test(ic1) && !/fa-circle-xmark/.test(ic1), 'le message de réussite apparaît (icône de réussite, aucune icône d’erreur)', t1 + ' | ' + ic1)
 const site = await getDoc('config/site')
 ok(site && site.telephone === '78 000 11 22' && site.signification === 'Lycée Nation Armée — test' && site.adresse === 'Km 15, Kaffrine', 'config/site contient réellement les nouvelles valeurs dans Firestore', JSON.stringify(site))
 ok(Array.isArray(site.slides) && Array.isArray(site.partners), 'les diapositives et partenaires existants ne sont pas effacés')
@@ -81,9 +82,9 @@ await sa.context().close()
 
 const pr = await open(); await login(pr, 'prof@sim.test', PW); await pr.waitForTimeout(3500)
 const prWrite = await pr.evaluate(async () => { const done = await fbSet('config', 'site', { telephone: 'piraté' }); return done })
-const prToast = await toastText(pr)
+const prToast = await toastText(pr), prIcon = await toastIcon(pr)
 ok(prWrite === false, 'un professeur ne peut pas écrire config/site (fbSet renvoie false)')
-ok(/❌/.test(prToast) && /Professeur/.test(prToast) && /droit/.test(prToast), 'message clair pour un professeur : son rôle ne donne pas le droit', prToast)
+ok(/fa-circle-xmark/.test(prIcon) && /Professeur/.test(prToast) && /droit/.test(prToast), 'message clair pour un professeur : son rôle ne donne pas le droit (icône d’erreur)', prToast + ' | ' + prIcon)
 ok((await getDoc('config/site')).telephone === '78 000 11 22', 'la donnée n’a pas été modifiée')
 ok(logs.some((l) => /\[LYNAQE\] Refus Firebase/.test(l)), 'le détail technique est conservé dans la console de développement')
 await pr.context().close()
